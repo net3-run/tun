@@ -52,6 +52,21 @@ Unit: Gbps; packet processing is the geometric mean across all packet-processing
 | warm | windows/aarch64 | 30.20 | 5.09 | 8.07 |
 | winyx | windows/x86_64 | 122.16 | 30.65 | 90.79 |
 
+On real NICs, paired with tun-rs on the same machine, the geometric mean speedup across 5 hosts is 1.00×.
+
+![Real NIC throughput comparison per host (itun vs. tun-rs)](https://x-0.kdns.fr/cWozxANBjvmTXDFDkiNDlmcKhSnw1UqiGMZ6D3N2Tkw)
+
+Unit: Gbps; speedup is the ratio of itun to tun-rs throughput; a value greater than 1 indicates itun is faster.
+
+| Host | Platform | itun | tun-rs | Speedup |
+| --- | --- | ---: | ---: | ---: |
+| c2 | linux/x86_64 | 2.02 | 1.99 | 1.02 |
+| local | macos/aarch64 | 1.98 | 1.31 | 1.52 |
+| n1 | linux/aarch64 | 2.15 | 2.66 | 0.81 |
+| sea | linux/x86_64 | 2.37 | 1.86 | 1.27 |
+| winyx | windows/x86_64 | 1.93 | 3.14 | 0.62 |
+| Geometric mean | - | - | - | 1.00 |
+
 
 ## Basic Usage
 
@@ -178,7 +193,7 @@ Skipped rows are excluded from the report fingerprint: a single permission failu
 
 ## Multi-host Collection
 
-`bench/bench.js` iterates over the host list in `~/.config/action/bench.js`, natively compiling and collecting on each host, writes raw reports to `bench/data/<host>.json`, validates cross-host fingerprints, then uploads charts and renders the [itun performance evaluation document](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md).
+`bench/bench.js` iterates through the host list in `~/.config/action/bench.js`, compiling and collecting results natively on each host one by one, writes raw reports to `bench/data/<host>.json`, validates cross-host fingerprints, uploads charts, and renders summaries and details in each benchmarked crate's `i18n/zh/bench.md` and `bench/detail.md`: `itun`, `itun_pkt`, `itun_mux`, `itun_bench`, and `itun_linux`, `itun_mac`, `itun_win` corresponding to the real NIC lines.
 
 ```sh
 ./itun_bench/bench/bench.js                 # all hosts in the manifest
@@ -206,7 +221,7 @@ Real-device scenarios require permission to open `/dev/net/tun` (Linux), `utun` 
 
 The `tun-rs` baseline exists only when the `cmp` feature is enabled. It uses the same IPv6 addresses, MTU, and UDP loopback traffic; its measurement semantics match the `itun` rows, so rows on the same host are directly comparable.
 
-For full results, charts, and cross-host comparisons, see [itun performance evaluation](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md).
+See the "Performance Benchmark" section at the top for an overview of this suite; full scenario and real NIC details are in "Performance Benchmark Details" at the end. The corresponding section in each crate is generated from the same round of data.
 
 ## Tests
 

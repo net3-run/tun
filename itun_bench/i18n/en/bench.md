@@ -17,3 +17,18 @@ Unit: Gbps; packet processing is the geometric mean across all packet-processing
 | sea | linux/x86_64 | 75.91 | 22.58 | 64.12 |
 | warm | windows/aarch64 | 30.20 | 5.09 | 8.07 |
 | winyx | windows/x86_64 | 122.16 | 30.65 | 90.79 |
+
+On real NICs, paired with tun-rs on the same machine, the geometric mean speedup across 5 hosts is 1.00×.
+
+![Real NIC throughput comparison per host (itun vs. tun-rs)](https://x-0.kdns.fr/cWozxANBjvmTXDFDkiNDlmcKhSnw1UqiGMZ6D3N2Tkw)
+
+Unit: Gbps; speedup is the ratio of itun to tun-rs throughput; a value greater than 1 indicates itun is faster.
+
+| Host | Platform | itun | tun-rs | Speedup |
+| --- | --- | ---: | ---: | ---: |
+| c2 | linux/x86_64 | 2.02 | 1.99 | 1.02 |
+| local | macos/aarch64 | 1.98 | 1.31 | 1.52 |
+| n1 | linux/aarch64 | 2.15 | 2.66 | 0.81 |
+| sea | linux/x86_64 | 2.37 | 1.86 | 1.27 |
+| winyx | windows/x86_64 | 1.93 | 3.14 | 0.62 |
+| Geometric mean | - | - | - | 1.00 |

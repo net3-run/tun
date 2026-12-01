@@ -135,7 +135,7 @@ cargo bench -p itun_bench --bench tun_bench -- --real-tun
 
 ## 多主机采集
 
-`bench/bench.js` 按 `~/.config/action/bench.js` 的主机清单逐台原生编译并采集，把原始报告写入 `bench/data/<主机>.json`，校验跨主机指纹后上传图表并渲染 [itun 的性能评测文档](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md)。
+`bench/bench.js` 按 `~/.config/action/bench.js` 的主机清单逐台原生编译并采集，把原始报告写入 `bench/data/<主机>.json`，校验跨主机指纹后上传图表，并在每个被评测 crate 的 `i18n/zh/bench.md` 与 `bench/detail.md` 中渲染概述与明细：`itun`、`itun_pkt`、`itun_mux`、`itun_bench` 以及真实网卡行对应的 `itun_linux`、`itun_mac`、`itun_win`。
 
 ```sh
 ./itun_bench/bench/bench.js                 # 清单内全部主机
@@ -163,7 +163,7 @@ cargo bench -p itun_bench --bench tun_bench -- --real-tun
 
 `tun-rs` 对照只在启用 `cmp` 特性时存在。它使用相同的 IPv6 地址、MTU 与 UDP 回环流量，测量口径与 `itun` 行一致，因此同一主机上的行可以直接对读。
 
-完整结果、图表与跨主机对比见 [itun 性能评测](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md)。
+本套件的总览见文首「性能评测」，全部场景与真实网卡明细见文末「性能评测明细」；各 crate 的对应章节由同一轮数据生成。
 
 ## 测试
 

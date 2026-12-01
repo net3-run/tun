@@ -6,7 +6,9 @@ macOS `utun` 批量向量收发与原生 BSD 控制后端。
 
 控制面直接使用 BSD `ioctl` 与 `PF_ROUTE` 路由报文，不启动 `ifconfig` 或 `route` 进程。
 
-端到端吞吐、延迟与竞品对比见 [itun 的性能评测](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测)。
+## 性能评测
+
+${ ./bench.md }
 
 ## 核心能力
 
@@ -110,3 +112,7 @@ async fn serve(queue: &mut MacTunQueue) -> itun_trait::Result<()> {
 - [itun_pkt](https://crates.io/crates/itun_pkt)：池、IPv6 解析、校验和与分段。
 - [hio](https://atomgit.com/net3/hio)：`watch` 特性提供的 kqueue 就绪等待。
 - [libc](https://crates.io/crates/libc)：Darwin 控制套接字、ioctl 与路由报文。
+
+## 性能评测明细
+
+${ ./bench/detail.md }

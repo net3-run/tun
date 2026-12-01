@@ -10,8 +10,7 @@ Shuttles up to 64 packets in a single system call via XNU's `recvmsg_x` / `sendm
 
 The control plane uses BSD `ioctl` and `PF_ROUTE` route messages directly, without spawning `ifconfig` or `route` processes.
 
-For end-to-end throughput, latency, and competitive comparisons, see [itun's performance benchmarks](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测).
-
+- [Performance Benchmark](#performance-benchmark)
 - [Core capabilities](#core-capabilities)
   - [Batch I/O](#batch-io)
   - [Control plane](#control-plane)
@@ -24,6 +23,23 @@ For end-to-end throughput, latency, and competitive comparisons, see [itun's per
   - [`MacTunCtl::open`](#mactunctlopen)
   - [`MacTunCtl`'s `TunCtl` implementation](#mactunctls-tunctl-implementation)
 - [Dependencies](#dependencies)
+- [Performance Benchmark Details](#performance-benchmark-details)
+  - [Physical NIC](#physical-nic)
+    - [macOS](#macos)
+
+## Performance Benchmark
+
+On this platform, 1 host is paired with tun-rs on the same machine, and the geometric mean speedup is 1.52×.
+
+![macOS real NIC throughput comparison (itun vs. tun-rs)](https://x-0.kdns.fr/UeRg0508PXfedUK6VqPS-x1V65KgmaKdwkKdwPg8U_Y)
+
+Unit: Gbps; the speedup is the throughput ratio of itun to tun-rs, where a value greater than 1 indicates itun is faster.
+
+| Host | itun | tun-rs | Speedup |
+| --- | ---: | ---: | ---: |
+| local | 1.98 | 1.31 | 1.52 |
+| Geometric mean | - | - | 1.52 |
+
 
 ## Core capabilities
 
@@ -127,4 +143,23 @@ Provides `name`, `if_idx`, `mtu`, `set_mtu`, address and route add/remove, and r
 - [itun_pkt](https://crates.io/crates/itun_pkt): pool, IPv6 parsing, checksums, and fragmentation.
 - [hio](https://atomgit.com/net3/hio): kqueue readiness wait provided by the `watch` feature.
 - [libc](https://crates.io/crates/libc): Darwin control sockets, ioctls, and route messages.
+
+## Performance Benchmark Details
+
+Raw data: [itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data), one JSON report per host, covering all scenarios and deterministic fingerprints.
+
+### Physical NIC
+
+Paired collection on the same host at the same frequency; absolute values on shared hosts will fluctuate with external load.
+
+Units: P50/P99 in ns, throughput in Gbps.
+
+#### macOS
+
+| Host | Implementation | P50 | P99 | Throughput |
+| --- | --- | ---: | ---: | ---: |
+| local | itun | 10060.7 | 10961.2 | 1.98 |
+| local | tun-rs | 15285.5 | 16655.1 | 1.31 |
+
+
 

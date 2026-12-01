@@ -10,8 +10,7 @@ Binds a dedicated queue descriptor per core via `IFF_MULTI_QUEUE`, reads and wri
 
 Suited for building per-core exclusive queues on Linux, overlay networks, or forwarding programs that require GSO/GRO offload and low system-call overhead.
 
-See [itun Performance Evaluation](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测) for end-to-end throughput, latency, and comparisons with competing products.
-
+- [Performance Benchmark](#performance-benchmark)
 - [Core Capabilities](#core-capabilities)
   - [Device and Queues](#device-and-queues)
   - [Packet Reception](#packet-reception)
@@ -26,6 +25,25 @@ See [itun Performance Evaluation](https://atomgit.com/net3/tun/blob/main/itun/i1
   - [`LinuxTunCtl::udp_gso`](#linuxtunctludp_gso)
   - [`TunCtl` Implementation of `LinuxTunCtl`](#tunctl-implementation-of-linuxtunctl)
 - [Dependencies](#dependencies)
+- [Performance Benchmark Details](#performance-benchmark-details)
+  - [Physical NIC](#physical-nic)
+    - [Linux](#linux)
+
+## Performance Benchmark
+
+The 3 hosts on this platform run tun-rs on the same machine; the geometric mean speedup is 1.01×.
+
+![Linux physical NIC throughput comparison (itun vs. tun-rs)](https://x-0.kdns.fr/KhtlioZcxC8KL3YLSWKjtinJQLCFXCGULRLjVFoiF0w)
+
+Unit: Gbps; speedup is the throughput ratio of itun to tun-rs, where a value greater than 1 indicates itun is faster.
+
+| Host | itun | tun-rs | Speedup |
+| --- | ---: | ---: | ---: |
+| c2 | 2.02 | 1.99 | 1.02 |
+| n1 | 2.15 | 2.66 | 0.81 |
+| sea | 2.37 | 1.86 | 1.27 |
+| Geometric Mean | - | - | 1.01 |
+
 
 ## Core Capabilities
 
@@ -165,4 +183,30 @@ It provides `name`, `if_idx`, `mtu`, `set_mtu`, `add_addr`, `del_addr`, `addr_li
 - [itun_pkt](https://crates.io/crates/itun_pkt): pool, IPv6 parsing, checksum, and GRO/GSO.
 - [hio](https://atomgit.com/net3/hio): file descriptor readiness waiting provided by the `watch` feature.
 - [libc](https://crates.io/crates/libc): TUN ioctl and netlink system calls.
+
+## Performance Benchmark Details
+
+Raw data: [itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data), one JSON report per host, covering all scenarios and deterministic fingerprints.
+
+### Physical NIC
+
+Paired captures on the same host at the same frequency; absolute values on shared hosts fluctuate with external load.
+
+Units: P50/P99 in ns, throughput in Gbps.
+
+#### Linux
+
+| Host | Implementation | P50 | P99 | Throughput |
+| --- | --- | ---: | ---: | ---: |
+| c2 | itun+vnet_hdr | 10316.6 | 16149.3 | 1.94 |
+| c2 | itun | 9896.1 | 17775.7 | 2.02 |
+| c2 | tun-rs | 10048.8 | 13034.6 | 1.99 |
+| n1 | itun+vnet_hdr | 9811.4 | 10988.4 | 2.04 |
+| n1 | itun | 9275.2 | 10709.5 | 2.15 |
+| n1 | tun-rs | 7509.7 | 9783.7 | 2.66 |
+| sea | itun+vnet_hdr | 7935.6 | 9730.8 | 2.52 |
+| sea | itun | 8440.7 | 10234.2 | 2.37 |
+| sea | tun-rs | 10708.9 | 16160.1 | 1.86 |
+
+
 

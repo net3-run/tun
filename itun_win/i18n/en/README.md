@@ -6,7 +6,9 @@ Dynamically loads `wintun.dll`, hooks read events into `hio`'s IOCP wait-packet 
 
 The control plane invokes IP Helper by interface LUID, configures MTU, disables duplicate address detection, and manages IPv6 addresses and routes.
 
-For end-to-end throughput, latency, and comparison with competitors, see [itun performance benchmarks](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测).
+## Performance Benchmark
+
+${ ./bench.md }
 
 ## Core Capabilities
 
@@ -145,3 +147,7 @@ Implement `TunCtl`, providing `name`, `if_idx`, `mtu`, `set_mtu`, address and ro
 - [itun_pkt](https://crates.io/crates/itun_pkt): pool, IPv6 parsing, and `wire_ready` segmentation.
 - [hio](https://atomgit.com/net3/hio): IOCP wait-packet bridge provided by the `watch` feature.
 - [windows-sys](https://crates.io/crates/windows-sys): Wintun loading and IP Helper invocations.
+
+## Performance Benchmark Details
+
+${ ./bench/detail.md }

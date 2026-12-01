@@ -10,8 +10,7 @@ Dynamically loads `wintun.dll`, hooks read events into `hio`'s IOCP wait-packet 
 
 The control plane invokes IP Helper by interface LUID, configures MTU, disables duplicate address detection, and manages IPv6 addresses and routes.
 
-For end-to-end throughput, latency, and comparison with competitors, see [itun performance benchmarks](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测).
-
+- [Performance Benchmark](#performance-benchmark)
 - [Core Capabilities](#core-capabilities)
   - [Dynamic Wintun Binding](#dynamic-wintun-binding)
   - [Receive Path](#receive-path)
@@ -26,6 +25,23 @@ For end-to-end throughput, latency, and comparison with competitors, see [itun p
   - [`WinTunQueue`](#wintunqueue)
   - [`WinTunCtl`](#wintunctl)
 - [Dependencies](#dependencies)
+- [Performance Benchmark Details](#performance-benchmark-details)
+  - [Physical NIC](#physical-nic)
+    - [Windows](#windows)
+
+## Performance Benchmark
+
+This platform has 1 host paired with tun-rs on the same machine; the geometric mean speedup is 0.62×.
+
+![Windows real NIC throughput comparison (itun vs. tun-rs)](https://x-0.kdns.fr/GSmtHAr-zd6mLPOAk0QdSg6LvC_q00hNDSXOlrEuBHQ)
+
+Unit: Gbps; speedup is the ratio of itun to tun-rs throughput, with values greater than 1 indicating itun is faster.
+
+| Host | itun | tun-rs | Speedup |
+| --- | ---: | ---: | ---: |
+| winyx | 1.93 | 3.14 | 0.62 |
+| Geometric mean | - | - | 0.62 |
+
 
 ## Core Capabilities
 
@@ -164,4 +180,23 @@ Implement `TunCtl`, providing `name`, `if_idx`, `mtu`, `set_mtu`, address and ro
 - [itun_pkt](https://crates.io/crates/itun_pkt): pool, IPv6 parsing, and `wire_ready` segmentation.
 - [hio](https://atomgit.com/net3/hio): IOCP wait-packet bridge provided by the `watch` feature.
 - [windows-sys](https://crates.io/crates/windows-sys): Wintun loading and IP Helper invocations.
+
+## Performance Benchmark Details
+
+Raw data: [itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data), one JSON report per host, covering all scenarios with deterministic fingerprints.
+
+### Physical NIC
+
+Paired collection on the same host at the same frequency; absolute values on shared hosts fluctuate with external load.
+
+Units: P50/P99 in ns, throughput in Gbps.
+
+#### Windows
+
+| Host | Implementation | P50 | P99 | Throughput |
+| --- | --- | ---: | ---: | ---: |
+| winyx | itun | 10320.4 | 18273.5 | 1.93 |
+| winyx | tun-rs | 6367.2 | 17589.9 | 3.14 |
+
+
 

@@ -6,7 +6,9 @@ Shuttles up to 64 packets in a single system call via XNU's `recvmsg_x` / `sendm
 
 The control plane uses BSD `ioctl` and `PF_ROUTE` route messages directly, without spawning `ifconfig` or `route` processes.
 
-For end-to-end throughput, latency, and competitive comparisons, see [itun's performance benchmarks](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测).
+## Performance Benchmark
+
+${ ./bench.md }
 
 ## Core capabilities
 
@@ -110,3 +112,7 @@ Provides `name`, `if_idx`, `mtu`, `set_mtu`, address and route add/remove, and r
 - [itun_pkt](https://crates.io/crates/itun_pkt): pool, IPv6 parsing, checksums, and fragmentation.
 - [hio](https://atomgit.com/net3/hio): kqueue readiness wait provided by the `watch` feature.
 - [libc](https://crates.io/crates/libc): Darwin control sockets, ioctls, and route messages.
+
+## Performance Benchmark Details
+
+${ ./bench/detail.md }

@@ -6,7 +6,9 @@ Windows Wintun 共享内存环与 IP Helper 控制后端。
 
 控制面按接口 LUID 调用 IP Helper，配置 MTU、关闭重复地址检测，并管理 IPv6 地址与路由。
 
-端到端吞吐、延迟与竞品对比见 [itun 的性能评测](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测)。
+## 性能评测
+
+${ ./bench.md }
 
 ## 核心能力
 
@@ -145,3 +147,7 @@ crate 不会自行提权，也不会卸载驱动包：Wintun 驱动是机器级�
 - [itun_pkt](https://crates.io/crates/itun_pkt)：池、IPv6 解析与 `wire_ready` 分段。
 - [hio](https://atomgit.com/net3/hio)：`watch` 特性提供的 IOCP 等待包桥接。
 - [windows-sys](https://crates.io/crates/windows-sys)：Wintun 加载与 IP Helper 调用。
+
+## 性能评测明细
+
+${ ./bench/detail.md }

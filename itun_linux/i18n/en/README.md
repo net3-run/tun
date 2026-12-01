@@ -6,7 +6,9 @@ Binds a dedicated queue descriptor per core via `IFF_MULTI_QUEUE`, reads and wri
 
 Suited for building per-core exclusive queues on Linux, overlay networks, or forwarding programs that require GSO/GRO offload and low system-call overhead.
 
-See [itun Performance Evaluation](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测) for end-to-end throughput, latency, and comparisons with competing products.
+## Performance Benchmark
+
+${ ./bench.md }
 
 ## Core Capabilities
 
@@ -146,3 +148,7 @@ It provides `name`, `if_idx`, `mtu`, `set_mtu`, `add_addr`, `del_addr`, `addr_li
 - [itun_pkt](https://crates.io/crates/itun_pkt): pool, IPv6 parsing, checksum, and GRO/GSO.
 - [hio](https://atomgit.com/net3/hio): file descriptor readiness waiting provided by the `watch` feature.
 - [libc](https://crates.io/crates/libc): TUN ioctl and netlink system calls.
+
+## Performance Benchmark Details
+
+${ ./bench/detail.md }

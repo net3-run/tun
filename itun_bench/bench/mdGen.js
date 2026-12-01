@@ -88,7 +88,12 @@ const MARGIN = 48,
   // reuses it until the grouped chart is uploaded again.
   ALT_REAL_LEGACY = '各主机真实网卡往返带宽对比',
   ALT_PKT = 'itun_pkt 各主机包处理吞吐对比',
-  ALT_MUX = 'itun_mux 各主机流缓存分流吞吐对比'
+  ALT_MUX = 'itun_mux 各主机流缓存分流吞吐对比',
+  ALT_REAL_OS = {
+    linux: 'Linux 真实网卡吞吐对比（itun 与 tun-rs）',
+    macos: 'macOS 真实网卡吞吐对比（itun 与 tun-rs）',
+    windows: 'Windows 真实网卡吞吐对比（itun 与 tun-rs）'
+  }
 
 const xmlEsc = (s) =>
     s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
@@ -242,11 +247,10 @@ const xmlServe = (pair_li) => {
     : ''
 }
 
-const xmlReal = (real_li) => {
-  const comp_li = competitorLi(real_li)
-  return comp_li.length
+const realChart = (comp_li, title) =>
+  comp_li.length
     ? groupChart(
-        'real TUN throughput across hosts: itun vs tun-rs',
+        title,
         ' Gbps',
         comp_li.map(([host]) => host),
         [
@@ -265,7 +269,18 @@ const xmlReal = (real_li) => {
         ]
       )
     : ''
-}
+
+const xmlReal = (real_li) =>
+  realChart(
+    competitorLi(real_li),
+    'real TUN throughput across hosts: itun vs tun-rs'
+  )
+
+const xmlRealOs = (real_li, os) =>
+  realChart(
+    competitorLi(real_li).filter(([, report]) => report.meta.os === os),
+    OS_LABEL[os] + ' real TUN throughput: itun vs tun-rs'
+  )
 
 const xmlPkt = (pair_li) => {
   const entry_li = pair_li
@@ -297,21 +312,62 @@ const xmlMux = (pair_li) => {
     : ''
 }
 
-const compTable = (comp_li, comp_geo) =>
+const compTable = (comp_li, comp_geo, with_platform = true) =>
   tableMd(
-    ['主机', '平台', 'itun', 'tun-rs', '加速比'],
+    ['主机', ...(with_platform ? ['平台'] : []), 'itun', 'tun-rs', '加速比'],
     [
       ...comp_li.map(([host, report, itun_row, rival_row]) => [
         host,
-        hostPlatform(report),
+        ...(with_platform ? [hostPlatform(report)] : []),
         cellNum(itun_row.throughput_gbps, FMT2),
         cellNum(rival_row.throughput_gbps, FMT2),
         FMT2.format(itun_row.throughput_gbps / rival_row.throughput_gbps)
       ]),
-      ['几何平均', '-', '-', '-', geoTxt(comp_geo)]
+      ['几何平均', ...(with_platform ? ['-'] : []), '-', '-', geoTxt(comp_geo)]
     ],
-    [2, 3, 4]
+    with_platform ? [2, 3, 4] : [1, 2, 3]
   )
+
+const realOsComp = (real_li, os) =>
+  competitorLi(real_li).filter(([, report]) => report.meta.os === os)
+
+const realOsOverviewMd = (real_li, os, url) => {
+  const comp_li = realOsComp(real_li, os)
+  if (!comp_li.length) {
+    return '本平台暂无可用的真实网卡竞品数据。\n'
+  }
+  const comp_geo = geomean(
+    comp_li.map(
+      ([, , itun_row, rival_row]) =>
+        itun_row.throughput_gbps / rival_row.throughput_gbps
+    )
+  )
+  return (
+    [
+      `本平台 ${comp_li.length} 台主机与 tun-rs 同机配对，几何平均加速比为 ${geoTxt(comp_geo)} 倍。`,
+      '',
+      ...svgImgLi(ALT_REAL_OS[os], url),
+      '单位：Gbps；加速比为 itun 与 tun-rs 吞吐的比值，大于 1 表示 itun 更快。',
+      '',
+      compTable(comp_li, comp_geo, false)
+    ].join('\n') + '\n'
+  )
+}
+
+const realOsDetailMd = (real_li, os) => {
+  const os_li = real_li.filter(([, report]) => report.meta.os === os)
+  if (!os_li.length) {
+    return '本平台暂无可用的真实网卡数据。\n'
+  }
+  return (
+    [
+      `原始数据：[itun_bench/bench/data](${DATA_LINK})，每台主机一个 JSON 报告，含全部场景与确定性指纹。`,
+      ''
+    ]
+      .concat(realSectionMd(os_li))
+      .join('\n') + '\n'
+  )
+}
 
 const itunOverviewMd = (pair_li, real_li, url_serve, url_real) => {
   const serve_geo = serveGeo(pair_li),
@@ -378,9 +434,18 @@ const muxOverviewMd = (pair_li, url) => {
   )
 }
 
-const benchOverviewMd = (pair_li, url) => {
+const benchOverviewMd = (pair_li, real_li, url, url_real) => {
   const pkt_geo = hostGeo(pair_li, pktGeo),
     serve_geo = serveGeo(pair_li),
+    comp_li = competitorLi(real_li),
+    comp_geo = comp_li.length
+      ? geomean(
+          comp_li.map(
+            ([, , itun_row, rival_row]) =>
+              itun_row.throughput_gbps / rival_row.throughput_gbps
+          )
+        )
+      : 0,
     row_li = pair_li.map(([host, report]) => [
       host,
       hostPlatform(report),
@@ -388,16 +453,26 @@ const benchOverviewMd = (pair_li, url) => {
       geoTxt(muxGeo(report)),
       geoTxt(rowVal(report, SCENE_SERVE))
     ])
-  return (
-    [
-      `覆盖 ${pair_li.length} 台主机；包处理几何平均吞吐为 ${geoTxt(pkt_geo)} Gbps，端到端回环几何平均吞吐为 ${geoTxt(serve_geo)} Gbps。`,
+  const part_li = [
+    `覆盖 ${pair_li.length} 台主机；包处理几何平均吞吐为 ${geoTxt(pkt_geo)} Gbps，端到端回环几何平均吞吐为 ${geoTxt(serve_geo)} Gbps。`,
+    '',
+    ...svgImgLi(ALT_SERVE, url),
+    '单位：Gbps；包处理取全部包处理场景的几何平均，分流取两项场景的几何平均。',
+    '',
+    tableMd(['主机', '平台', '包处理', '分流', '回环'], row_li, [2, 3, 4])
+  ]
+  if (comp_li.length) {
+    part_li.push(
       '',
-      ...svgImgLi(ALT_SERVE, url),
-      '单位：Gbps；包处理取全部包处理场景的几何平均，分流取两项场景的几何平均。',
+      `真实网卡上与 tun-rs 同机配对，${comp_li.length} 台主机的几何平均加速比为 ${geoTxt(comp_geo)} 倍。`,
       '',
-      tableMd(['主机', '平台', '包处理', '分流', '回环'], row_li, [2, 3, 4])
-    ].join('\n') + '\n'
-  )
+      ...svgImgLi(ALT_REAL, url_real),
+      '单位：Gbps；加速比为 itun 与 tun-rs 吞吐的比值，大于 1 表示 itun 更快。',
+      '',
+      compTable(comp_li, comp_geo)
+    )
+  }
+  return part_li.join('\n') + '\n'
 }
 
 const realSectionMd = (real_li) => {
@@ -483,6 +558,9 @@ const mdGen = async (pair_li, real_li, url_map, ws_root) => {
     pkt_dir = join(ws_root, 'itun_pkt', 'i18n', 'zh'),
     mux_dir = join(ws_root, 'itun_mux', 'i18n', 'zh'),
     bench_dir = join(ws_root, 'itun_bench', 'i18n', 'zh'),
+    linux_dir = join(ws_root, 'itun_linux', 'i18n', 'zh'),
+    mac_dir = join(ws_root, 'itun_mac', 'i18n', 'zh'),
+    win_dir = join(ws_root, 'itun_win', 'i18n', 'zh'),
     // Current paths plus the detail file that held the old rival chart link.
     old_path_li = [
       join(itun_dir, 'bench.md'),
@@ -492,7 +570,13 @@ const mdGen = async (pair_li, real_li, url_map, ws_root) => {
       join(mux_dir, 'bench.md'),
       join(mux_dir, 'bench', 'detail.md'),
       join(bench_dir, 'bench.md'),
-      join(bench_dir, 'bench', 'detail.md')
+      join(bench_dir, 'bench', 'detail.md'),
+      join(linux_dir, 'bench.md'),
+      join(linux_dir, 'bench', 'detail.md'),
+      join(mac_dir, 'bench.md'),
+      join(mac_dir, 'bench', 'detail.md'),
+      join(win_dir, 'bench.md'),
+      join(win_dir, 'bench', 'detail.md')
     ],
     old_text_li = await Promise.all(
       old_path_li.map((path) => textReadQuiet(path))
@@ -530,7 +614,12 @@ const mdGen = async (pair_li, real_li, url_map, ws_root) => {
     ),
     fragmentWrite(
       join(bench_dir, 'bench.md'),
-      benchOverviewMd(pair_li, urlPick('serve', [ALT_SERVE]))
+      benchOverviewMd(
+        pair_li,
+        real_li,
+        urlPick('serve', [ALT_SERVE]),
+        urlPick('real', [ALT_REAL, ALT_REAL_LEGACY])
+      )
     ),
     fragmentWrite(
       join(bench_dir, 'bench', 'detail.md'),
@@ -541,8 +630,46 @@ const mdGen = async (pair_li, real_li, url_map, ws_root) => {
         true,
         PKT_CAT_NOTE + '分流取缓存命中与前缀未命中两项。'
       )
+    ),
+    fragmentWrite(
+      join(linux_dir, 'bench.md'),
+      realOsOverviewMd(real_li, 'linux', urlPick('linux', [ALT_REAL_OS.linux]))
+    ),
+    fragmentWrite(
+      join(linux_dir, 'bench', 'detail.md'),
+      realOsDetailMd(real_li, 'linux')
+    ),
+    fragmentWrite(
+      join(mac_dir, 'bench.md'),
+      realOsOverviewMd(real_li, 'macos', urlPick('macos', [ALT_REAL_OS.macos]))
+    ),
+    fragmentWrite(
+      join(mac_dir, 'bench', 'detail.md'),
+      realOsDetailMd(real_li, 'macos')
+    ),
+    fragmentWrite(
+      join(win_dir, 'bench.md'),
+      realOsOverviewMd(
+        real_li,
+        'windows',
+        urlPick('windows', [ALT_REAL_OS.windows])
+      )
+    ),
+    fragmentWrite(
+      join(win_dir, 'bench', 'detail.md'),
+      realOsDetailMd(real_li, 'windows')
     )
   ])
 }
 
-export { detailMd, mdGen, xmlMux, xmlPkt, xmlReal, xmlServe }
+export {
+  detailMd,
+  mdGen,
+  realOsDetailMd,
+  realOsOverviewMd,
+  xmlMux,
+  xmlPkt,
+  xmlReal,
+  xmlRealOs,
+  xmlServe
+}

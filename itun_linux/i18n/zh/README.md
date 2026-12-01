@@ -6,7 +6,9 @@ Linux 原生多队列与卸载加速 TUN 后端。
 
 适合在 Linux 上构建每核独占队列、需要 GSO/GRO 卸载与低系统调用开销的覆盖网络或转发程序。
 
-端到端吞吐、延迟与竞品对比见 [itun 的性能评测](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测)。
+## 性能评测
+
+${ ./bench.md }
 
 ## 核心能力
 
@@ -146,3 +148,7 @@ fn configure(ctl: &mut impl TunCtl) -> itun_trait::Result<()> {
 - [itun_pkt](https://crates.io/crates/itun_pkt)：池、IPv6 解析、校验和与 GRO/GSO。
 - [hio](https://atomgit.com/net3/hio)：`watch` 特性提供的文件描述符就绪等待。
 - [libc](https://crates.io/crates/libc)：TUN ioctl 与 netlink 系统调用。
+
+## 性能评测明细
+
+${ ./bench/detail.md }

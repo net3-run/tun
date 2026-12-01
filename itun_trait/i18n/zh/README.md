@@ -111,7 +111,7 @@ impl<B: TunBatch, C: CtlSink> Vnet<B, C> for Drop {
 
 ### `CtlCache`
 
-后端共用的地址与路由快照。`addr_li` / `route_li` 返回排序去重后的只读列表；`replace_addr_li` / `replace_route_li` 用内核整表覆盖；`record_addr` / `forget_addr` 按地址身份维护一份前缀；`record_route` / `forget_route` 按目的前缀维护一条路由，`record_route_at` / `forget_route_at` 供 Linux 按目的前缀加 metric 维护；`route_other_metric` 查找同目的、其他 metric 的旧行；`clear_pref_src` 在地址删除后清空钉住路由的首选源。系统调用与 errno 处理不在本类型内。
+后端共用的地址与路由快照。`addr_li` / `route_li` 返回排序去重后的只读列表；`replace_addr_li` / `replace_route_li` 用内核整表覆盖；`record_addr` / `forget_addr` 按地址身份维护一份前缀，`addr` 取该地址的第一个形状，`contains_addr` 判断精确形状是否存在；`record_route` / `forget_route` 按目的前缀维护一条路由，`record_route_at` / `forget_route_at` 供 Linux 按目的前缀加 metric 维护；`route_other_metric` 查找同目的、其他 metric 的旧行；`clear_pref_src` 在地址删除后清空钉住路由的首选源。系统调用与 errno 处理不在本类型内。
 
 ### `CtlCmd`
 

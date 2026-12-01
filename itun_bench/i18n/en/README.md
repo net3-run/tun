@@ -135,7 +135,7 @@ Skipped rows are excluded from the report fingerprint: a single permission failu
 
 ## Multi-host Collection
 
-`bench/bench.js` iterates over the host list in `~/.config/action/bench.js`, natively compiling and collecting on each host, writes raw reports to `bench/data/<host>.json`, validates cross-host fingerprints, then uploads charts and renders the [itun performance evaluation document](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md).
+`bench/bench.js` iterates through the host list in `~/.config/action/bench.js`, compiling and collecting results natively on each host one by one, writes raw reports to `bench/data/<host>.json`, validates cross-host fingerprints, uploads charts, and renders summaries and details in each benchmarked crate's `i18n/zh/bench.md` and `bench/detail.md`: `itun`, `itun_pkt`, `itun_mux`, `itun_bench`, and `itun_linux`, `itun_mac`, `itun_win` corresponding to the real NIC lines.
 
 ```sh
 ./itun_bench/bench/bench.js                 # all hosts in the manifest
@@ -163,7 +163,7 @@ Real-device scenarios require permission to open `/dev/net/tun` (Linux), `utun` 
 
 The `tun-rs` baseline exists only when the `cmp` feature is enabled. It uses the same IPv6 addresses, MTU, and UDP loopback traffic; its measurement semantics match the `itun` rows, so rows on the same host are directly comparable.
 
-For full results, charts, and cross-host comparisons, see [itun performance evaluation](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md).
+See the "Performance Benchmark" section at the top for an overview of this suite; full scenario and real NIC details are in "Performance Benchmark Details" at the end. The corresponding section in each crate is generated from the same round of data.
 
 ## Tests
 

@@ -18,7 +18,7 @@ import { errThrow } from '@i18n.site/rs.action/const.js'
 import { benchRun } from '@i18n.site/rs.action/run/bench.js'
 import { parityAssert } from '@i18n.site/rs.action/util/benchMd.js'
 
-import { mdGen, xmlMux, xmlPkt, xmlReal, xmlServe } from './mdGen.js'
+import { mdGen, xmlMux, xmlPkt, xmlReal, xmlRealOs, xmlServe } from './mdGen.js'
 
 const BENCH_DIR = import.meta.dirname,
   PKG_ROOT = join(BENCH_DIR, '..'),
@@ -430,11 +430,14 @@ const BENCH_DIR = import.meta.dirname,
           serve: xmlServe(pair_li),
           real: xmlReal(real_ok_li),
           pkt: xmlPkt(pair_li),
-          mux: xmlMux(pair_li)
+          mux: xmlMux(pair_li),
+          linux: xmlRealOs(real_ok_li, 'linux'),
+          macos: xmlRealOs(real_ok_li, 'macos'),
+          windows: xmlRealOs(real_ok_li, 'windows')
         })
     await mdGen(pair_li, real_ok_li, url_map, WS_ROOT)
     console.log(
-      'rendered bench fragments under itun, itun_pkt, itun_mux and itun_bench'
+      'rendered bench fragments under itun, itun_pkt, itun_mux, itun_bench, itun_linux, itun_mac and itun_win'
     )
   }
 
