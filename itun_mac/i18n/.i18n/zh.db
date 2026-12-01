@@ -1,0 +1,136 @@
+$veNw-kXx8KfehEolwyATUw
+sVbuahJgRC1PoLwbsUayWw # itun_mac
+RmdlwtPisnaHSdmPhSUQ3Q macOS `utun` 批量向量收发与原生 BSD 控制后端。
+vIXpsauY9jXGM4bDG25qDw 通过 XNU 的 `recvmsg_x` / `sendmsg_x` 单次系统调用搬运最多 64 个数据包，并用两段 `iovec` 把 4 字节协议族头与 IPv6 负载分开，接收路径不搬移也不清零负载。
+KyhtD_klh7o9iFxLCrxvKA 控制面直接使用 BSD `ioctl` 与 `PF_ROUTE` 路由报文，不启动 `ifconfig` 或 `route` 进程。
+Uohvw4D0xLRf_nSAq39tvw 端到端吞吐、延迟与竞品对比见 [itun 的性能评测](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测)。
+DzzedLtQehuvlq8925quUQ # 核心能力
+kQuY7onzU_OL68C31oIOPQ # 批量收发
+eMKhkdqStX_layki2f3IfQ 一条 `utun` 控制套接字就是一条队列，无论配置的队列数是多少；需要多核时由上层在单队列上按流哈希扇出。
+DFOw5sqF6DkHOhqLPwRlsw `MacTunQueue` 在打开时探测私有符号 `recvmsg_x` 与 `sendmsg_x`：
+Pf1qj1Msl4RyRFvwn-bk0g 符号可用时，一次调用移动最多 64 个包。
+2S-W_P_4jM4O9GuTmFNM1g 沙箱隐藏符号时，自动回退为每包一次 `recvmsg` / `sendmsg`。
+M1VB8MfyIgqxmnYWdaZIAQ 接收槽位预分配池包，第二个 iovec 直接指向包负载，第一个指向 4 字节协议族 scratch 区。内核写完后只提交实际长度，不复制、不清零。
+HiAG7Ky8bG9Q0ccbnwqY4g 发送每个槽位恢复 IPv6 族标记，再用两段 iovec 发送；一个接收轮次会覆盖这些 scratch 槽，所以每次发送都重新写入。
+pxZMmL2uHmkEnn1Cd8P55Q 空队列通过 `hio` 的 kqueue 就绪等待挂起；刚收到过包的队列先做几次立即重试再挂起。没有 `hio` 运行时返回 `NotSupported`。
+prWMIREYQXlRdH9kLrElug 接收槽位能容纳的帧长由池块减去头部与尾部预留决定，因此 `mtu_bound` 可能小于块大小；超过界限的帧不会被接收。
+dR0XsTpCSpqhJPsRrMiP7Q # 控制面
+ePAfM9J3Ugalq9uR2PtTjA `MacTunCtl` 管理接口启停、MTU、IPv6 地址与路由：
+XzjJ8dXvQUFPEeTiU0ymBQ 接口标志与 MTU 走 `SIOCGIFFLAGS` / `SIOCSIFMTU`。
+Ga4r6ZYbPF5cZBh3BX51yQ 地址走 `SIOCAIFADDR_IN6` / `SIOCDIFADDR_IN6`，添加时带 `IN6_IFF_NODAD`。
+zHoyYyAt7CybmaXIM7AYPA 路由走 `PF_ROUTE` 套接字上的 `RTM_ADD` / `RTM_DELETE`。
+rukzSLUqyYYT8GoJRoMfQA 地址换前缀会先删旧形状再添加，因为 Darwin 接受二次 alias 但保留旧掩码。删除地址不会改写内核路由行，只在快照中清掉钉住它的首选源：内核会保留该行并让系统另选源地址，重写反而可能把路由删掉。
+i-l4dxQIWzmdzV1qVXPTSw 地址换前缀时，钉住它的路由会先被捕获，地址装回后重装：
+sHDloxdbCnyuMwgy4XhwEA 删除失败：快照改为无源形态。
+Q5ZMdxDW-RR2engUlsVZsQ 删除成功但重加带源失败：尽力重加一条无源路由，避免目的地黑洞；只有这次回退也失败才从快照移除该条。
+_i3XfkBL17Ak1pidjjFkug 路由快照每个目的前缀只保留一条，因为路由套接字按目的地加掩码匹配。添加遇到 `EEXIST` 表示已有路由拥有该前缀，但不保证是本句柄安装的，因此不记入快照；删除也只下发快照中记录的目的地，避免误删宿主自己的路由。
+BToVobQvOJ2eIicmbQg8UA # 使用
+Qxbfh02w3rne-X6a7VKB0A `utun` 由内核分配单元名，所以先打开队列拿到名字，再把名字、MTU 与队列能承受的上界交给控制面：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+s2oVbGEcGFtpBP_38huNKA use itun_mac::{MacTunCtl, MacTunQueue};
+F-QyBilJsfnb7sPhQ-ylMA use itun_trait::{TunCfg, TunCtl};
+UN2k1l6AS4JoogP5XRk3nA fn open(cfg: &TunCfg) -> Result<(MacTunCtl, MacTunQueue), Box<dyn std::error::Error>> {
+7ST2WQuVoHffMBTcsPh6_Q let queue = MacTunQueue::open(cfg)?;
+3EuJRFk0PPp6XFtsFJgF5A // 控制面先应用 MTU 并把接口拉起来。
+UNobSN0VJT6FkqpaxtiV9g let mut ctl = MacTunCtl::open(queue.name(), cfg.mtu, queue.mtu_bound())?;
+uk-SX5896aKwm3b3ymVUMg ctl.add_addr("fd00::1/64".parse()?)?;
+7ZBIehAkl0mXsK3iysJZ7g Ok((ctl, queue))
+j9puHgaNvpb1sY_XsgqlVw ```
+8U1RfMviABn712L3_MgB_w 收发包与其他后端一致：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+CIPZl4hmsoXFBND0vV5yeQ use itun_mac::MacTunQueue;
+n67A2r-tRqBIfOBG4L3Fug use itun_pkt::{PktBatch, PktPool};
+BOTL3MFq0ooySxw2ZRhTFw use itun_trait::TunQueue;
+xBnmcrRr2fIro-VY-rgrLQ async fn serve(queue: &mut MacTunQueue) -> itun_trait::Result<()> {
+b7DULkGTzqSyIN6x0D8JqA let mut batch = PktBatch::new(PktPool::new());
+N4H70m91X96YDBguvcSROg queue.recv_batch(&mut batch).await?;
+odlpi_1gVkdAURNgtOwP_A queue.send_batch(&mut batch).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+RKfDTCG9O9f5fFF_8hqsIA # 权限
+HLIZQPf0ols_Fc9J9MCUgw 创建 `utun` 控制套接字、修改接口标志与 MTU、增删地址和路由都需要 root 权限。
+USxqNtQmNp87_8oTSe5v4Q 权限不足时错误会映射为 `TunError::PermissionDenied`。crate 不会自行提权；需要以系统服务运行或提权时，可配合 `itun` 的 `hot` 特性使用 [elev](https://crates.io/crates/elev)。
+chuYXfB1PfdE_QTkVw4REw # 接口
+SxxbODOZFktPYj2N5keB6Q # `MacTunQueue::open`
+Jjqk4isq127g9zord-yTCw 按 `TunCfg` 打开一条 `utun` 队列。空名字或 `utun` 让内核分配单元，`utun<N>` 请求指定单元。配置非法、收包几何装不进池块或套接字设置失败时返回错误；缓冲区调优失败不影响打开。
+IOMRPY-PgfbcQ3DcVEY45g # `MacTunQueue::name`
+vzAmBkaLUhzB1Y6yX4a6bw 返回内核分配的接口名。
+DTOjDvtDxCSsCOkjuRi4XA # `MacTunQueue::mtu_bound`
+J-S63vt-snyb_DshGshYUg 返回当前池块与预留下能接收的最大 MTU。控制面用它拒绝会在接收时被截断的 MTU。
+W5ohg0kKWg2_ua-LySgzQQ # `MacTunCtl::open`
+SvnD1z3lR_dady1YCyHr4Q 打开控制面、应用 MTU 并把接口拉起来。`max_mtu` 通常传 `queue.mtu_bound()`；MTU 低于 IPv6 最小值返回 `InvalidMtu`，高于上界返回 `NoSpace`。
+XVu9Ojdfrglkhqpa-o2ZDw # `MacTunCtl` 的 `TunCtl` 实现
+bbYFbTeI_T1T30zIaCq-IA 提供 `name`、`if_idx`、`mtu`、`set_mtu`、地址与路由增删和回读。地址与路由的删除都是幂等的；路由按目的地匹配。
+_pwGPvgBQIIMungOEneVFA # 依赖
+q3JsD9J8J_2h5g3YvDSbHg [itun_trait](https://crates.io/crates/itun_trait)：队列、控制面与地址类型。
+VaXxVfQODCJ7JGJSehnVzQ [itun_pkt](https://crates.io/crates/itun_pkt)：池、IPv6 解析、校验和与分段。
+kgph0RsS82jgBZJ0gR6kZQ [hio](https://atomgit.com/net3/hio)：`watch` 特性提供的 kqueue 就绪等待。
+xwJoV1MFhw64or0nv7vPNQ [libc](https://crates.io/crates/libc)：Darwin 控制套接字、ioctl 与路由报文。
+@README.md/en/veNw-kXx8KfehEolwyATUw
+sVbuahJgRC1PoLwbsUayWw # itun_mac
+RmdlwtPisnaHSdmPhSUQ3Q macOS `utun` batch vector I/O and native BSD control backend.
+vIXpsauY9jXGM4bDG25qDw Shuttles up to 64 packets in a single system call via XNU's `recvmsg_x` / `sendmsg_x`, splitting the 4-byte protocol-family header and the IPv6 payload into two `iovec` segments; the receive path neither moves nor zeroes the payload.
+KyhtD_klh7o9iFxLCrxvKA The control plane uses BSD `ioctl` and `PF_ROUTE` route messages directly, without spawning `ifconfig` or `route` processes.
+Uohvw4D0xLRf_nSAq39tvw For end-to-end throughput, latency, and competitive comparisons, see [itun's performance benchmarks](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测).
+DzzedLtQehuvlq8925quUQ # Core capabilities
+kQuY7onzU_OL68C31oIOPQ # Batch I/O
+eMKhkdqStX_layki2f3IfQ A single `utun` control socket is a single queue, regardless of the configured queue count; for multi-core, the upper layer fans out on that one queue via flow-hash.
+DFOw5sqF6DkHOhqLPwRlsw `MacTunQueue` probes the private symbols `recvmsg_x` and `sendmsg_x` at open time:
+Pf1qj1Msl4RyRFvwn-bk0g When the symbols are available, one call moves up to 64 packets.
+2S-W_P_4jM4O9GuTmFNM1g When the sandbox hides the symbols, it automatically falls back to one `recvmsg` / `sendmsg` per packet.
+M1VB8MfyIgqxmnYWdaZIAQ Receive slots pre-allocate pool packets; the second iovec points directly at the packet payload, and the first at a 4-byte protocol-family scratch area. After the kernel writes, only the actual length is committed—no copy, no zero-fill.
+HiAG7Ky8bG9Q0ccbnwqY4g On send, each slot restores the IPv6 family tag, then transmits via two iovec segments; a receive round overwrites these scratch slots, so every send rewrites them.
+pxZMmL2uHmkEnn1Cd8P55Q An empty queue suspends on `hio`'s kqueue readiness wait; a queue that just received packets does a few immediate retries before suspending. Without the `hio` runtime, `NotSupported` is returned.
+prWMIREYQXlRdH9kLrElug The frame length a receive slot can hold is determined by the pool block size minus head and tail room, so `mtu_bound` may be smaller than the block size; frames exceeding the bound are not accepted.
+dR0XsTpCSpqhJPsRrMiP7Q # Control plane
+ePAfM9J3Ugalq9uR2PtTjA `MacTunCtl` manages interface up/down, MTU, IPv6 addresses, and routes:
+XzjJ8dXvQUFPEeTiU0ymBQ Interface flags and MTU go through `SIOCGIFFLAGS` / `SIOCSIFMTU`.
+Ga4r6ZYbPF5cZBh3BX51yQ Addresses go through `SIOCAIFADDR_IN6` / `SIOCDIFADDR_IN6`, with `IN6_IFF_NODAD` on add.
+zHoyYyAt7CybmaXIM7AYPA Routes go through `RTM_ADD` / `RTM_DELETE` on a `PF_ROUTE` socket.
+rukzSLUqyYYT8GoJRoMfQA Changing an address prefix removes the old form first, then adds the new one, because Darwin accepts a second alias but retains the old mask. Deleting an address does not rewrite kernel route entries; it only clears the pinned preferred source from the snapshot: the kernel retains the entry and lets the system select a different source, whereas rewriting it could inadvertently delete the route.
+i-l4dxQIWzmdzV1qVXPTSw When changing an address prefix, the route pinning it is captured first and re-installed after the address is put back:
+sHDloxdbCnyuMwgy4XhwEA Deletion fails: the snapshot is downgraded to a sourceless form.
+Q5ZMdxDW-RR2engUlsVZsQ Deletion succeeds but re-adding with source fails: a best-effort sourceless route is re-added to avoid a destination black hole; the entry is removed from the snapshot only if this fallback also fails.
+_i3XfkBL17Ak1pidjjFkug The route snapshot keeps at most one entry per destination prefix, because the route socket matches on destination plus mask. An `EEXIST` on add means some route already owns that prefix, but it is not guaranteed to be one installed by this handle, so it is not recorded in the snapshot; deletion only issues destinations recorded in the snapshot to avoid accidentally removing the host's own routes.
+BToVobQvOJ2eIicmbQg8UA # Usage
+Qxbfh02w3rne-X6a7VKB0A Since `utun` unit names are kernel-assigned, open the queue first to get the name, then hand the name, MTU, and the queue's upper bound to the control plane:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+s2oVbGEcGFtpBP_38huNKA use itun_mac::{MacTunCtl, MacTunQueue};
+F-QyBilJsfnb7sPhQ-ylMA use itun_trait::{TunCfg, TunCtl};
+UN2k1l6AS4JoogP5XRk3nA fn open(cfg: &TunCfg) -> Result<(MacTunCtl, MacTunQueue), Box<dyn std::error::Error>> {
+7ST2WQuVoHffMBTcsPh6_Q let queue = MacTunQueue::open(cfg)?;
+3EuJRFk0PPp6XFtsFJgF5A // The control plane applies MTU first and brings the interface up.
+UNobSN0VJT6FkqpaxtiV9g let mut ctl = MacTunCtl::open(queue.name(), cfg.mtu, queue.mtu_bound())?;
+uk-SX5896aKwm3b3ymVUMg ctl.add_addr("fd00::1/64".parse()?)?;
+7ZBIehAkl0mXsK3iysJZ7g Ok((ctl, queue))
+j9puHgaNvpb1sY_XsgqlVw ```
+8U1RfMviABn712L3_MgB_w Packet send/receive is the same as with other backends:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+CIPZl4hmsoXFBND0vV5yeQ use itun_mac::MacTunQueue;
+n67A2r-tRqBIfOBG4L3Fug use itun_pkt::{PktBatch, PktPool};
+BOTL3MFq0ooySxw2ZRhTFw use itun_trait::TunQueue;
+xBnmcrRr2fIro-VY-rgrLQ async fn serve(queue: &mut MacTunQueue) -> itun_trait::Result<()> {
+b7DULkGTzqSyIN6x0D8JqA let mut batch = PktBatch::new(PktPool::new());
+N4H70m91X96YDBguvcSROg queue.recv_batch(&mut batch).await?;
+odlpi_1gVkdAURNgtOwP_A queue.send_batch(&mut batch).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+RKfDTCG9O9f5fFF_8hqsIA # Permissions
+HLIZQPf0ols_Fc9J9MCUgw Creating a `utun` control socket, modifying interface flags and MTU, and adding or removing addresses and routes all require root privileges.
+USxqNtQmNp87_8oTSe5v4Q Insufficient permissions map to `TunError::PermissionDenied`. The crate does not escalate on its own; when running as a system service or requiring privilege escalation, pair it with [elev](https://crates.io/crates/elev) via `itun`'s `hot` feature.
+chuYXfB1PfdE_QTkVw4REw # Interface
+SxxbODOZFktPYj2N5keB6Q # `MacTunQueue::open`
+Jjqk4isq127g9zord-yTCw Opens a `utun` queue per `TunCfg`. An empty name or `utun` lets the kernel assign the unit; `utun<N>` requests a specific unit. Errors are returned for invalid config, receive geometry that does not fit a pool block, or socket setup failure; buffer tuning failures do not affect the open.
+IOMRPY-PgfbcQ3DcVEY45g # `MacTunQueue::name`
+vzAmBkaLUhzB1Y6yX4a6bw Returns the kernel-assigned interface name.
+DTOjDvtDxCSsCOkjuRi4XA # `MacTunQueue::mtu_bound`
+J-S63vt-snyb_DshGshYUg Returns the maximum MTU that the current pool block and reserved room allow for reception. The control plane uses it to reject MTUs that would be truncated on receive.
+W5ohg0kKWg2_ua-LySgzQQ # `MacTunCtl::open`
+SvnD1z3lR_dady1YCyHr4Q Opens the control plane, applies MTU, and brings the interface up. `max_mtu` is typically `queue.mtu_bound()`; an MTU below the IPv6 minimum returns `InvalidMtu`, and one above the bound returns `NoSpace`.
+XVu9Ojdfrglkhqpa-o2ZDw # `MacTunCtl`'s `TunCtl` implementation
+bbYFbTeI_T1T30zIaCq-IA Provides `name`, `if_idx`, `mtu`, `set_mtu`, address and route add/remove, and readback. Address and route removal are both idempotent; routes match on destination.
+_pwGPvgBQIIMungOEneVFA # Dependencies
+q3JsD9J8J_2h5g3YvDSbHg [itun_trait](https://crates.io/crates/itun_trait): queue, control-plane, and address types.
+VaXxVfQODCJ7JGJSehnVzQ [itun_pkt](https://crates.io/crates/itun_pkt): pool, IPv6 parsing, checksums, and fragmentation.
+kgph0RsS82jgBZJ0gR6kZQ [hio](https://atomgit.com/net3/hio): kqueue readiness wait provided by the `watch` feature.
+xwJoV1MFhw64or0nv7vPNQ [libc](https://crates.io/crates/libc): Darwin control sockets, ioctls, and route messages.

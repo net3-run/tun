@@ -1,0 +1,188 @@
+$T_ijTsp6JNT2wZ_wPCBU6A
+301UfmnCa_Wn8KgWXKV6tw # itun_linux
+St-JpuuoBqMri7VLK_FPfg Linux 原生多队列与卸载加速 TUN 后端。
+_wrxHmQ637mr6ZLhXayRIw 通过 `IFF_MULTI_QUEUE` 为每颗核心绑定独立队列描述符，通过 `IFF_VNET_HDR` 在包头的预留区原地读写 virtio 卸载头，并通过原生 `AF_NETLINK` 管理 IPv6 地址与路由。
+TqG1Rm9MYUHEBZllUGtLfg 适合在 Linux 上构建每核独占队列、需要 GSO/GRO 卸载与低系统调用开销的覆盖网络或转发程序。
+Uohvw4D0xLRf_nSAq39tvw 端到端吞吐、延迟与竞品对比见 [itun 的性能评测](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测)。
+DzzedLtQehuvlq8925quUQ # 核心能力
+ieaoY9pdUXRT809kekjHog # 设备与队列
+kvPEAbBF1-w7v5opQNy1NA `LinuxTun::open` 创建一块 TUN 接口，返回控制句柄与按配置数量打开的队列。第一条队列负责创建接口并由内核分配名字，其余队列附加到同一接口；队列数上限为 256。
+LsVY8HQcb2SIkDE8wpCk1A 启用 `vnet_hdr` 时，每条队列在包头预留区中读写 10 字节 `virtio_net_hdr`，头部预留必须至少 10 字节。
+MB3XUiG6CtA9md13IEEQUA 设备打开时协商卸载能力：
+Jk7Ub3XV7yro_g35JO-mLQ 请求 `TUN_F_CSUM`、`TUN_F_TSO6` 与 `TUN_F_USO6`。
+AYozF3kdaxYdRf3HwSknUw 老内核拒绝 `TUN_F_USO6` 时回退为仅 TCP 卸载，设备仍可正常打开；`LinuxTunCtl::udp_gso` 报告 UDP 分段卸载是否可用。
+SA_ZDqLYHqclYZovS-lXOg 关闭 `vnet_hdr` 时把设备级卸载掩码清零，避免持久接口沿用上一个进程的配置。
+g45LrhEagGSM3FM3-EErWQ 打开时用 `RTM_NEWLINK` + `IFLA_GSO_MAX_SIZE` 把设备聚合上限压到“池块 − 头部预留 − 尾部预留”，避免接近 64 KiB 的聚合读后没有载体。老内核不接受该属性时跳过，只损失极近上限的一个聚合，不影响打开。
+arKEhbXLwhq60pwGQ4Y0jQ # 收包
+5zKhuKg3YRBVTdpe1r8Lvg 队列描述符以 `O_NONBLOCK` 打开。每次收包尝试一次非阻塞读；空队列把描述符交给 `hio` 的 `wait_raw_fd`，就绪后再读，不空转轮询。
+qzGY7rmKlS-Yt7_owDO0XA 启用 `vnet_hdr` 时使用两段 `readv`：第一段直接读进包头预留区，第二段接一个可复用的 64 KiB 溢出缓冲区。超过首个 iovec 的 GSO 超级包只复制一次到能容纳它的池块，然后正常提交。
+H7oJlnPp4ETJgAWwVs34MA 收到包后：
+qa16KfkWc5O8RJiuevRYlw 解码 virtio 头，剥离 10 字节框架；无法解析的框架直接丢弃。
+0q_rK3PZ7wYKhbSV0pYitw 带 GSO 描述符的包按队列几何拆成普通段，拆失败时回滚已追加的段。
+sQdKAXA6DCxMqe1Iex0htw `needs_csum` 的包就地补全校验和并清除标记。
+LF2TFOy74XQcg7jeCxmajg 按目的地址做链路本地/组播过滤，再计算流哈希。
+bhxUOGJU1wED98CIKOfLQA 刚收到过包的队列会额外做几次立即重试，再挂起等待，以减少每批一次的调度往返；空闲队列在第一次空读后就挂起。
+YD8bYdxlgmHZqYQDsfCAyg 没有 `hio` 运行时，队列返回 `NotSupported`，不会 panic。
+LCO_LElowLMJs8mGvvYA8Q # 发包
+uK7cv9vjwEgs2FcKF5NWnA 未启用 `vnet_hdr` 时，先用 `wire_ready` 把 GSO 与待补校验和的包改写成可直接上线的普通包。
+lW8p8IwJPnw27GitXMWt8Q 启用 `vnet_hdr` 时：
+Jf7A7afFzqC4-WMFgC3rUg 先剔除内核会拒绝的坏描述符，避免一个包让整轮写失败。
+Ps9_jE12M6tSDUTUl9WK6w 批内至少两个包时做同流合并，小段合成超级包，由内核一次分段。
+GnPBn45kfdf2Re_VLdnp3Q UDP 合并只在 `TUN_F_USO6` 协商成功后启用。
+Hc88NwWurRpsNuzLe8y1HQ 每包用常驻的 10 字节 scratch 头做 `writev`，不修改原包。
+hLT5MEZg8eWz8EsQ1FJYaA 发送遇到 `EAGAIN` 时挂起等待写就绪。短写说明部分字节已经上线，该包随错误一起丢弃，不会重试。
+dR0XsTpCSpqhJPsRrMiP7Q # 控制面
+FAE_gHeWEygz97UCDuIwZg `LinuxTunCtl` 通过原生 `AF_NETLINK` 增删 IPv6 地址与静态路由，不调用 `ip` 或 `ifconfig`。
+7P5Z_qUWZ3iuIIdtF1EwKA 注入地址时启用 `IFA_F_NODAD`，跳过重复地址检测延迟。
+S61JEm8R-1NNmwFMSMQ1Hg 地址与路由快照在打开、接口启停和前缀冲突时刷新；普通添加按内核确认记账，删除地址后重读路由快照，因为内核会同时解开钉住路由的首选源。
+lkwCKrI39_lhSlQHwNByIg 一个地址只保留一种前缀；同一地址的另一前缀会先删后加，删除会清掉钉住路由的首选源。
+8A2bN50FDzzOQexxcjjOoQ metric `0` 归一化为内核默认优先级 `1024`。
+CXEb4E3LpdCFoq6tUXrceQ 只删除快照中记录的路由；系统或其他进程建立的同目的路由不会被误删。
+2dOEWk1Zctz1HWwSX4XOfw 关闭卸载时清零设备掩码。
+BToVobQvOJ2eIicmbQg8UA # 使用
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+8K0woaTzymXvlCIeIXJqGw use itun_linux::{LinuxTun, LinuxTunQueue};
+n67A2r-tRqBIfOBG4L3Fug use itun_pkt::{PktBatch, PktPool};
+Xsi27d0NHw2NQbWhwa1-yQ use itun_trait::{TunCfg, TunCtl, TunQueue};
+pDe9X_UocXWPnni4Mp_5zA fn open(cfg: &TunCfg) -> Result<(itun_linux::LinuxTunCtl, Vec<LinuxTunQueue>), Box<dyn std::error::Error>> {
+9gMfZPnJTOfcRFqYSxM-8Q let (mut ctl, queue_li) = LinuxTun::open(cfg)?;
+SeVSg-1CZDmaGL0RzE8EVQ // 地址与路由要在接口处于 up 状态后才生效。
+3yOVav-7KGH1ZZdnt9pe7A ctl.set_up(true)?;
+Dj2ECarTNVUk7gHqO43uXA if !ctl.udp_gso() {
+S41VcIyBnumzedyH2tCdZw // 内核未协商 UDP 分段卸载，发送侧不会合并 UDP 数据报。
+E2zxzh-kyZFALqeUvI7AVg Ok((ctl, queue_li))
+dkGjTCXujaB-PgqZ_cQV6A async fn serve(queue: &mut LinuxTunQueue, batch: &mut PktBatch) -> itun_trait::Result<()> {
+8TsOyHWOqae0UsCgCZcYIA // 每条队列应绑定到自己的核心；这里只演示单条队列的收包调用。
+EeYj7Fo3V0iyMUnOj9wRfw queue.recv_batch(batch).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+vPioh5yaiaRlMakN6CzISg fn main() -> Result<(), Box<dyn std::error::Error>> {
+VVe-0UzUA5jvb1zMQ-jRkA let cfg = TunCfg::new().with_queue_cnt(4).with_vnet_hdr(true);
+tnPbvIfA6uIRKrBddaCdTw let (_ctl, mut queue_li) = open(&cfg)?;
+b7DULkGTzqSyIN6x0D8JqA let mut batch = PktBatch::new(PktPool::new());
+U8ECh75NW9XbQFvLHMIn8Q let _queue = queue_li.first_mut();
+VbukDQgMEmRmVSxd0B5Brg let _ = &mut batch;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+sulah-VC_k1G38Qxy17mwQ 控制面增删地址与路由：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BSXlhDPHo3KKqH0xDy2qaw use itun_trait::{Ipv6Cidr, Ipv6Route, TunCtl};
+CqIMNUQTe3o6GVK7c2f1sA fn configure(ctl: &mut impl TunCtl) -> itun_trait::Result<()> {
+jtUaB-T2nBxIO0WMJGLZcw let cidr: Ipv6Cidr = "fd00::1/64".parse()?;
+PmZUVk4yY8XssiQ763L1fA ctl.add_addr(cidr)?;
+9z3-UjOCsiXHFLHjcYuKhw // 首选源必须是已在本接口上声明的地址。
+gH1vYIGQK4fbcU5oLu1eMA ctl.add_route(Ipv6Route::new("fd00:1::/64".parse()?, Some(cidr.addr()), 100))?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+RKfDTCG9O9f5fFF_8hqsIA # 权限
+lZeQI-gknY7kcK9YIYfNeg 打开 `/dev/net/tun`、`TUNSETIFF`、修改接口 MTU 与标志、通过 netlink 增删地址和路由都需要 `CAP_NET_ADMIN`，通常以 root 运行。
+ehX0Ie4ds0g9FDdm_Aj67A 权限不足时操作系统错误会映射为 `TunError::PermissionDenied`。crate 不会自行提权；需要提权或服务化时，可配合 `itun` 的 `hot` 特性使用 [elev](https://crates.io/crates/elev)。
+chuYXfB1PfdE_QTkVw4REw # 接口
+zxcrz3sQoz9vyyxeDcSs-g # `LinuxTun::open`
+_74qNVDbPekTZ5wbUlgvCg 创建设备并返回 `(LinuxTunCtl, Vec<LinuxTunQueue>)`。配置非法、队列数超过 256、头部预留装不下 virtio 头、几何超过池块或操作系统调用失败时返回错误。
+6fCWkeHcfiLj1U0BAa7szg # `LinuxTunQueue`
+FumKCx-ry0CuEx0pP1mgHg 实现 `TunQueue<Batch = PktBatch>`，提供 `queue_idx`、`recv_batch`、`send_batch`。队列应各自绑定到独立核心。
+I9X-h_APNLp4QjkMNwFfIQ # `LinuxTunCtl::set_up`
+faxw7JnFichy6kstFjvZFw 用 `SIOCGIFFLAGS` / `SIOCSIFFLAGS` 只切换 `IFF_UP`，保留其他标志，并刷新地址与路由快照。
+sPjs_ZnVfbUU64gKhHZn8A # `LinuxTunCtl::udp_gso`
+h9_MNxxYhOoOpWa67hwJhA 报告设备是否接受 `TUN_F_USO6`。只有为真时，发送侧才合并 UDP 分段。
+BzbXiUZzhO9_rX1OFsF1lQ # `LinuxTunCtl` 的 `TunCtl` 实现
+MDYkDu5PMiB6PP25bVSXbA 提供 `name`、`if_idx`、`mtu`、`set_mtu`、`add_addr`、`del_addr`、`addr_li`、`add_route`、`del_route`、`route_li`、`norm_route`。MTU 不能高于打开值；地址与路由删除按设备身份匹配，已不存在视为成功。
+_pwGPvgBQIIMungOEneVFA # 依赖
+q3JsD9J8J_2h5g3YvDSbHg [itun_trait](https://crates.io/crates/itun_trait)：队列、控制面与地址类型。
+QorXxgC8hBZ7O3EGT4GA0Q [itun_pkt](https://crates.io/crates/itun_pkt)：池、IPv6 解析、校验和与 GRO/GSO。
+iU78LnnWtd7xzBUx0q89hg [hio](https://atomgit.com/net3/hio)：`watch` 特性提供的文件描述符就绪等待。
+eQ2PHi_qPl3nf0COHyslDA [libc](https://crates.io/crates/libc)：TUN ioctl 与 netlink 系统调用。
+@README.md/en/T_ijTsp6JNT2wZ_wPCBU6A
+301UfmnCa_Wn8KgWXKV6tw # itun_linux
+St-JpuuoBqMri7VLK_FPfg Linux-native multi-queue and offload-accelerated TUN backend.
+_wrxHmQ637mr6ZLhXayRIw Binds a dedicated queue descriptor per core via `IFF_MULTI_QUEUE`, reads and writes the virtio offload header in place within the packet header's reserved area via `IFF_VNET_HDR`, and manages IPv6 addresses and routes through native `AF_NETLINK`.
+TqG1Rm9MYUHEBZllUGtLfg Suited for building per-core exclusive queues on Linux, overlay networks, or forwarding programs that require GSO/GRO offload and low system-call overhead.
+Uohvw4D0xLRf_nSAq39tvw See [itun Performance Evaluation](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测) for end-to-end throughput, latency, and comparisons with competing products.
+DzzedLtQehuvlq8925quUQ # Core Capabilities
+ieaoY9pdUXRT809kekjHog # Device and Queues
+kvPEAbBF1-w7v5opQNy1NA `LinuxTun::open` creates a TUN interface and returns a control handle along with the configured number of queues. The first queue creates the interface and the kernel assigns its name; the remaining queues attach to the same interface. The queue count is capped at 256.
+LsVY8HQcb2SIkDE8wpCk1A When `vnet_hdr` is enabled, each queue reads and writes a 10-byte `virtio_net_hdr` in the packet header's reserved area. The header reservation must be at least 10 bytes.
+MB3XUiG6CtA9md13IEEQUA Offload capabilities are negotiated when the device is opened:
+Jk7Ub3XV7yro_g35JO-mLQ Requests `TUN_F_CSUM`, `TUN_F_TSO6`, and `TUN_F_USO6`.
+AYozF3kdaxYdRf3HwSknUw When an older kernel rejects `TUN_F_USO6`, it falls back to TCP offload only; the device still opens normally. `LinuxTunCtl::udp_gso` reports whether UDP segmentation offload is available.
+SA_ZDqLYHqclYZovS-lXOg When `vnet_hdr` is disabled, the device-level offload mask is zeroed to prevent a persistent interface from inheriting the previous process's configuration.
+g45LrhEagGSM3FM3-EErWQ On open, `RTM_NEWLINK` + `IFLA_GSO_MAX_SIZE` is used to cap the device's aggregation limit to "pool block − header reservation − tail reservation", preventing an aggregation read near 64 KiB from having no carrier. If an older kernel does not accept this attribute, it is skipped, losing only one aggregation near the limit without affecting the open.
+arKEhbXLwhq60pwGQ4Y0jQ # Packet Reception
+5zKhuKg3YRBVTdpe1r8Lvg Queue descriptors are opened with `O_NONBLOCK`. Each receive attempt performs one non-blocking read; an empty queue hands the descriptor to `hio`'s `wait_raw_fd` and reads again upon readiness, avoiding busy-spin polling.
+qzGY7rmKlS-Yt7_owDO0XA When `vnet_hdr` is enabled, a two-segment `readv` is used: the first segment reads directly into the packet header's reserved area, and the second segment appends to a reusable 64 KiB overflow buffer. GSO super-packets exceeding the first iovec are copied once into a pool block large enough to hold them, then submitted normally.
+H7oJlnPp4ETJgAWwVs34MA After receiving a packet:
+qa16KfkWc5O8RJiuevRYlw Decode the virtio header and strip the 10-byte framing; unparseable frames are discarded immediately.
+0q_rK3PZ7wYKhbSV0pYitw Packets with GSO descriptors are split into regular segments according to queue geometry; if splitting fails, already-appended segments are rolled back.
+sQdKAXA6DCxMqe1Iex0htw Packets with `needs_csum` have their checksums completed in place and the flag is cleared.
+LF2TFOy74XQcg7jeCxmajg Filter by destination address for link-local/multicast, then compute the flow hash.
+bhxUOGJU1wED98CIKOfLQA Queues that just received packets perform a few immediate retries before suspending to wait, reducing one scheduling round-trip per batch; idle queues suspend after the first empty read.
+YD8bYdxlgmHZqYQDsfCAyg Without the `hio` runtime, queues return `NotSupported` instead of panicking.
+LCO_LElowLMJs8mGvvYA8Q # Packet Transmission
+uK7cv9vjwEgs2FcKF5NWnA When `vnet_hdr` is not enabled, `wire_ready` first rewrites GSO and pending-checksum packets into plain packets ready for the wire.
+lW8p8IwJPnw27GitXMWt8Q When `vnet_hdr` is enabled:
+Jf7A7afFzqC4-WMFgC3rUg Invalid descriptors that the kernel would reject are removed first, preventing a single packet from failing the entire write round.
+Ps9_jE12M6tSDUTUl9WK6w When a batch contains at least two packets, same-flow coalescing is performed: small segments are merged into super-packets for the kernel to segment in one pass.
+GnPBn45kfdf2Re_VLdnp3Q UDP coalescing is enabled only after `TUN_F_USO6` negotiation succeeds.
+Hc88NwWurRpsNuzLe8y1HQ Each packet uses a resident 10-byte scratch header for `writev`, leaving the original packet unmodified.
+hLT5MEZg8eWz8EsQ1FJYaA On `EAGAIN` during send, the queue suspends waiting for write readiness. A short write indicates some bytes have already been transmitted; the packet is discarded along with the error and not retried.
+dR0XsTpCSpqhJPsRrMiP7Q # Control Plane
+FAE_gHeWEygz97UCDuIwZg `LinuxTunCtl` adds and removes IPv6 addresses and static routes through native `AF_NETLINK` without invoking `ip` or `ifconfig`.
+7P5Z_qUWZ3iuIIdtF1EwKA When injecting an address, `IFA_F_NODAD` is set to skip the duplicate address detection delay.
+S61JEm8R-1NNmwFMSMQ1Hg Address and route snapshots are refreshed when the device is opened, when the interface is brought up or down, and when prefix conflicts occur; ordinary additions are recorded upon kernel confirmation, and the route snapshot is re-read after an address is deleted because the kernel also clears the preferred source of pinned routes.
+lkwCKrI39_lhSlQHwNByIg Each address retains only one prefix; adding a different prefix for the same address deletes first, then adds. The deletion clears the preferred source on pinned routes.
+8A2bN50FDzzOQexxcjjOoQ Metric `0` is normalized to the kernel's default priority of `1024`.
+CXEb4E3LpdCFoq6tUXrceQ Only routes recorded in the snapshot are removed; same-destination routes established by the system or other processes are not accidentally deleted.
+2dOEWk1Zctz1HWwSX4XOfw When offload is disabled, the device mask is zeroed.
+BToVobQvOJ2eIicmbQg8UA # Usage
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+8K0woaTzymXvlCIeIXJqGw use itun_linux::{LinuxTun, LinuxTunQueue};
+n67A2r-tRqBIfOBG4L3Fug use itun_pkt::{PktBatch, PktPool};
+Xsi27d0NHw2NQbWhwa1-yQ use itun_trait::{TunCfg, TunCtl, TunQueue};
+pDe9X_UocXWPnni4Mp_5zA fn open(cfg: &TunCfg) -> Result<(itun_linux::LinuxTunCtl, Vec<LinuxTunQueue>), Box<dyn std::error::Error>> {
+9gMfZPnJTOfcRFqYSxM-8Q let (mut ctl, queue_li) = LinuxTun::open(cfg)?;
+SeVSg-1CZDmaGL0RzE8EVQ // Addresses and routes take effect only when the interface is in the up state.
+3yOVav-7KGH1ZZdnt9pe7A ctl.set_up(true)?;
+Dj2ECarTNVUk7gHqO43uXA if !ctl.udp_gso() {
+S41VcIyBnumzedyH2tCdZw // The kernel did not negotiate UDP segmentation offload; the send side will not coalesce UDP datagrams.
+E2zxzh-kyZFALqeUvI7AVg Ok((ctl, queue_li))
+dkGjTCXujaB-PgqZ_cQV6A async fn serve(queue: &mut LinuxTunQueue, batch: &mut PktBatch) -> itun_trait::Result<()> {
+8TsOyHWOqae0UsCgCZcYIA // Each queue should be bound to its own core; this only demonstrates a single-queue receive call.
+EeYj7Fo3V0iyMUnOj9wRfw queue.recv_batch(batch).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+vPioh5yaiaRlMakN6CzISg fn main() -> Result<(), Box<dyn std::error::Error>> {
+VVe-0UzUA5jvb1zMQ-jRkA let cfg = TunCfg::new().with_queue_cnt(4).with_vnet_hdr(true);
+tnPbvIfA6uIRKrBddaCdTw let (_ctl, mut queue_li) = open(&cfg)?;
+b7DULkGTzqSyIN6x0D8JqA let mut batch = PktBatch::new(PktPool::new());
+U8ECh75NW9XbQFvLHMIn8Q let _queue = queue_li.first_mut();
+VbukDQgMEmRmVSxd0B5Brg let _ = &mut batch;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+sulah-VC_k1G38Qxy17mwQ Control-plane address and route add/remove:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+BSXlhDPHo3KKqH0xDy2qaw use itun_trait::{Ipv6Cidr, Ipv6Route, TunCtl};
+CqIMNUQTe3o6GVK7c2f1sA fn configure(ctl: &mut impl TunCtl) -> itun_trait::Result<()> {
+jtUaB-T2nBxIO0WMJGLZcw let cidr: Ipv6Cidr = "fd00::1/64".parse()?;
+PmZUVk4yY8XssiQ763L1fA ctl.add_addr(cidr)?;
+9z3-UjOCsiXHFLHjcYuKhw // The preferred source must be an address already declared on this interface.
+gH1vYIGQK4fbcU5oLu1eMA ctl.add_route(Ipv6Route::new("fd00:1::/64".parse()?, Some(cidr.addr()), 100))?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+RKfDTCG9O9f5fFF_8hqsIA # Permissions
+lZeQI-gknY7kcK9YIYfNeg Opening `/dev/net/tun`, `TUNSETIFF`, modifying interface MTU and flags, and adding or removing addresses and routes via netlink all require `CAP_NET_ADMIN`; typically run as root.
+ehX0Ie4ds0g9FDdm_Aj67A When permissions are insufficient, the OS error is mapped to `TunError::PermissionDenied`. The crate does not escalate privileges on its own; when privilege escalation or service-ization is needed, the `itun` `hot` feature can be used alongside [elev](https://crates.io/crates/elev).
+chuYXfB1PfdE_QTkVw4REw # Interface
+zxcrz3sQoz9vyyxeDcSs-g # `LinuxTun::open`
+_74qNVDbPekTZ5wbUlgvCg Creates the device and returns `(LinuxTunCtl, Vec<LinuxTunQueue>)`. Returns an error on invalid configuration, queue count exceeding 256, header reservation too small for the virtio header, geometry exceeding the pool block, or OS call failure.
+6fCWkeHcfiLj1U0BAa7szg # `LinuxTunQueue`
+FumKCx-ry0CuEx0pP1mgHg Implements `TunQueue<Batch = PktBatch>`, providing `queue_idx`, `recv_batch`, and `send_batch`. Each queue should be bound to its own core.
+I9X-h_APNLp4QjkMNwFfIQ # `LinuxTunCtl::set_up`
+faxw7JnFichy6kstFjvZFw Uses `SIOCGIFFLAGS` / `SIOCSIFFLAGS` to toggle only `IFF_UP`, preserving other flags, and refreshes the address and route snapshots.
+sPjs_ZnVfbUU64gKhHZn8A # `LinuxTunCtl::udp_gso`
+h9_MNxxYhOoOpWa67hwJhA Reports whether the device accepts `TUN_F_USO6`. UDP segmentation is coalesced on the send side only when this is true.
+BzbXiUZzhO9_rX1OFsF1lQ # `TunCtl` Implementation of `LinuxTunCtl`
+MDYkDu5PMiB6PP25bVSXbA It provides `name`, `if_idx`, `mtu`, `set_mtu`, `add_addr`, `del_addr`, `addr_li`, `add_route`, `del_route`, `route_li`, and `norm_route`. The MTU cannot exceed the value set when the device was opened; address and route deletions are matched by device identity, and deleting an item that no longer exists is treated as success.
+_pwGPvgBQIIMungOEneVFA # Dependencies
+q3JsD9J8J_2h5g3YvDSbHg [itun_trait](https://crates.io/crates/itun_trait): queue, control-plane, and address types.
+QorXxgC8hBZ7O3EGT4GA0Q [itun_pkt](https://crates.io/crates/itun_pkt): pool, IPv6 parsing, checksum, and GRO/GSO.
+iU78LnnWtd7xzBUx0q89hg [hio](https://atomgit.com/net3/hio): file descriptor readiness waiting provided by the `watch` feature.
+eQ2PHi_qPl3nf0COHyslDA [libc](https://crates.io/crates/libc): TUN ioctl and netlink system calls.

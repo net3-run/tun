@@ -1,0 +1,196 @@
+$iyfKbMANE9zu_J8K5as7NA
+CGq-joDOiMOOGfvBDpXuDA # itun_mock
+Byy5PGsBhW84PFDF21KGqg 无特权的双向虚拟网卡模拟器。
+3A4e82XapHO2hrb4Tjfw6A 在内存中对接两条虚拟链路，不需要管理员权限、内核驱动或真实设备，就能运行完整的收包、过滤、分流、背压与控制面流程。
+yWlFd0tPWZFNDku5ob2O5Q 适用于单元测试、示例和基准套件，也能在 Miri 下运行。
+DzzedLtQehuvlq8925quUQ # 核心能力
+bf7KXqK-a9xm2XAaBYGJ-A # 成对端点
+sh1VeLJP9Z7pkWv-tTY4ig `MockTunPair::new` 按 `TunCfg` 建立两端。每一端都有独立的控制面与 `queue_cnt` 条队列；空名字时两端分别命名为 `mock0` 与 `mock1`，配置了名字时两端共享同一个名字，因为描述的是同一条虚拟链路。
+kE-9mJBy7cwbfQlOqtGKWQ 队列基于 `Rc<RefCell<..>>`，整个对象 `!Send`，与它替代的单线程运行时一致，必须留在创建它的线程上。
+_R5tZfbbIThIlw9b2VMRFg # 数据面
+--bDGVJfaCQtMzsOY7-uuQ 向一端发送的包先经过该端自己的噪声与 MTU 过滤，再按 IPv6 五元组哈希投递到对端的某一条队列，模拟真实多队列网卡的 RSS 行为。
+9EDLWpTXnRQR3CvwdSN_Zw 池块在对端之间直接移交，往返只移动一个指针，不复制负载字节；块的最后一个持有者释放时回到原池。
+T7kliGpgTj5Q0wU2I90QBA 每条队列最多存放 `QUEUE_CAP`（64）个包：
+rkoCPiWLVbK_QFwACr40jA `send_batch` 只接受能放下且已按顺序路由的前缀；首个包就放不下时返回 0，其余留在批里。
+Hgr4kANHZ8EN5V-JDmwZGw `recv_batch` 在空队列上挂起，直到对端写入并唤醒，可用于验证背压与取消安全。
+1DFgLziSoM3vXknfShJD0Q 收发两侧都做噪声与超 MTU 过滤；真实后端只在收包侧过滤，替身更严格。
+iuK9ig_TvHbaLRaeGjrMBQ 收包直接复用发送方的 `PktMeta`，包括 `net_id` 与 GSO 描述符，不模拟真实设备重建描述符。依赖跨设备元数据的测试只对替身成立。
+VIy1nMIYMrG0M1MqcuqWsw 每侧队列数严格等于 `queue_cnt`，因此多队列分流用例只代表 Linux；macOS 与 Windows 的真实后端只打开一条队列。
+dR0XsTpCSpqhJPsRrMiP7Q # 控制面
+KDDYtvM7vn1bG1UolyO3ng `MockTunCtl` 在内存中维护 MTU、虚拟 IPv6 地址与路由表，可实时回读验证动态控制效果。语义与真实后端对齐：
+shUWxDTKC8mGkLd_gu7fBQ 一个地址一种前缀，一个目的前缀一条路由，删除按身份生效。
+yt70xa5YFd4U8BYV2q3G1A 链路本地、组播、回环与未指定地址返回 `NotSupported`。
+ss3lIJMBhERO3uG_cOMuzw 删除地址会清掉钉住路由的首选源。
+zWhKGU-qykHkVJLfQcOzMw `add_route` 只在 metric 不同时替换行，与 Linux、Windows 一致；macOS 保留旧行，换 metric 需要 `sync_route_li` 的一次删除加一次添加。
+lzQZXNcXUX4FQwYSfi-J2Q `del_route` 按目的前缀删除，与 macOS、Windows 一致；Linux 按目的加 metric 且只删快照行。
+Q6F_fXkzTx2OoCHdEa3ubQ 改前缀不清除首选源，与 macOS、Windows 一致；Linux 会清。
+cAGJs7SS26HVb9-XNVX6MA `norm_route` 按 Linux 把 metric `0` 折成 `1024`。
+RWfokC7xftutLGY9QZnskg 替身取 Linux 的 metric 折叠规则，使同一份声明在三个后端上比较一致；`del_addr` 会清掉钉住路由的首选源，与 Linux、macOS 一致。需要严格 Linux 路由删除语义时，使用 mux 测试里的设备替身。
+CCypqYegGVeUWbD6I-qhvg 打开时校验 `vnet_hdr` 的 10 字节头部预留与队列数上限 256，与 Linux 保持一致。`set_mtu` 拒绝低于 IPv6 最小值或高于打开时 MTU 的值：收包窗口在打开时已经确定，和真实设备一样只能重开加宽。
+BToVobQvOJ2eIicmbQg8UA # 使用
+joP5Yok7Ag_aSpKzXGlLCg 下面的流程与 `examples/pair_echo.rs` 一致：给一端添加地址，从另一端发送一个 IPv6/UDP 包，再在对端接收并回读控制面。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+yGVI8BzvRiO1PN3kefiUsg use core::error::Error;
+95gKMh_V9NWdhq4pdEamJA use std::net::Ipv6Addr;
+YfQ8F8EVWXSgyvRRhIilqA use hio::Runtime;
+8PxKvMrK6CcsaoMtwStGQg use itun_mock::MockTunPair;
+noKudZnxkOusjfP3oPAnDA use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, PROTO_UDP, PktBatch, PktPool};
+v4fX_3oEf_gBmoAh59vUag use itun_trait::{Ipv6Cidr, TunBatch, TunCfg, TunCtl, TunError, TunPkt, TunQueue};
+IDn8u8FHPdo2VQCJVB5z6g /// 构造一个 IPv6/UDP 包；模拟设备只按 IPv6 头过滤与分流。
+7wZjjsGjqKUHsjCQkcQOUA fn udp_packet(src: Ipv6Addr, dst: Ipv6Addr, payload: &[u8]) -> Vec<u8> {
+VhxFoBrTgpANvSv6-uc4JA let l4_len = 8 + payload.len();
+OjaD50nvH9NgzvPLqJWN8w let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];
+KJPQau2twvf2jNzJqDwwEg wire[0] = 0x60;
+zcLBQ1RpjrEaxtXRLkhpsg wire[4..6].copy_from_slice(&(l4_len as u16).to_be_bytes());
+FOFgMFZesnPvqWSsu9pX2g wire[6] = PROTO_UDP;
+DYkaIBuOHDDp3DWQWlyDaw wire[7] = 64;
+AawQg8XimBUFphRxKcBmVQ wire[8..24].copy_from_slice(&src.octets());
+2Kv-YNX81Mnbm16eq4PGmw wire[24..40].copy_from_slice(&dst.octets());
+aJedfkImY0_tahuVrOxCXg wire[40..42].copy_from_slice(&5000_u16.to_be_bytes());
+9JsBCVITNOvaMcgazHaIOw wire[42..44].copy_from_slice(&5001_u16.to_be_bytes());
+o1BkZ8_ggunGOY7lN2J-9A wire[44..46].copy_from_slice(&(l4_len as u16).to_be_bytes());
+xcOXyH8uUpF_eBgKuvBXwQ wire[48..].copy_from_slice(payload);
+7J4ZHYjkC61uMu-Q2Ekzqw wire
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+4UBedKWch4zygT0F1T44tQ let cfg = TunCfg::new().with_queue_cnt(1).with_mtu(1500);
+3U23Q89fC3h1rWGWn8Ssvg let MockTunPair {
+-68BG-LFQB9ADYfJyQuCkw mut side_a,
+APSyC7zE65Gm6qiikwGB7w mut side_b,
+wuzy4ZDPwCAUq0N8WySb4A } = MockTunPair::new(&cfg)?;
+yFc4nLxsDB5H-5c1Pu4VQw let local: Ipv6Cidr = "2001:db8:1::1/64".parse()?;
+cdpkNEx88C6fwe2DEp8Hsw side_a.ctl.add_addr(local)?;
+KzaZW7kY1oluT5_93ECR2g let mut server = side_a.queue_li.remove(0);
+6po-aO5yaOjI4UPBn8BzHQ let mut client = side_b.queue_li.remove(0);
+-04sz4EE2ASxWAKAQr3N7Q let peer: Ipv6Addr = "2001:db8:1::2".parse()?;
+d0CidW7Iuo29I-Pn6HqTww let rt = Runtime::new()?;
+YQ3W4aXrLjpA7Qan4giQwg rt.block_on(async {
+OBj-I0aCq8o52JvCV_AixA let raw = udp_packet(peer, local.addr(), b"ping");
+2O7PvOPUma8MtioJt7e_hw let mut tx = PktBatch::new(PktPool::new());
+jXWW6dYmYMgSvS7_QZ3I5g let mut pkt = tx.alloc_one(DEF_HEADROOM, DEF_TAILROOM, raw.len())?;
+5kayrodfnIG0rjdvVJ4hVg if !pkt.put_payload(&raw) {
+_tMufF2d8eWEwQgaJqueeQ return Err(TunError::NoSpace.into());
+enBDysXZ1lQSqyLDQD2_Rw tx.push(pkt);
+wVIMYbYW2E_qhyUeSLp4rA let sent = client.send_batch(&mut tx).await?;
+aCG2fjL3Eyqr9WKXrj-7jg // 对端按 IPv6 五元组哈希投递，单队列时必然落在这一条队列上。
+wFKUOhnqFgXNoKF_EODtHg let mut rx = PktBatch::new(PktPool::new());
+ewm39islwv_mrjOTlxySXA let got = server.recv_batch(&mut rx).await?;
+w6GTIAScVXgOIf5wn_ui1Q println!(
+M2FwAwwKznz9pogGh_OPWw "发送 {sent} 包，接收 {got} 包，首个负载 {} 字节",
+Z1l7658teFx6iQ3-2WC15w rx.slice().first().map_or(0, |pkt| pkt.payload().len())
+5B0uWeW42XhAL8E6KRNvdA Ok::<(), itun_mock::Error>(())
+Er2HV74EMO85_DRZz0yTTw println!("MTU={}，地址={:?}", side_a.ctl.mtu(), side_a.ctl.addr_li());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # 接口
+KH7BEkShqNMeUbrb5NwRug # `MockTunPair::new`
+Urzuyr0UL8nRVSl7Q2wOYw 按配置建立两端。配置非法、收包几何装不进池块、`vnet_hdr` 的头部预留不足 10 字节、队列数为 0 或超过 256 时返回错误，不留下半建好的对象。
+j3ZqHLwmVIMr3gztOSPIqA # `MockSide`
+KtQLryTs4qa1TucPduOk-w 一端的两个公开字段：`ctl` 是控制面，`queue_li` 是按 `queue_idx` 排列的队列。
+IvQ_vd9Fawps5nUn8kyc5w # `MockTunQueue::rx_len`
+l-nfkgHBU9RaJfwAhWyD1g 返回本队列当前等待的包数。测试可在 `recv_batch` 挂起前先确认队列非空。
+v5CkTjVAvxu-hneLRizW1w # `QUEUE_CAP`
+om1m6WC7yOoyr79z6zzhYQ 单条接收队列的容量，固定为 64。
+5SRx-MTlgaAEgtaZTJlqvA # `MockTunCtl`
+t9oFQCC_B0lJ7CpHCSGpSg 实现 `TunCtl`，提供 `name`、`if_idx`、`mtu`、`set_mtu`、地址与路由的增删和回读，以及 `norm_route`。增删都是幂等的，`sync_addr_li` 与 `sync_route_li` 无需特例即可收敛。
+_pwGPvgBQIIMungOEneVFA # 依赖
+UkEmOKWUEG-vN5hMhD3IbQ [itun_trait](https://crates.io/crates/itun_trait)：设备、队列、控制面与虚拟网络契约。
+m8TOv3cH0_D4Q_jgTm6F1g [itun_pkt](https://crates.io/crates/itun_pkt)：池块、IPv6 解析与噪声过滤。
+UJl1EoDwGMePXM3pVjU3yg [hio](https://atomgit.com/net3/hio)：`sync` 特性提供的单线程唤醒原语。
+@README.md/en/iyfKbMANE9zu_J8K5as7NA
+CGq-joDOiMOOGfvBDpXuDA # itun_mock
+Byy5PGsBhW84PFDF21KGqg Privilege-free bidirectional virtual NIC emulator.
+3A4e82XapHO2hrb4Tjfw6A Couples two virtual links in memory; runs the full packet-reception, filtering, distribution, back-pressure, and control-plane flow without elevated privileges, kernel drivers, or real hardware.
+yWlFd0tPWZFNDku5ob2O5Q Suitable for unit tests, examples, and benchmark suites; also runs under Miri.
+DzzedLtQehuvlq8925quUQ # Core Capabilities
+bf7KXqK-a9xm2XAaBYGJ-A # Paired Endpoints
+sh1VeLJP9Z7pkWv-tTY4ig `MockTunPair::new` constructs both endpoints from a `TunCfg`. Each endpoint has its own control plane and `queue_cnt` queues; when the name is empty the two endpoints are named `mock0` and `mock1` respectively, while a configured name is shared by both because they describe the same virtual link.
+kE-9mJBy7cwbfQlOqtGKWQ Queues are built on `Rc<RefCell<..>>`; the whole object is `!Send`, consistent with the single-threaded runtime it replaces, and must stay on the thread that created it.
+_R5tZfbbIThIlw9b2VMRFg # Data Plane
+--bDGVJfaCQtMzsOY7-uuQ Packets sent to one endpoint first pass through that endpoint's own noise and MTU filters, then are hashed on the IPv6 5-tuple and delivered to one queue on the far side, mimicking RSS behaviour of a real multi-queue NIC.
+9EDLWpTXnRQR3CvwdSN_Zw Pool blocks are transferred directly between the two endpoints; a round trip moves only one pointer with no payload-copy; when the last holder of a block drops it, the block returns to its originating pool.
+T7kliGpgTj5Q0wU2I90QBA Each queue holds at most `QUEUE_CAP` (64) packets:
+rkoCPiWLVbK_QFwACr40jA `send_batch` accepts only the in-order routed prefix that fits; if the first packet already overflows the queue it returns 0, leaving the rest in the batch.
+Hgr4kANHZ8EN5V-JDmwZGw `recv_batch` suspends on an empty queue until the peer writes and wakes it, making it useful for verifying back-pressure and cancellation safety.
+1DFgLziSoM3vXknfShJD0Q Both send and receive sides apply noise and over-MTU filtering; real back-ends filter only on the receive side, so the mock is stricter.
+iuK9ig_TvHbaLRaeGjrMBQ Reception reuses the sender's `PktMeta` directly, including `net_id` and GSO descriptors; it does not simulate a real device rebuilding descriptors. Tests that depend on cross-device metadata hold only against the mock.
+VIy1nMIYMrG0M1MqcuqWsw The queue count on each side equals `queue_cnt` exactly, so multi-queue distribution cases represent Linux only; the real back-ends on macOS and Windows open a single queue.
+dR0XsTpCSpqhJPsRrMiP7Q # Control Plane
+KDDYtvM7vn1bG1UolyO3ng `MockTunCtl` maintains MTU, virtual IPv6 addresses, and the routing table in memory; dynamic control effects can be verified by real-time read-back. Semantics align with real back-ends:
+shUWxDTKC8mGkLd_gu7fBQ One address per prefix, one route per destination prefix; deletion is by identity.
+yt70xa5YFd4U8BYV2q3G1A Link-local, multicast, loopback, and unspecified addresses return `NotSupported`.
+ss3lIJMBhERO3uG_cOMuzw Removing an address clears the pinned preferred source of routes that pin it.
+zWhKGU-qykHkVJLfQcOzMw `add_route` replaces a row only when the metric differs, consistent with Linux and Windows; macOS keeps the old row, so changing a metric requires one deletion and one addition via `sync_route_li`.
+lzQZXNcXUX4FQwYSfi-J2Q `del_route` deletes by destination prefix, consistent with macOS and Windows; Linux deletes by destination plus metric and removes only snapshot rows.
+Q6F_fXkzTx2OoCHdEa3ubQ Changing a prefix does not clear the preferred source, consistent with macOS and Windows; Linux does clear it.
+cAGJs7SS26HVb9-XNVX6MA `norm_route` folds metric `0` to `1024` per Linux convention.
+RWfokC7xftutLGY9QZnskg The stub adopts Linux's metric folding rules, keeping the same declaration relatively consistent across the three backends; `del_addr` clears the pinned route's preferred source, consistent with Linux and macOS. When strict Linux route-deletion semantics are needed, use the device stub in the mux test.
+CCypqYegGVeUWbD6I-qhvg On open, the 10-byte `vnet_hdr` header reservation and the 256-queue upper limit are validated, matching Linux. `set_mtu` rejects values below the IPv6 minimum or above the MTU at open time: the receive window is fixed at open, just as on a real device, and can only be widened by reopening.
+BToVobQvOJ2eIicmbQg8UA # Usage
+joP5Yok7Ag_aSpKzXGlLCg The flow below mirrors `examples/pair_echo.rs`: add an address on one end, send an IPv6/UDP packet from the other, then receive on the far side and read back the control plane.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+yGVI8BzvRiO1PN3kefiUsg use core::error::Error;
+95gKMh_V9NWdhq4pdEamJA use std::net::Ipv6Addr;
+YfQ8F8EVWXSgyvRRhIilqA use hio::Runtime;
+8PxKvMrK6CcsaoMtwStGQg use itun_mock::MockTunPair;
+noKudZnxkOusjfP3oPAnDA use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, PROTO_UDP, PktBatch, PktPool};
+v4fX_3oEf_gBmoAh59vUag use itun_trait::{Ipv6Cidr, TunBatch, TunCfg, TunCtl, TunError, TunPkt, TunQueue};
+IDn8u8FHPdo2VQCJVB5z6g /// Construct an IPv6/UDP packet; the mock device filters and distributes on the IPv6 header only.
+7wZjjsGjqKUHsjCQkcQOUA fn udp_packet(src: Ipv6Addr, dst: Ipv6Addr, payload: &[u8]) -> Vec<u8> {
+VhxFoBrTgpANvSv6-uc4JA let l4_len = 8 + payload.len();
+OjaD50nvH9NgzvPLqJWN8w let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];
+KJPQau2twvf2jNzJqDwwEg wire[0] = 0x60;
+zcLBQ1RpjrEaxtXRLkhpsg wire[4..6].copy_from_slice(&(l4_len as u16).to_be_bytes());
+FOFgMFZesnPvqWSsu9pX2g wire[6] = PROTO_UDP;
+DYkaIBuOHDDp3DWQWlyDaw wire[7] = 64;
+AawQg8XimBUFphRxKcBmVQ wire[8..24].copy_from_slice(&src.octets());
+2Kv-YNX81Mnbm16eq4PGmw wire[24..40].copy_from_slice(&dst.octets());
+aJedfkImY0_tahuVrOxCXg wire[40..42].copy_from_slice(&5000_u16.to_be_bytes());
+9JsBCVITNOvaMcgazHaIOw wire[42..44].copy_from_slice(&5001_u16.to_be_bytes());
+o1BkZ8_ggunGOY7lN2J-9A wire[44..46].copy_from_slice(&(l4_len as u16).to_be_bytes());
+xcOXyH8uUpF_eBgKuvBXwQ wire[48..].copy_from_slice(payload);
+7J4ZHYjkC61uMu-Q2Ekzqw wire
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+4UBedKWch4zygT0F1T44tQ let cfg = TunCfg::new().with_queue_cnt(1).with_mtu(1500);
+3U23Q89fC3h1rWGWn8Ssvg let MockTunPair {
+-68BG-LFQB9ADYfJyQuCkw mut side_a,
+APSyC7zE65Gm6qiikwGB7w mut side_b,
+wuzy4ZDPwCAUq0N8WySb4A } = MockTunPair::new(&cfg)?;
+yFc4nLxsDB5H-5c1Pu4VQw let local: Ipv6Cidr = "2001:db8:1::1/64".parse()?;
+cdpkNEx88C6fwe2DEp8Hsw side_a.ctl.add_addr(local)?;
+KzaZW7kY1oluT5_93ECR2g let mut server = side_a.queue_li.remove(0);
+6po-aO5yaOjI4UPBn8BzHQ let mut client = side_b.queue_li.remove(0);
+-04sz4EE2ASxWAKAQr3N7Q let peer: Ipv6Addr = "2001:db8:1::2".parse()?;
+d0CidW7Iuo29I-Pn6HqTww let rt = Runtime::new()?;
+YQ3W4aXrLjpA7Qan4giQwg rt.block_on(async {
+OBj-I0aCq8o52JvCV_AixA let raw = udp_packet(peer, local.addr(), b"ping");
+2O7PvOPUma8MtioJt7e_hw let mut tx = PktBatch::new(PktPool::new());
+jXWW6dYmYMgSvS7_QZ3I5g let mut pkt = tx.alloc_one(DEF_HEADROOM, DEF_TAILROOM, raw.len())?;
+5kayrodfnIG0rjdvVJ4hVg if !pkt.put_payload(&raw) {
+_tMufF2d8eWEwQgaJqueeQ return Err(TunError::NoSpace.into());
+enBDysXZ1lQSqyLDQD2_Rw tx.push(pkt);
+wVIMYbYW2E_qhyUeSLp4rA let sent = client.send_batch(&mut tx).await?;
+aCG2fjL3Eyqr9WKXrj-7jg // The far side hashes on the IPv6 5-tuple; with a single queue the packet always lands on that queue.
+wFKUOhnqFgXNoKF_EODtHg let mut rx = PktBatch::new(PktPool::new());
+ewm39islwv_mrjOTlxySXA let got = server.recv_batch(&mut rx).await?;
+w6GTIAScVXgOIf5wn_ui1Q println!(
+M2FwAwwKznz9pogGh_OPWw "Sent {sent} packets, received {got} packets, first payload {} bytes",
+Z1l7658teFx6iQ3-2WC15w rx.slice().first().map_or(0, |pkt| pkt.payload().len())
+5B0uWeW42XhAL8E6KRNvdA Ok::<(), itun_mock::Error>(())
+Er2HV74EMO85_DRZz0yTTw println!("MTU={}, addrs={:?}", side_a.ctl.mtu(), side_a.ctl.addr_li());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interface
+KH7BEkShqNMeUbrb5NwRug # `MockTunPair::new`
+Urzuyr0UL8nRVSl7Q2wOYw Constructs both endpoints from the given configuration. Returns an error if the config is invalid, the receive geometry does not fit a pool block, the `vnet_hdr` header reservation is less than 10 bytes, or the queue count is 0 or exceeds 256; no half-built object is left behind.
+j3ZqHLwmVIMr3gztOSPIqA # `MockSide`
+KtQLryTs4qa1TucPduOk-w Two public fields per endpoint: `ctl` is the control plane, `queue_li` is the queue list ordered by `queue_idx`.
+IvQ_vd9Fawps5nUn8kyc5w # `MockTunQueue::rx_len`
+l-nfkgHBU9RaJfwAhWyD1g Returns the number of packets currently pending in this queue. Tests can confirm the queue is non-empty before suspending on `recv_batch`.
+v5CkTjVAvxu-hneLRizW1w # `QUEUE_CAP`
+om1m6WC7yOoyr79z6zzhYQ Capacity of a single receive queue, fixed at 64.
+5SRx-MTlgaAEgtaZTJlqvA # `MockTunCtl`
+t9oFQCC_B0lJ7CpHCSGpSg Implements `TunCtl`, providing `name`, `if_idx`, `mtu`, `set_mtu`, address and route add/remove/read-back, and `norm_route`. All add/remove operations are idempotent; `sync_addr_li` and `sync_route_li` converge without special-casing.
+_pwGPvgBQIIMungOEneVFA # Dependencies
+UkEmOKWUEG-vN5hMhD3IbQ [itun_trait](https://crates.io/crates/itun_trait): device, queue, control-plane, and virtual-network contracts.
+m8TOv3cH0_D4Q_jgTm6F1g [itun_pkt](https://crates.io/crates/itun_pkt): pool blocks, IPv6 parsing, and noise filtering.
+UJl1EoDwGMePXM3pVjU3yg [hio](https://atomgit.com/net3/hio): single-threaded wake primitives provided by the `sync` feature.

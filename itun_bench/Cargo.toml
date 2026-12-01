@@ -1,0 +1,78 @@
+[package]
+name = "itun_bench"
+homepage = "https://atomgit.com/net3/tun/blob/main/itun_bench/README.md"
+readme = "README.md"
+description = "Cross-platform throughput, latency, syscall, and RSS benchmark suite for itun"
+keywords = ["benchmark", "tun", "ipv6", "performance"]
+categories = ["network-programming"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+default = []
+# Optional head-to-head run against the tun-rs backend.
+cmp = ["dep:tun-rs"]
+# Exposes the report internals the integration tests assert on.
+test-util = []
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+required-features = ["test-util"]
+
+[[bench]]
+name = "pkt_bench"
+path = "benches/pkt_bench.rs"
+harness = false
+
+[[bench]]
+name = "tun_bench"
+path = "benches/tun_bench.rs"
+harness = false
+
+[[example]]
+name = "bench"
+path = "examples/bench.rs"
+
+[package.metadata.cargo-machete]
+# `serde` is named only by the code `sonic_rs::Serialize` expands to.
+ignored = ["serde"]
+
+[package.metadata.cargo-shear]
+# `serde` is named only by the code `sonic_rs::Serialize` expands to, which
+# `cargo-shear` cannot see through.
+ignored = ["serde"]
+
+[dependencies]
+ihash = "0.2.3"
+itun = { workspace = true, features = ["mock", "mux"] }
+itun_pkt = { workspace = true, features = ["test-util"] }
+itun_trait.workspace = true
+hio = { workspace = true, features = ["watch", "sync"] }
+serde = "1.0.229"
+sonic-rs = "0.5.12"
+thiserror = "2"
+tun-rs = { version = "2.8", optional = true, default-features = false }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.61.2", features = [
+  "Win32_Foundation",
+  "Win32_Networking_WinSock",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Threading"
+] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+aok = "0.1.18"
+ctor = "1.0.14"
+log_init = "0.1.40"

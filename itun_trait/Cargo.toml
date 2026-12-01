@@ -1,0 +1,37 @@
+[package]
+name = "itun_trait"
+homepage = "https://atomgit.com/net3/tun/blob/main/itun_trait/README.md"
+readme = "README.md"
+description = "Pure platform-agnostic contracts for IPv6 virtual NIC queues, control plane, overlays, and packet metadata"
+keywords = ["tun", "ipv6", "trait", "async", "zero-copy"]
+categories = ["network-programming", "asynchronous"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+# Runtime helpers shared by the integration tests of every workspace crate.
+test-util = []
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[dependencies]
+thiserror = "2"
+
+[dev-dependencies]
+aok = "0.1"
+ctor = "1"
+log = "0.4"
+log_init = "0.1"
+
+[[test]]
+name = "main"
+required-features = ["test-util"]
+
+[lints]
+workspace = true

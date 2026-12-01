@@ -1,0 +1,47 @@
+[package]
+name = "itun_mac"
+homepage = "https://atomgit.com/net3/tun/blob/main/itun_mac/README.md"
+readme = "README.md"
+description = "High-performance macOS utun backend with XNU recvmsg_x/sendmsg_x batching, kqueue hio integration, and native IPv6 control"
+keywords = ["macos", "utun", "kqueue", "ipv6", "tun"]
+categories = ["network-programming", "os::macos-apis"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+# Route encoders, wire headers and layout constants shared by the
+# cross-platform tests. Off by default; the integration tests enable it.
+test-util = []
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+rustc-args = ["-C", "target-feature=+aes"]
+
+[dependencies]
+itun_pkt.workspace = true
+itun_trait.workspace = true
+hio = { workspace = true, features = ["watch"] }
+thiserror = "2"
+
+[dev-dependencies]
+hio = { workspace = true, features = ["sync"] }
+# The integration tests read the wire-format helpers this crate only exports
+# behind `test-util`, so the crate enables that feature for its own tests
+# instead of relying on another workspace member to unify it in.
+itun_mac = { path = ".", features = ["test-util"] }
+itun_pkt = { workspace = true, features = ["test-util"] }
+aok = "0.1"
+ctor = "1"
+log = "0.4"
+log_init = "0.1"
+
+[lints]
+workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2.191"

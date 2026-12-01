@@ -1,0 +1,736 @@
+$UtOAGDgNhUwC_f_RLifGLQ
+2-NnItW4Ie_l4bOYxj6oXg # itun
+m52-ZD0SmEMynoOmTZvI9w 基于 [hio](https://atomgit.com/net3/hio) 的跨平台 IPv6 虚拟网卡外观库。
+52h2cpPgi04-PBVtD_3NPQ 向业务代码屏蔽 Linux、macOS 与 Windows 的内核接口差异，提供绑定到核心的收发循环、单核包池、运行时地址与路由控制，以及一条虚拟网卡承载多个虚拟网络的能力。
+3_yOkhD10o2AETDnhNsGrw 覆盖网络、隧道和传输协议实现只需依赖本 crate，不需要直接选择平台后端。
+hSPAURM6WzjoR7hZLeSyMA # 性能评测
+Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
+e5QSxt0CfYUJNO7txhyywQ # 模块结构
+jxl3-jsSrQNUKp4lop09sQ [itun_trait](https://crates.io/crates/itun_trait)：IPv6 设备控制、动态地址/路由变更、`TunQueue` 与 `Vnet` 异步契约。
+_ctjFpzhBGYI5KJkwb9Iow [itun_pkt](https://crates.io/crates/itun_pkt)：零清零单核 `PktPool`（默认 128 字节头预留与 32 字节尾预留）、IPv6 解析过滤、RFC 1071 校验和与 GRO/GSO 引擎。
+epUeKpW7zpKI5TRM32UsNA [itun_linux](https://crates.io/crates/itun_linux)：`IFF_MULTI_QUEUE` 每核独立队列、`IFF_VNET_HDR` TCP/UDP GSO/GRO 卸载、`AF_NETLINK` 控制与 `IFA_F_NODAD`。
+SHKF0qbkSD37fLVtUDKzKA [itun_mac](https://crates.io/crates/itun_mac)：`utun` 配合 `recvmsg_x` / `sendmsg_x` 批量向量化收发与 BSD `ioctl` / `PF_ROUTE`。
+zeOO3Syrr7mVe8vRbaLnEw [itun_win](https://crates.io/crates/itun_win)：Wintun 共享内存环接入 IOCP 等待包，IP Helper 配置 `DadTransmits = 0`。
+gVDYvd1EzrzbZYdYrgUVrA [itun_mock](https://crates.io/crates/itun_mock)：无特权确定性双向模拟网卡。
+EmsXLk6Lc0b8rVHNbBivBg [itun_mux](https://crates.io/crates/itun_mux)：前缀重叠校验表、最小控制增量与单核流缓存分流器（默认随 `mux` 特性启用）。
+ZMPM6YpfqaNyV76W58USTg [elev](https://crates.io/crates/elev) / [hotup](https://crates.io/crates/hotup)：跨平台提权与系统服务、动态库与可执行文件热升级监督及旧版本异步回收（随 `hot` 特性启用）。
+DDdrgOXIZTHF5CwZuywMkQ 平台后端由编译期别名 `PlatCtl`、`PlatQueue`、`open_plat` 选择，包路径和控制路径都没有 `dyn` 分发。
+j0zvyEGiOkhDa8jYlkkiGw # 与 hio 的关系
+PuZBjftJmKThfq_66wbk2w 运行时、通道与信号处理已经统一到 [hio](https://atomgit.com/net3/hio)，包块分配统一到 [hio_buf](https://crates.io/crates/hio_buf)。
+1Ql0eh55Y20stdxg99dG_g 本 crate 打开 hio 的 `chan` 与 `signal` 特性：
+KR0c8x826lIlgV3jK0_img `CtlHandle` 使用 `hio::chan` 的无锁 MPMC 通道与一次性应答单元，把控制指令从任意核送到设备核。
+w8BAUz4SLKd7lmcJYZgVtg `stop::ctrl_c` 使用 `hio::signal` 的一次性停机观察，与进程信号后端共享同一个闩锁。
+ROU-ThAYqvvuDusfhawPyQ 平台后端各自打开 `watch` 特性，用 `hio::watch::wait_raw_fd` 等待 TUN 描述符、控制套接字或 Wintun 事件就绪，不空转轮询。
+xaqw3gyZDTY9AUbnkQoG8w 业务代码只依赖 `itun`，无需直接选择或配置 hio 的平台驱动。
+ApWoN7zEQ8LUiQJViX-Ssg # 运行方式
+8I-i1ktn5llFOyZsS4tnsQ `run_pinned` 接收 `&TunCfg` 与一个“按下标创建虚拟网络”的闭包；`serve_local` 接收已经打开的队列、控制面、包池与一个虚拟网络。
+TjxE4m8y3QzguOxNXB4SQg # `serve_local`
+Pcks2Rpsv-95O8XQQR0jtw 当前线程独占一条队列，收发在同一轮里交错，适合单核转发、测试或由调用方自行管理线程的场景。
+TuHAjJTcnPcVB8qXgqGm8A 控制通道在同一核心上并发驱动，因此本地或跨核提交的控制指令都能唤醒控制核心，不依赖定时轮询。
+ZgaYDkiuNM4FXwdNjT4pRw # `run_pinned`
+GtM0K_q070VMDyHyOuCqlQ 按 `queue_cnt` 绑核运行。每个核的虚拟网络由闭包按下标创建；闭包会被调用两次：打开设备前只读取 `Vnet::spec` 以拒绝装不下的几何，随后在该核上再创建真正运行的实例。构造函数不能占用独占资源，因为探测实例会立即丢弃。
+jOqYmLhQFSfkA3LLmzVrEw 队列数量与核数的对应关系：
+OuEmEsle_CEC7sPuwKX9Mw 后端返回的队列数等于核数时，每核独占一条队列，直接驱动设备。
+ia8IikM0ZqJBviuu5gJ0dA 后端只暴露一条队列时（`utun`、Wintun），0 号核持有设备，并按流的哈希把包扇出到其余核。
+7On44skUaNbvnlP9Fop0xQ 队列数既不是核数也不是 1（0，或多于一条又不等于核数）视为后端不支持，直接报错，而不是把剩余队列硬拆给多个核。
+v5Sw1_N6-UXNQ35VlRDKVg 扇出的路由键是单向五元组哈希，同一条连接的两个方向会落到不同核，因此每流状态要按方向分开。
+e30PDgaPKyzdmS8E_Xrhsg 扇出链路的通道满时按网卡丢包处理，不阻塞控制核。上行回复每批最多占用约 `64 - 64/(核数+1)`，给本核自身的出口留出空间。
+LwLwsN_KNJ8oXm3be3SKIA 直连、扇出 owner 与工作核的出口都与收包/下行并发轮询：`poll_tun_tx` 长期 `Pending` 时仍能收包并响应停机；它必须可取消。返回 `Ok(0)` 后，要等下一次收包、回包或下行事件才重新轮询。
+iOn0pW0aTGmkrpVgNM_P7g # 几何校验
+-UwKFYWAuPwd08J0l4esNw 收包缓冲的几何由 `TunCfg` 决定，`Vnet::spec` 只能要得更少。头部预留、尾部预留或 MTU 超过配置值时，`run_pinned` 在打开设备前就拒绝该网络，不会把比承诺更窄的块交给它。
+pRGc0TayhSd2MD7qyVQYGQ `serve_local` 拿不到 `TunCfg`，这项比较由调用方负责。
+a_H_6OOjKd82fJskIPEsJw # 停机与错误
+nJUeJjf1_eOh9_l_ju-65g 任一核结束（报错或 stop）都会广播停止其余核，直连与扇出行为一致。
+615JEUgvxZ9BMu5MnPtLdQ 全部结束后返回下标最小的失败核的错误，而不是时间上最早的那个；`Closed` 只作兜底，存在真实错误时返回真实错误。
+H7r5coZiqT8Jhn4FSoG6rA `run_pinned` 本身不带停机参数，stop 源永不完成，因此只能以错误结束。需要干净停机时用 `run_pinned_with_stop`，结束后各核走正常 `on_detach` 并返回 `Ok(())`。
+rWmXXt6l46jc532WYJvrlA # 优雅停机
+h3s2S2y_QFnlnRIpFmpZ7g `run_pinned_with_stop` 接收一个停机工厂。工厂每核调用一次，但只要**任一个** future 完成，runner 就会把停止事件广播给其余核；`Notify::notify_one` 的存储许可足以覆盖“尚未 poll”的窗口，而 `notify_waiters` 在无等待者时会丢事件。
+IfYoAStsgAuu2V7gC0QlYw `itun::stop::ctrl_c` 在第一次 Ctrl+C 时完成，Unix 上同时响应 `SIGTERM`。它必须在 hio 运行时内首次 poll 才会武装；无法武装信号的后端会让 future 永久挂起，从而保持设备运行，而不是把缺失的信号设施变成静默停机。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+5HoUExbaE8bpOT1J1IUShg use hio::topo::Placement;
+Muv7j5lLMMxJ-GSB3-01oQ use itun::{run_pinned_with_stop, stop::ctrl_c};
+dDMLSIBNssWTJn0SylLsLA use itun_pkt::PktBatch;
+F_2wk72zAWejv9g5yZyLbQ use itun_trait::{CtlSink, Result, TunBatch, TunCfg, Vnet};
+RrvDK7W9xi4MTiELyzRRGw struct Idle;
+dQdjCdCMt325xiR8g9j38g impl<C: CtlSink> Vnet<PktBatch, C> for Idle {
+FVtuLcTUYIz012nQ9PO31w async fn on_tun_rx(&mut self, batch: &mut PktBatch, _ctl: &C) -> Result<()> {
+FUsFfHbAIxlsF34PIvdFLQ batch.clear();
+IiaUsE3iirBwE11e74ZaEA Ok(())
+K1io7OM5dLh8lFbVIpy67A async fn poll_tun_tx(&mut self, _batch: &mut PktBatch, _ctl: &C) -> Result<usize> {
+4L-HVAwjjjdlaPLrnS3rSg Ok(0)
+xZgucrqihJg4MN_SKEenSQ fn main() -> Result<(), itun::Error> {
+u1WRaOdnqVRPUCgpi_e5xQ let cfg = TunCfg::new().with_queue_cnt(2);
+YXz8zkT2raFbsDs-UA64pw // 工厂每核调用一次；任一 future 完成就会停止全部核心。
+vaJlL4FdtLG0WmuvJ2OcOQ run_pinned_with_stop(&cfg, Placement::default(), ctrl_c, |_core| Idle)
+j9puHgaNvpb1sY_XsgqlVw ```
+kWJis_jSz3nrG7DT9oDzAQ 控制面只存在于持有控制句柄的核上。该核会一直处理命令，直到其余核的 `on_detach` 结束；等待端口关闭有 5 秒上限，因此各核都能在 detach 里清理地址与路由。但调用返回仍取决于各核 future 是否结束，网络自身永不返回时不会被强行取消。
+uT-YD3jD9_9JzqE3RkZIAw `serve_local` 同样接受 `stop` future。完整的本地模拟停机示例见 `examples/ctrl_c.rs`。
+x3oXI0KCxs6hXgRsXcDHKQ 需要在渲染循环里轮询而不等待 future 时，使用 [hio_ctrl_c](https://crates.io/crates/hio_ctrl_c) 的 `CtrlC` 闩锁：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+Wh2l2sPkQAXs-acnYrw5QA use hio_ctrl_c::CtrlC;
+fezimO728wg-F1ZuL32VPw fn render_loop() {
+_KFZogatqqw09Qvl8L-IXQ let sig = CtrlC::new();
+Slyn49eMJT_q9rGZSo9N7g // 在 hio 运行时内武装 Ctrl+C 与 Unix SIGTERM。
+v_dcSXilK93k_DFgjdFx1A if !sig.watch_shutdown() {
+o3ED_e4aCusdUT8aJOq6XA // 当前线程不在 hio 运行时内，信号未武装。
+MzWDXwhqWhUBE2fNQhDZDw return;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+MqPZP-zii7hM0vN5Kzn9GA // 渲染一帧；每帧只做一次原子读取，不创建 future。
+RmKqvC1k8SLNznOQx9UVjQ if sig.hit() {
+RD4wEnhGzN0pEaRLziPG7w break;
+j9puHgaNvpb1sY_XsgqlVw ```
+Q0fSFrqmpyiV4495seCluQ `itun::stop::ctrl_c` 与 `hio_ctrl_c` 共用同一个信号后端。只要不调用 `watch` / `watch_shutdown`，持有闩锁本身不安装进程处理器，也不会产生全局副作用。
+ywDhQyLrghwUp9KyvSVL3g # 动态控制
+dxqIZcbVo4UHB7hD6ZcgTg 每个入口都会把可克隆的 `CtlHandle` 交给虚拟网络。下游任务可以在设备运行期间增删虚拟 IPv6 地址与路由，或调整 MTU。
+AE8wlCdKvko1hyWqWjDehw 句柄提交一条指令并等待控制核应用：全程无锁，指令本身被移动而不是复制，队列只在扩容时分配。
+6prH0rGSqysAkU7B1ouCIg 为已经结束的运行创建的句柄立即返回 `Closed`。
+VlFwPZVrFK1Rp8xaaOHswA 在尚无 runner 持有控制服务时创建的句柄会等待下一次运行，因为那才是控制核存在并处理指令的时刻。
+_Zvknti1PZ39lsadFwn6pA 控制服务在运行结束时关闭当前世代并打开空的新世代，因此竞态中晚到的提交也会得到 `Closed`，而不是永不应答。
+d43qQInY_dId-WEfcYtS-g # 使用演示
+nCdmxjWeApyqCbUnXMD7qQ # 自定义虚拟网络与动态控制
+n2TYocvJLL4kkJG4qaAzTA 实现 `Vnet` 处理来自内核的 IPv6 数据包，并通过 `CtlSink` 在运行时增删地址、路由或调整 MTU：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+HbIp0TNkuIDjzgyaeQo-8Q use itun_pkt::{PktBatch, PktBuf};
+Fyuupi9AHTkYxyDB-zSj8A use itun_trait::{
+z0jgHmvz6VIdWzZuarSGFg CtlSink, Ipv6Cidr, Ipv6Route, Result as TunResult, TunBatch, TunPkt, Vnet,
+mtl5uIJYaR4fHWPqu3hEpA const TAG: [u8; 4] = *b"ITUN";
+ouc5C0ZFTZoW17CoPIknJQ struct EchoVnet {
+V3nv6znGmKowQkVUo06Ubw init_addr: Ipv6Cidr,
+ttqWnQYlPa-TFuGluXf_CQ dyn_addr: Ipv6Cidr,
+TTSABI1AXnFuFIgzvmhANg dyn_route: Ipv6Route,
+88-wdls0iW7YnBjZ3Mqn9Q pending_li: Vec<PktBuf>,
+1Q1Oo36_FekRk5s2MVW_yA did_dyn: bool,
+Eqfr6-3CsJsWYvTI-1eTFQ impl<C: CtlSink> Vnet<PktBatch, C> for EchoVnet {
+j-PXOCrZzyXMHuRVBi19Dg async fn on_attach(&mut self, ctl: &C) -> TunResult<()> {
+F0G8q0KkBZnPhIy4o7PQKw // 挂载时写入初始虚拟 IPv6 地址。
+4wFqBiysyvwHIq96KAw3QQ ctl.add_addr(self.init_addr).await
+Y-7dMUI5uG9Nk1h35wWoKg async fn on_tun_rx(&mut self, batch: &mut PktBatch, ctl: &C) -> TunResult<()> {
+ASVugMzL0tw-hdh593cQ2w while let Some(mut pkt) = batch.pop() {
+MRVrSdawrh6lpBTQsedaeA // 在预留尾部就地追加封装标记，无需搬移负载数据。
+TqY4QjZWvp0MzwsUcN22Xw if let Some(tail) = pkt.spare_tail_mut(TAG.len()) {
+OEvwn564zoJc_2zQeRPrOA tail.copy_from_slice(&TAG);
+ZTFFhCDpw3uucdDn6_UEwQ pkt.push_tail(TAG.len());
+anl4Z_h1lEdrdjIFxzdAMg self.pending_li.push(pkt);
+-xD8d3CugDCPRjZRgAdutg // 首包时一次性添加地址、路由并调整 MTU，后续批次不再重复系统调用。
+tFv4tccEboQ7SvxvtExpMA if self.did_dyn {
+8NkI0PUenHMrhPYuPFvvMg return Ok(());
+0WC8P6yFiL0ueTGwqIxCgQ self.did_dyn = true;
+j_Wus5q7UQ4ceUjGSjbpTg ctl.add_addr(self.dyn_addr).await?;
+DoCUlU_nUIKLAqiggpENNQ ctl.add_route(self.dyn_route).await?;
+_LtsIQOFLt8YS4ObCGNKlw ctl.set_mtu(1400).await
+DbP0l34uuvGo2fvgh2fBSA async fn poll_tun_tx(&mut self, batch: &mut PktBatch, _ctl: &C) -> TunResult<usize> {
+ARIKQw5qpCjWFqTwgSQiQg let cnt = self.pending_li.len();
+ekfTZHF-__Vo8nHocnv8XA for pkt in self.pending_li.drain(..) {
+Sai0__bKkUBKPeE193Jp2A batch.push(pkt);
+2Sztn7I3eBwM60koEaf9AA Ok(cnt)
+j9puHgaNvpb1sY_XsgqlVw ```
+YnvmZxHa6r6oM4hnbq5CFA 完整可运行示例见 `examples/echo_mock.rs`。
+SEmkgkL62rFjxzqKUrpx9w # 本地运行
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+YfQ8F8EVWXSgyvRRhIilqA use hio::Runtime;
+N5xg8OPwX_Tum2bkW2EnZg use itun::{CtlServer, mock::MockTunPair, serve_local, stop::ctrl_c};
+n67A2r-tRqBIfOBG4L3Fug use itun_pkt::{PktBatch, PktPool};
+Fyuupi9AHTkYxyDB-zSj8A use itun_trait::{
+DGjb7IPBCXgkBZJfrEMUcA CtlSink, Result as TunResult, TunBatch, TunCfg, TunError, Vnet,
+RrvDK7W9xi4MTiELyzRRGw struct Idle;
+dQdjCdCMt325xiR8g9j38g impl<C: CtlSink> Vnet<PktBatch, C> for Idle {
+C3EKv-ZLKb0yDMQy4-WBYQ async fn on_tun_rx(&mut self, batch: &mut PktBatch, _ctl: &C) -> TunResult<()> {
+FUsFfHbAIxlsF34PIvdFLQ batch.clear();
+IiaUsE3iirBwE11e74ZaEA Ok(())
+ePUcAy7x7drlimjAQPy-xA async fn poll_tun_tx(&mut self, _batch: &mut PktBatch, _ctl: &C) -> TunResult<usize> {
+4L-HVAwjjjdlaPLrnS3rSg Ok(0)
+vPioh5yaiaRlMakN6CzISg fn main() -> Result<(), Box<dyn std::error::Error>> {
+Tkvg2h6Ki2cVH7bxxK23GQ let cfg = TunCfg::new().with_queue_cnt(1);
+j58-4EPFSkQYyL1sKcNK5w let pair = MockTunPair::new(&cfg)?;
+OePvbAK1MYIHStizNAkSXQ let mut queue = pair
+91r-fexrlC2Z-CHISDPwnw .side_a
+ShEnDJUTzvqv4qI6KjdGuA .queue_li
+JTlXPIPou3OESOmUnJCj9w .into_iter()
+yvSFPfHZPdkX0u4m4KqcvA .next()
+G7Vlxp_sXCmqSf0zv7CrZQ .ok_or(TunError::NotFound)?;
+knyU0zLQFE3a_NLXrXP-kA let mut server = CtlServer::new(pair.side_a.ctl);
+NrV9raPRJOyUAF58SzDEsw let mut vnet = Idle;
+FviK2F1tFhCfHyOJne7f2w Runtime::new()?.block_on(serve_local(
+OSXUI2Z-_DS5g4zWhnCORA &mut queue,
+P9e1gUxKxEV4VLjOa8HHKQ &mut server,
+wy5uLT3dAwVV4jgi7xaJWQ PktPool::new(),
+aCTPa4Ug16mfWluznX7btg &mut vnet,
+9nBpMk2MDrziLNEyF_b2xQ ctrl_c(),
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+wNf1gC4T5Z94xsH7Z1EyfQ `MockTunPair` 位于 `itun::mock`，不在 crate 根重导出；`CtlServer`、`serve_local`、`run_pinned_with_stop` 则直接从 `itun` 根导入。
+eE5acTkoPLDrfpbFqkt2wQ # 多虚拟网络共享单网卡分流
+5WTMmvctyoJK3ji3weaB4Q 默认开启的 `mux` 模块使用 `ClaimTable` 校验前缀重叠并下发最小控制增量，通过 `MuxRouter` 按流缓存分发到对应虚拟网络：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+44AhmqIgqxGoiM7JWbKczQ use itun::{
+kG_t5CsWV0Vev-xyJdQLlw mock::MockTunPair,
+cAs-8u00OHBhrbZAl2Trlg mux::{ClaimTable, MuxClaim, MuxRouter},
+d6LAJbVTVvAT2d2C4ckmTQ use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, PktBatch, PktPool};
+pkr52CfAAii5pEkWnCg9xg use itun_trait::{Ipv6Cidr, Ipv6Route, NetId, TunBatch, TunCfg, TunCtl, TunError, TunPkt};
+ueZJlDW80iNqi8u1ttG9UA fn demo(raw_li: &[Vec<u8>]) -> Result<(), Box<dyn std::error::Error>> {
+r_P_XfxKUnSHbCC327a1cA let cidr_a: Ipv6Cidr = "2001:db8:a::1/64".parse()?;
+WQ7jxmIqXNx8EO4xzfjM3A let cidr_b: Ipv6Cidr = "2001:db8:b::1/64".parse()?;
+8Wk5LgNRq1pOHYEEiNQP2A let claim_a = MuxClaim {
+0OuPcNCBmXufD5Hzot9how addr_li: vec![cidr_a],
+SE-I3KXUufZ0ZTobe3sbcg route_li: vec![Ipv6Route::new("2001:db8:a::/64".parse()?, Some(cidr_a.addr()), 10)],
+oxhC4sJV2ygSdndWMXgvYQ mtu: Some(1500),
+bWHcYelh7Oiu9OkLMYoNlQ let claim_b = MuxClaim {
+lT7S3P3gsYDsbl9tUeTeOQ addr_li: vec![cidr_b],
+j21ELDJqvPhU-Z9QJRU6Bg route_li: vec![Ipv6Route::new("2001:db8:b::/64".parse()?, Some(cidr_b.addr()), 10)],
+3A9j2SVIs2iHHaG8nTpUkw mtu: Some(1400),
+HFa61sJpeD47ElfdDFwl2Q let cfg = TunCfg::new();
+8_ZFoah_o32XqOV54Dvxww let mut table = ClaimTable::new();
+qceKKXX5rdBctCbgjYH5VA let mut pair = MockTunPair::new(&cfg)?;
+y34ZGUrVcuX5VsSBWZ3_Iw let delta_a = table.upsert(NetId(1), claim_a.clone())?;
+AwQme6fml87x-LVSrC_2ig // 第三个参数是设备自身的 MTU：最后一个声明 MTU 的网络离开时用它复原。
+ruqygEU3Z-ASFfYeo-FKaQ table.sync_ctl(&mut pair.side_a.ctl, &delta_a, cfg.mtu)?;
+MdRRwAXJBccMhoFFSZ-tow let delta_b = table.upsert(NetId(2), claim_b.clone())?;
+o2IFawe8DJolIJiaRO7bNw table.sync_ctl(&mut pair.side_a.ctl, &delta_b, cfg.mtu)?;
+m_j4uB-ScX6W3JMtPIW_Yg let mut router = MuxRouter::new();
+d8A9n7dL2fB_ZfGLSx6VsQ router.upsert(NetId(1), &claim_a);
+ueKQv6DADWnhLmj9ZF_EIg router.upsert(NetId(2), &claim_b);
+wFKUOhnqFgXNoKF_EODtHg let mut rx = PktBatch::new(PktPool::new());
+e2DCaIPRlF2TNifhS5Mrig for raw in raw_li {
+sFrWxRa4FF8ctOLCm1t5gQ let mut pkt = rx.alloc_one(DEF_HEADROOM, DEF_TAILROOM, raw.len())?;
+1ThRlCrGfW4c8eHwT1jO3w if !pkt.put_payload(raw) {
+_tMufF2d8eWEwQgaJqueeQ return Err(TunError::NoSpace.into());
+eH4_KduGz4zzLm61dakAVQ rx.push(pkt);
+bJv6W-JlzgRcf-GCUEKU3Q router.dispatch_rx(&mut rx, &mut |net, pkt| {
+Gmg1ICggi39XTRMTI2Qtzg println!("routed to {:?}, len={}", net, pkt.payload().len());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+Or8dLMohdM2zkLW12G2dqw 完整示例见 `examples/mux_demo.rs`。
+chuYXfB1PfdE_QTkVw4REw # 接口
+TjxE4m8y3QzguOxNXB4SQg # `serve_local`
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+olyndI6ESjhd4RDSyBtoRg pub async fn serve_local<Q, C, V>(
+nCb9S8jJ4b4oN7Y_I_g1Vg queue: &mut Q,
+3_K2-KzSxyzB5PZLtzLepA server: &mut CtlServer<C>,
+P9wjfaIrqUDWoiA6CXEKRA pool: PktPool,
+1G_mf_i46mVQ4GWLJCIJKw vnet: &mut V,
+Fm84ZRrlg-Bs_34ZFb5e0A stop: impl Future<Output = ()>,
+jHY2Pt_dWg0gJZwUAOkJHg ) -> itun::Result<()>
+j9puHgaNvpb1sY_XsgqlVw ```
+KdkltZ8LsjABw2qvjcpOLw 在当前核心驱动一条队列与一个虚拟网络。先校验 `Vnet::spec` 能由池块承载，再挂载网络，交错收发，停止或出错后执行 `on_detach`。循环失败优先报告，否则报告卸载失败。
+ZgaYDkiuNM4FXwdNjT4pRw # `run_pinned`
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+yOcECtZ6j5Iipoa6SPKpFw pub fn run_pinned<V, F>(
+XjgAgFma3Irkgq9j3LXWpA cfg: &TunCfg,
+k7mKwuMGmrojre6gfI72Xg place: hio::topo::Placement,
+9620fJzlU-_typ6kL7k6Gg mk_vnet: F,
+jHY2Pt_dWg0gJZwUAOkJHg ) -> itun::Result<()>
+5dRZB98uSaWDrzu5e0WGCw where
+5dTGR6H3A6iEl86XYd7vHA F: Fn(usize) -> V + Sync,
+yePmg5ZVOb0ukC1-piCG5g V: Vnet<PktBatch, CtlHandle>;
+j9puHgaNvpb1sY_XsgqlVw ```
+fCsWfkE4olaXY57cDwYYTQ 按 `queue_cnt` 绑核运行，每核一个虚拟网络。`Placement` 选择 CPU，默认优先物理性能核。没有停机源时只能在设备错误或扇出工作核结束时返回。
+-Z4HiCkt1PnWpIfzsody9Q # `run_pinned_with_stop`
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+MpNiQhSNFd9E1CJtjtjqvg pub fn run_pinned_with_stop<V, F, S, St>(
+XjgAgFma3Irkgq9j3LXWpA cfg: &TunCfg,
+k7mKwuMGmrojre6gfI72Xg place: hio::topo::Placement,
+SIH24MT7QALOt-CPIACwAQ stop: S,
+9620fJzlU-_typ6kL7k6Gg mk_vnet: F,
+jHY2Pt_dWg0gJZwUAOkJHg ) -> itun::Result<()>
+5dRZB98uSaWDrzu5e0WGCw where
+5dTGR6H3A6iEl86XYd7vHA F: Fn(usize) -> V + Sync,
+NMOiEBpfMxoU6zR25MdyQw V: Vnet<PktBatch, CtlHandle>,
+iZNdPSZwCIUnDh1DfWNVMg S: Fn() -> St + Send + Sync,
+N_fHKR0I1WlVXWb_ugn5xA St: Future<Output = ()> + Send;
+j9puHgaNvpb1sY_XsgqlVw ```
+cPsGNKIrw8tETRvrXG7y7w 与 `run_pinned` 相同，但每核获得一个停机 future；任一完成即广播停止，并以 `Ok(())` 结束。核心数、拓扑与几何都会在打开设备前检查。
+hFCUJ7lUt4nOXYzC3WVMpA # `CtlServer::new`
+RENCbw1dOnYk6VRLSruDyQ 包装一个已打开的同步设备控制句柄。每个设备核只应有一个服务实例。
+G4QYrHeEJvO72CrITC-Hrw # `CtlServer::handle`
+Tj7q3-ANBHDJx-Ax3t1U8Q 创建指向当前控制世代的 `CtlHandle`。运行结束后该句柄提交指令返回 `Closed`；运行开始前创建的句柄等待下一次运行。
+2NvpsEyTm7rWrPTmXv4wXQ # `CtlServer::ctl`
+NJcaHTFsZXMldfdw_iSuUw 借用服务持有的同步设备句柄，可用于运行前配置或运行后回读。
+c4ih72A5i9IhPVn8dipXzQ # `CtlHandle`
+YJJGNeo0lhWPSFS2JkYfvQ 实现 `CtlSink`，`'static + Send + Sync + Clone`。`submit` 把 `CtlCmd` 送入无锁队列并在控制核应用后完成；地址、路由与 MTU 的快捷方法由 `CtlSink` 提供。
+br8nUKpRelErCZssEavJFg # `stop::ctrl_c`
+DyqkdjTT6NWO3TLVvw4Euw 等待第一次 Ctrl+C，Unix 上同时等待 `SIGTERM`。作为 `run_pinned_with_stop` 的工厂或 `serve_local` 的 stop future 使用。没有可用信号后端时永久挂起。
+8twXthmfrHDe9Dad-hrwGw # `open_plat`
+doVR3nna1A4d67cCbSyYpA 按目标平台打开设备并返回 `(PlatCtl, Vec<PlatQueue>)`。Linux 会把接口拉起；macOS 先开队列再由其名字建立控制面；Windows 打开或创建 Wintun 适配器与会话。
+Q6LVp7D1qceLGEa9eY5yhQ # `PlatCtl` / `PlatQueue`
+-CmRjdNu_caX2swsz2pszQ 编译期选定的平台控制句柄与队列类型：Linux 为 `LinuxTunCtl` / `LinuxTunQueue`，macOS 为 `MacTunCtl` / `MacTunQueue`，Windows 为 `WinTunCtl` / `WinTunQueue`。两者分别实现 `TunCtl` 与 `TunQueue<Batch = PktBatch>`。
+ig7D-pq48JjF2mU3-liF5A # `Error`
+NOHQcrwIDj-SBCGg6ymlpg 外观层错误：`Tun(TunError)` 转发契约失败，`Io(std::io::Error)` 转发运行时或设备的操作系统失败。
+zELj1DTURRRMRjgMFpDZhA # `Result`
+VRamktPjDafZAMUtvWD2cw `Result<T>` 是 `std::result::Result<T, Error>` 的别名，`serve_local`、`run_pinned` 与 `run_pinned_with_stop` 使用它。
+6XANk84GpvsrbdUPVrSAFg # 可选特性
+HNj8fomdsCoiEktqxPKlFw `mux`（默认）：重导出 `itun_mux` 为 `itun::mux`，用一条网卡承载多个虚拟网络。
+qf4T171bfYyHDNNI_4I80g `mock`：重导出 `itun_mock` 为 `itun::mock`，提供无特权测试设备。`MockTunPair` 只能从这里导入。
+SRGoM_3vuDGL-Pgq7OLRMQ `hot`：原样重导出 `elev`；把 `hotup` 重导出为 `itun::hot`，把 `hotup::abi` 重导出为 `itun::abi`，用于提权、系统服务、动态库与可执行文件热升级。
+iUycuWr-NS4zzpUrVoHrNw `full`：同时开启 `mux`、`hot` 与 `mock`。
+GNakZMKWONZNsIWmoFjxLQ # 性能评测明细
+CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
+@README.md/en/UtOAGDgNhUwC_f_RLifGLQ
+2-NnItW4Ie_l4bOYxj6oXg # itun
+m52-ZD0SmEMynoOmTZvI9w A cross-platform IPv6 virtual NIC facade library built on [hio](https://atomgit.com/net3/hio).
+52h2cpPgi04-PBVtD_3NPQ Shields application code from Linux, macOS, and Windows kernel interface differences, providing core-bound I/O loops, single-core packet pools, runtime address and route control, and the ability to host multiple virtual networks on a single virtual NIC.
+3_yOkhD10o2AETDnhNsGrw Implementations of network, tunnel, and transport protocols only need to depend on this crate; no direct selection of platform backends is required.
+hSPAURM6WzjoR7hZLeSyMA # Performance Evaluation
+Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
+e5QSxt0CfYUJNO7txhyywQ # Module Structure
+jxl3-jsSrQNUKp4lop09sQ [itun_trait](https://crates.io/crates/itun_trait): IPv6 device control, dynamic address/route changes, and the async contracts for `TunQueue` and `Vnet`.
+_ctjFpzhBGYI5KJkwb9Iow [itun_pkt](https://crates.io/crates/itun_pkt): Zero-clear single-core `PktPool` (default 128-byte head and 32-byte tail reservations), IPv6 parse filtering, RFC 1071 checksum, and GRO/GSO engines.
+epUeKpW7zpKI5TRM32UsNA [itun_linux](https://crates.io/crates/itun_linux): Per-core independent queues via `IFF_MULTI_QUEUE`, TCP/UDP GSO/GRO offload via `IFF_VNET_HDR`, `AF_NETLINK` control, and `IFA_F_NODAD`.
+SHKF0qbkSD37fLVtUDKzKA [itun_mac](https://crates.io/crates/itun_mac): `utun` with batched vectorized I/O via `recvmsg_x` / `sendmsg_x` and BSD `ioctl` / `PF_ROUTE`.
+zeOO3Syrr7mVe8vRbaLnEw [itun_win](https://crates.io/crates/itun_win): Wintun shared-memory ring connected to IOCP for packet waiting, with IP Helper configured to `DadTransmits = 0`.
+gVDYvd1EzrzbZYdYrgUVrA [itun_mock](https://crates.io/crates/itun_mock): Privilege-free, deterministic bidirectional mock NIC.
+EmsXLk6Lc0b8rVHNbBivBg [itun_mux](https://crates.io/crates/itun_mux): Prefix-overlap validation table, minimal control deltas, and single-core flow-cache splitter (enabled by default with the `mux` feature).
+ZMPM6YpfqaNyV76W58USTg [elev](https://crates.io/crates/elev) / [hotup](https://crates.io/crates/hotup): Cross-platform privilege escalation and system services, hot-upgrade supervision for dynamic libraries and executables, and async reclamation of old versions (enabled with the `hot` feature).
+DDdrgOXIZTHF5CwZuywMkQ Platform backends are selected via compile-time aliases `PlatCtl`, `PlatQueue`, and `open_plat`; neither the packet path nor the control path uses `dyn` dispatch.
+j0zvyEGiOkhDa8jYlkkiGw # Relationship with hio
+PuZBjftJmKThfq_66wbk2w The runtime, channels, and signal processing have been consolidated into [hio](https://atomgit.com/net3/hio), while packet block allocation has been consolidated into [hio_buf](https://crates.io/crates/hio_buf).
+1Ql0eh55Y20stdxg99dG_g This crate enables hio's `chan` and `signal` features:
+KR0c8x826lIlgV3jK0_img `CtlHandle` uses the lock-free MPMC channel and one-shot acknowledgment unit from `hio::chan` to deliver control commands from any core to the device core.
+w8BAUz4SLKd7lmcJYZgVtg `stop::ctrl_c` uses a one-shot shutdown observer from `hio::signal`, sharing the same latch with the process signal backend.
+ROU-ThAYqvvuDusfhawPyQ Each platform backend enables the `watch` feature and uses `hio::watch::wait_raw_fd` to wait for TUN descriptors, control sockets, or Wintun events to become ready, without busy-polling.
+xaqw3gyZDTY9AUbnkQoG8w Application code only depends on `itun` and does not need to select or configure hio's platform driver directly.
+ApWoN7zEQ8LUiQJViX-Ssg # Running
+8I-i1ktn5llFOyZsS4tnsQ `run_pinned` takes a `&TunCfg` and a closure that creates virtual networks by index; `serve_local` takes already-opened queues, a control plane, a packet pool, and a virtual network.
+TjxE4m8y3QzguOxNXB4SQg # `serve_local`
+Pcks2Rpsv-95O8XQQR0jtw The current thread exclusively owns one queue; sends and receives are interleaved within the same poll round. Suitable for single-core forwarding, testing, or scenarios where the caller manages threads itself.
+TuHAjJTcnPcVB8qXgqGm8A The control channel is driven concurrently on the same core, so control commands submitted locally or from another core can wake the control core without relying on periodic polling.
+ZgaYDkiuNM4FXwdNjT4pRw # `run_pinned`
+GtM0K_q070VMDyHyOuCqlQ Runs pinned to cores according to `queue_cnt`. Each core's virtual network is created by the closure by index; the closure is called twice: before opening the device it only reads `Vnet::spec` to reject geometries that do not fit, then creates the actual running instance on that core. The constructor must not acquire exclusive resources, because the probe instance is immediately dropped.
+jOqYmLhQFSfkA3LLmzVrEw Correspondence between queue count and core count:
+OuEmEsle_CEC7sPuwKX9Mw When the backend returns a queue count equal to the core count, each core exclusively owns one queue and drives the device directly.
+ia8IikM0ZqJBviuu5gJ0dA When the backend exposes only one queue (`utun`, Wintun), core 0 holds the device and fans packets out to the remaining cores by flow hash.
+7On44skUaNbvnlP9Fop0xQ A queue count that is neither the core count nor 1 (i.e. 0, or more than one but not equal to the core count) is treated as unsupported by the backend and results in an error, rather than forcibly splitting the remaining queues across multiple cores.
+v5Sw1_N6-UXNQ35VlRDKVg The fan-out routing key is a unidirectional five-tuple hash; the two directions of the same connection land on different cores, so per-flow state must be kept separate by direction.
+e30PDgaPKyzdmS8E_Xrhsg When a fan-out channel is full, packets are dropped as NIC drops without blocking the control core. Upstream replies occupy at most about `64 - 64/(num_cores+1)` per batch, leaving headroom for the local core's own egress.
+LwLwsN_KNJ8oXm3be3SKIA The egress of direct, fan-out owner, and worker cores is polled concurrently with receive/downstream: when `poll_tun_tx` stays `Pending` for a long time, packets are still received and shutdown is still handled; it must be cancel-safe. After returning `Ok(0)`, polling resumes on the next receive, reply, or downstream event.
+iOn0pW0aTGmkrpVgNM_P7g # Geometry Validation
+-UwKFYWAuPwd08J0l4esNw Receive-buffer geometry is determined by `TunCfg`; `Vnet::spec` may only request less. If head reservation, tail reservation, or MTU exceeds the configured values, `run_pinned` rejects the network before opening the device and never hands it a narrower block than promised.
+pRGc0TayhSd2MD7qyVQYGQ `serve_local` has no access to `TunCfg`; this comparison is the caller's responsibility.
+a_H_6OOjKd82fJskIPEsJw # Shutdown and Errors
+nJUeJjf1_eOh9_l_ju-65g When any core terminates (by error or stop), the remaining cores are broadcast a stop; behavior is consistent between direct and fan-out modes.
+615JEUgvxZ9BMu5MnPtLdQ After all cores finish, the error of the lowest-index failed core is returned, not the chronologically first one; `Closed` is only a fallback—if a real error exists, the real error is returned.
+H7r5coZiqT8Jhn4FSoG6rA `run_pinned` itself has no stop parameter; its stop source never completes, so it can only terminate with an error. For clean shutdown, use `run_pinned_with_stop`; upon completion, each core runs its normal `on_detach` and returns `Ok(())`.
+rWmXXt6l46jc532WYJvrlA # Graceful Shutdown
+h3s2S2y_QFnlnRIpFmpZ7g `run_pinned_with_stop` takes a stop factory. The factory is called once per core, but as soon as **any** future completes, the runner broadcasts the stop event to the remaining cores; the stored permit in `Notify::notify_one` is sufficient to cover the "not yet polled" window, whereas `notify_waiters` loses the event when there are no waiters.
+IfYoAStsgAuu2V7gC0QlYw `itun::stop::ctrl_c` completes on the first Ctrl+C and also responds to `SIGTERM` on Unix. It is armed on the first poll within the hio runtime; backends that cannot arm signals leave the future permanently pending, keeping the device running rather than turning the absence of signal facilities into a silent shutdown.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+5HoUExbaE8bpOT1J1IUShg use hio::topo::Placement;
+Muv7j5lLMMxJ-GSB3-01oQ use itun::{run_pinned_with_stop, stop::ctrl_c};
+dDMLSIBNssWTJn0SylLsLA use itun_pkt::PktBatch;
+F_2wk72zAWejv9g5yZyLbQ use itun_trait::{CtlSink, Result, TunBatch, TunCfg, Vnet};
+RrvDK7W9xi4MTiELyzRRGw struct Idle;
+dQdjCdCMt325xiR8g9j38g impl<C: CtlSink> Vnet<PktBatch, C> for Idle {
+FVtuLcTUYIz012nQ9PO31w async fn on_tun_rx(&mut self, batch: &mut PktBatch, _ctl: &C) -> Result<()> {
+FUsFfHbAIxlsF34PIvdFLQ batch.clear();
+IiaUsE3iirBwE11e74ZaEA Ok(())
+K1io7OM5dLh8lFbVIpy67A async fn poll_tun_tx(&mut self, _batch: &mut PktBatch, _ctl: &C) -> Result<usize> {
+4L-HVAwjjjdlaPLrnS3rSg Ok(0)
+xZgucrqihJg4MN_SKEenSQ fn main() -> Result<(), itun::Error> {
+u1WRaOdnqVRPUCgpi_e5xQ let cfg = TunCfg::new().with_queue_cnt(2);
+YXz8zkT2raFbsDs-UA64pw // The factory is called once per core; any future completing stops all cores.
+vaJlL4FdtLG0WmuvJ2OcOQ run_pinned_with_stop(&cfg, Placement::default(), ctrl_c, |_core| Idle)
+j9puHgaNvpb1sY_XsgqlVw ```
+kWJis_jSz3nrG7DT9oDzAQ The control plane exists only on the core holding the control handle. That core keeps processing commands until the remaining cores' `on_detach` completes; waiting for the port to close has a 5-second cap, so each core can clean up addresses and routes in its detach. However, the call's return still depends on whether each core's future completes—if a network's future never returns, it is not forcibly cancelled.
+uT-YD3jD9_9JzqE3RkZIAw `serve_local` also accepts a `stop` future. See `examples/ctrl_c.rs` for a complete local mock shutdown example.
+x3oXI0KCxs6hXgRsXcDHKQ When you need to poll in a render loop without waiting on a future, use the `CtrlC` latch from [hio_ctrl_c](https://crates.io/crates/hio_ctrl_c):
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+Wh2l2sPkQAXs-acnYrw5QA use hio_ctrl_c::CtrlC;
+fezimO728wg-F1ZuL32VPw fn render_loop() {
+_KFZogatqqw09Qvl8L-IXQ let sig = CtrlC::new();
+Slyn49eMJT_q9rGZSo9N7g // Arms Ctrl+C and Unix SIGTERM within the hio runtime.
+v_dcSXilK93k_DFgjdFx1A if !sig.watch_shutdown() {
+o3ED_e4aCusdUT8aJOq6XA // The current thread is not inside the hio runtime; the signal is not armed.
+MzWDXwhqWhUBE2fNQhDZDw return;
+BJx_PDIHhT35WYV1u_-KnQ loop {
+MqPZP-zii7hM0vN5Kzn9GA // Render one frame; each frame performs a single atomic read without creating a future.
+RmKqvC1k8SLNznOQx9UVjQ if sig.hit() {
+RD4wEnhGzN0pEaRLziPG7w break;
+j9puHgaNvpb1sY_XsgqlVw ```
+Q0fSFrqmpyiV4495seCluQ `itun::stop::ctrl_c` and `hio_ctrl_c` share the same signal backend. As long as `watch` / `watch_shutdown` are not called, holding the latch alone does not install a process handler and produces no global side effects.
+ywDhQyLrghwUp9KyvSVL3g # Dynamic Control
+dxqIZcbVo4UHB7hD6ZcgTg Every entry point hands a clonable `CtlHandle` to the virtual network. Downstream tasks can add or remove virtual IPv6 addresses and routes, or adjust MTU, while the device is running.
+AE8wlCdKvko1hyWqWjDehw The handle submits a command and waits for the control core to apply it: lock-free throughout, the command itself is moved rather than copied, and the queue only allocates on growth.
+6prH0rGSqysAkU7B1ouCIg Handles created for an already-terminated run return `Closed` immediately.
+VlFwPZVrFK1Rp8xaaOHswA Handles created before any runner holds the control service will wait for the next run, since that is when the control core exists and processes commands.
+_Zvknti1PZ39lsadFwn6pA The control service closes the current generation and opens a new empty one at run end, so late-arriving submissions in a race also receive `Closed` instead of never being answered.
+d43qQInY_dId-WEfcYtS-g # Usage Demo
+nCdmxjWeApyqCbUnXMD7qQ # Custom Virtual Networks and Dynamic Control
+n2TYocvJLL4kkJG4qaAzTA Implement `Vnet` to handle IPv6 packets from the kernel, and use `CtlSink` to add or remove addresses or routes, or adjust MTU, at runtime:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+HbIp0TNkuIDjzgyaeQo-8Q use itun_pkt::{PktBatch, PktBuf};
+Fyuupi9AHTkYxyDB-zSj8A use itun_trait::{
+z0jgHmvz6VIdWzZuarSGFg CtlSink, Ipv6Cidr, Ipv6Route, Result as TunResult, TunBatch, TunPkt, Vnet,
+mtl5uIJYaR4fHWPqu3hEpA const TAG: [u8; 4] = *b"ITUN";
+ouc5C0ZFTZoW17CoPIknJQ struct EchoVnet {
+V3nv6znGmKowQkVUo06Ubw init_addr: Ipv6Cidr,
+ttqWnQYlPa-TFuGluXf_CQ dyn_addr: Ipv6Cidr,
+TTSABI1AXnFuFIgzvmhANg dyn_route: Ipv6Route,
+88-wdls0iW7YnBjZ3Mqn9Q pending_li: Vec<PktBuf>,
+1Q1Oo36_FekRk5s2MVW_yA did_dyn: bool,
+Eqfr6-3CsJsWYvTI-1eTFQ impl<C: CtlSink> Vnet<PktBatch, C> for EchoVnet {
+j-PXOCrZzyXMHuRVBi19Dg async fn on_attach(&mut self, ctl: &C) -> TunResult<()> {
+F0G8q0KkBZnPhIy4o7PQKw // Write initial virtual IPv6 addresses on attach.
+4wFqBiysyvwHIq96KAw3QQ ctl.add_addr(self.init_addr).await
+Y-7dMUI5uG9Nk1h35wWoKg async fn on_tun_rx(&mut self, batch: &mut PktBatch, ctl: &C) -> TunResult<()> {
+ASVugMzL0tw-hdh593cQ2w while let Some(mut pkt) = batch.pop() {
+MRVrSdawrh6lpBTQsedaeA // Append encapsulation markers in the reserved tail in place; no payload data movement needed.
+TqY4QjZWvp0MzwsUcN22Xw if let Some(tail) = pkt.spare_tail_mut(TAG.len()) {
+OEvwn564zoJc_2zQeRPrOA tail.copy_from_slice(&TAG);
+ZTFFhCDpw3uucdDn6_UEwQ pkt.push_tail(TAG.len());
+anl4Z_h1lEdrdjIFxzdAMg self.pending_li.push(pkt);
+-xD8d3CugDCPRjZRgAdutg // On the first packet, add addresses, routes, and adjust MTU in one shot; subsequent batches do not repeat syscalls.
+tFv4tccEboQ7SvxvtExpMA if self.did_dyn {
+8NkI0PUenHMrhPYuPFvvMg return Ok(());
+0WC8P6yFiL0ueTGwqIxCgQ self.did_dyn = true;
+j_Wus5q7UQ4ceUjGSjbpTg ctl.add_addr(self.dyn_addr).await?;
+DoCUlU_nUIKLAqiggpENNQ ctl.add_route(self.dyn_route).await?;
+_LtsIQOFLt8YS4ObCGNKlw ctl.set_mtu(1400).await
+DbP0l34uuvGo2fvgh2fBSA async fn poll_tun_tx(&mut self, batch: &mut PktBatch, _ctl: &C) -> TunResult<usize> {
+ARIKQw5qpCjWFqTwgSQiQg let cnt = self.pending_li.len();
+ekfTZHF-__Vo8nHocnv8XA for pkt in self.pending_li.drain(..) {
+Sai0__bKkUBKPeE193Jp2A batch.push(pkt);
+2Sztn7I3eBwM60koEaf9AA Ok(cnt)
+j9puHgaNvpb1sY_XsgqlVw ```
+YnvmZxHa6r6oM4hnbq5CFA See `examples/echo_mock.rs` for a complete runnable example.
+SEmkgkL62rFjxzqKUrpx9w # Local Running
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+YfQ8F8EVWXSgyvRRhIilqA use hio::Runtime;
+N5xg8OPwX_Tum2bkW2EnZg use itun::{CtlServer, mock::MockTunPair, serve_local, stop::ctrl_c};
+n67A2r-tRqBIfOBG4L3Fug use itun_pkt::{PktBatch, PktPool};
+Fyuupi9AHTkYxyDB-zSj8A use itun_trait::{
+DGjb7IPBCXgkBZJfrEMUcA CtlSink, Result as TunResult, TunBatch, TunCfg, TunError, Vnet,
+RrvDK7W9xi4MTiELyzRRGw struct Idle;
+dQdjCdCMt325xiR8g9j38g impl<C: CtlSink> Vnet<PktBatch, C> for Idle {
+C3EKv-ZLKb0yDMQy4-WBYQ async fn on_tun_rx(&mut self, batch: &mut PktBatch, _ctl: &C) -> TunResult<()> {
+FUsFfHbAIxlsF34PIvdFLQ batch.clear();
+IiaUsE3iirBwE11e74ZaEA Ok(())
+ePUcAy7x7drlimjAQPy-xA async fn poll_tun_tx(&mut self, _batch: &mut PktBatch, _ctl: &C) -> TunResult<usize> {
+4L-HVAwjjjdlaPLrnS3rSg Ok(0)
+vPioh5yaiaRlMakN6CzISg fn main() -> Result<(), Box<dyn std::error::Error>> {
+Tkvg2h6Ki2cVH7bxxK23GQ let cfg = TunCfg::new().with_queue_cnt(1);
+j58-4EPFSkQYyL1sKcNK5w let pair = MockTunPair::new(&cfg)?;
+OePvbAK1MYIHStizNAkSXQ let mut queue = pair
+91r-fexrlC2Z-CHISDPwnw .side_a
+ShEnDJUTzvqv4qI6KjdGuA .queue_li
+JTlXPIPou3OESOmUnJCj9w .into_iter()
+yvSFPfHZPdkX0u4m4KqcvA .next()
+G7Vlxp_sXCmqSf0zv7CrZQ .ok_or(TunError::NotFound)?;
+knyU0zLQFE3a_NLXrXP-kA let mut server = CtlServer::new(pair.side_a.ctl);
+NrV9raPRJOyUAF58SzDEsw let mut vnet = Idle;
+FviK2F1tFhCfHyOJne7f2w Runtime::new()?.block_on(serve_local(
+OSXUI2Z-_DS5g4zWhnCORA &mut queue,
+P9e1gUxKxEV4VLjOa8HHKQ &mut server,
+wy5uLT3dAwVV4jgi7xaJWQ PktPool::new(),
+aCTPa4Ug16mfWluznX7btg &mut vnet,
+9nBpMk2MDrziLNEyF_b2xQ ctrl_c(),
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+wNf1gC4T5Z94xsH7Z1EyfQ `MockTunPair` lives in `itun::mock` and is not re-exported at the crate root; `CtlServer`, `serve_local`, and `run_pinned_with_stop` are imported directly from the `itun` root.
+eE5acTkoPLDrfpbFqkt2wQ # Multiplexing Multiple Virtual Networks on a Single NIC
+5WTMmvctyoJK3ji3weaB4Q The `mux` module (enabled by default) uses `ClaimTable` to validate prefix overlap and issue minimal control deltas, and `MuxRouter` to dispatch to the corresponding virtual network via flow-cache:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+44AhmqIgqxGoiM7JWbKczQ use itun::{
+kG_t5CsWV0Vev-xyJdQLlw mock::MockTunPair,
+cAs-8u00OHBhrbZAl2Trlg mux::{ClaimTable, MuxClaim, MuxRouter},
+d6LAJbVTVvAT2d2C4ckmTQ use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, PktBatch, PktPool};
+pkr52CfAAii5pEkWnCg9xg use itun_trait::{Ipv6Cidr, Ipv6Route, NetId, TunBatch, TunCfg, TunCtl, TunError, TunPkt};
+ueZJlDW80iNqi8u1ttG9UA fn demo(raw_li: &[Vec<u8>]) -> Result<(), Box<dyn std::error::Error>> {
+r_P_XfxKUnSHbCC327a1cA let cidr_a: Ipv6Cidr = "2001:db8:a::1/64".parse()?;
+WQ7jxmIqXNx8EO4xzfjM3A let cidr_b: Ipv6Cidr = "2001:db8:b::1/64".parse()?;
+8Wk5LgNRq1pOHYEEiNQP2A let claim_a = MuxClaim {
+0OuPcNCBmXufD5Hzot9how addr_li: vec![cidr_a],
+SE-I3KXUufZ0ZTobe3sbcg route_li: vec![Ipv6Route::new("2001:db8:a::/64".parse()?, Some(cidr_a.addr()), 10)],
+oxhC4sJV2ygSdndWMXgvYQ mtu: Some(1500),
+bWHcYelh7Oiu9OkLMYoNlQ let claim_b = MuxClaim {
+lT7S3P3gsYDsbl9tUeTeOQ addr_li: vec![cidr_b],
+j21ELDJqvPhU-Z9QJRU6Bg route_li: vec![Ipv6Route::new("2001:db8:b::/64".parse()?, Some(cidr_b.addr()), 10)],
+3A9j2SVIs2iHHaG8nTpUkw mtu: Some(1400),
+HFa61sJpeD47ElfdDFwl2Q let cfg = TunCfg::new();
+8_ZFoah_o32XqOV54Dvxww let mut table = ClaimTable::new();
+qceKKXX5rdBctCbgjYH5VA let mut pair = MockTunPair::new(&cfg)?;
+y34ZGUrVcuX5VsSBWZ3_Iw let delta_a = table.upsert(NetId(1), claim_a.clone())?;
+AwQme6fml87x-LVSrC_2ig // The third parameter is the device's own MTU: used to restore when the last network that declared an MTU detaches.
+ruqygEU3Z-ASFfYeo-FKaQ table.sync_ctl(&mut pair.side_a.ctl, &delta_a, cfg.mtu)?;
+MdRRwAXJBccMhoFFSZ-tow let delta_b = table.upsert(NetId(2), claim_b.clone())?;
+o2IFawe8DJolIJiaRO7bNw table.sync_ctl(&mut pair.side_a.ctl, &delta_b, cfg.mtu)?;
+m_j4uB-ScX6W3JMtPIW_Yg let mut router = MuxRouter::new();
+d8A9n7dL2fB_ZfGLSx6VsQ router.upsert(NetId(1), &claim_a);
+ueKQv6DADWnhLmj9ZF_EIg router.upsert(NetId(2), &claim_b);
+wFKUOhnqFgXNoKF_EODtHg let mut rx = PktBatch::new(PktPool::new());
+e2DCaIPRlF2TNifhS5Mrig for raw in raw_li {
+sFrWxRa4FF8ctOLCm1t5gQ let mut pkt = rx.alloc_one(DEF_HEADROOM, DEF_TAILROOM, raw.len())?;
+1ThRlCrGfW4c8eHwT1jO3w if !pkt.put_payload(raw) {
+_tMufF2d8eWEwQgaJqueeQ return Err(TunError::NoSpace.into());
+eH4_KduGz4zzLm61dakAVQ rx.push(pkt);
+bJv6W-JlzgRcf-GCUEKU3Q router.dispatch_rx(&mut rx, &mut |net, pkt| {
+Gmg1ICggi39XTRMTI2Qtzg println!("routed to {:?}, len={}", net, pkt.payload().len());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+Or8dLMohdM2zkLW12G2dqw See `examples/mux_demo.rs` for a complete example.
+chuYXfB1PfdE_QTkVw4REw # Interface
+TjxE4m8y3QzguOxNXB4SQg # `serve_local`
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+olyndI6ESjhd4RDSyBtoRg pub async fn serve_local<Q, C, V>(
+nCb9S8jJ4b4oN7Y_I_g1Vg queue: &mut Q,
+3_K2-KzSxyzB5PZLtzLepA server: &mut CtlServer<C>,
+P9wjfaIrqUDWoiA6CXEKRA pool: PktPool,
+1G_mf_i46mVQ4GWLJCIJKw vnet: &mut V,
+Fm84ZRrlg-Bs_34ZFb5e0A stop: impl Future<Output = ()>,
+jHY2Pt_dWg0gJZwUAOkJHg ) -> itun::Result<()>
+j9puHgaNvpb1sY_XsgqlVw ```
+KdkltZ8LsjABw2qvjcpOLw Drives one queue and one virtual network on the current core. First validates that `Vnet::spec` can be carried by pool blocks, then mounts the network, interleaves sends and receives, and runs `on_detach` after stop or error. Loop failures are reported preferentially; otherwise, detach failures are reported.
+ZgaYDkiuNM4FXwdNjT4pRw # `run_pinned`
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+yOcECtZ6j5Iipoa6SPKpFw pub fn run_pinned<V, F>(
+XjgAgFma3Irkgq9j3LXWpA cfg: &TunCfg,
+k7mKwuMGmrojre6gfI72Xg place: hio::topo::Placement,
+9620fJzlU-_typ6kL7k6Gg mk_vnet: F,
+jHY2Pt_dWg0gJZwUAOkJHg ) -> itun::Result<()>
+5dRZB98uSaWDrzu5e0WGCw where
+5dTGR6H3A6iEl86XYd7vHA F: Fn(usize) -> V + Sync,
+yePmg5ZVOb0ukC1-piCG5g V: Vnet<PktBatch, CtlHandle>;
+j9puHgaNvpb1sY_XsgqlVw ```
+fCsWfkE4olaXY57cDwYYTQ Runs pinned to cores according to `queue_cnt`, with one virtual network per core. `Placement` selects CPUs, defaulting to physical performance cores. Without a stop source, it can only return on device error or when a fan-out worker core terminates.
+-Z4HiCkt1PnWpIfzsody9Q # `run_pinned_with_stop`
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+MpNiQhSNFd9E1CJtjtjqvg pub fn run_pinned_with_stop<V, F, S, St>(
+XjgAgFma3Irkgq9j3LXWpA cfg: &TunCfg,
+k7mKwuMGmrojre6gfI72Xg place: hio::topo::Placement,
+SIH24MT7QALOt-CPIACwAQ stop: S,
+9620fJzlU-_typ6kL7k6Gg mk_vnet: F,
+jHY2Pt_dWg0gJZwUAOkJHg ) -> itun::Result<()>
+5dRZB98uSaWDrzu5e0WGCw where
+5dTGR6H3A6iEl86XYd7vHA F: Fn(usize) -> V + Sync,
+NMOiEBpfMxoU6zR25MdyQw V: Vnet<PktBatch, CtlHandle>,
+iZNdPSZwCIUnDh1DfWNVMg S: Fn() -> St + Send + Sync,
+N_fHKR0I1WlVXWb_ugn5xA St: Future<Output = ()> + Send;
+j9puHgaNvpb1sY_XsgqlVw ```
+cPsGNKIrw8tETRvrXG7y7w Same as `run_pinned`, but each core receives a stop future; any completing one broadcasts stop and ends with `Ok(())`. Core count, topology, and geometry are all checked before opening the device.
+hFCUJ7lUt4nOXYzC3WVMpA # `CtlServer::new`
+RENCbw1dOnYk6VRLSruDyQ Wraps an already-opened synchronous device control handle. Only one service instance per device core is allowed.
+G4QYrHeEJvO72CrITC-Hrw # `CtlServer::handle`
+Tj7q3-ANBHDJx-Ax3t1U8Q Creates a `CtlHandle` pointing to the current control generation. After the run ends, submitting a command on this handle returns `Closed`; handles created before the run starts wait for the next run.
+2NvpsEyTm7rWrPTmXv4wXQ # `CtlServer::ctl`
+NJcaHTFsZXMldfdw_iSuUw Borrows the synchronous device handle held by the service; usable for pre-run configuration or post-run readback.
+c4ih72A5i9IhPVn8dipXzQ # `CtlHandle`
+YJJGNeo0lhWPSFS2JkYfvQ Implements `CtlSink` with `'static + Send + Sync + Clone`. `submit` enqueues a `CtlCmd` into the lock-free queue and completes after the control core applies it; convenience methods for addresses, routes, and MTU are provided by `CtlSink`.
+br8nUKpRelErCZssEavJFg # `stop::ctrl_c`
+DyqkdjTT6NWO3TLVvw4Euw Waits for the first Ctrl+C and, on Unix, also for `SIGTERM`. Used as a factory for `run_pinned_with_stop` or a stop future for `serve_local`. Permanently pending when no signal backend is available.
+8twXthmfrHDe9Dad-hrwGw # `open_plat`
+doVR3nna1A4d67cCbSyYpA Opens the device for the target platform and returns `(PlatCtl, Vec<PlatQueue>)`. Linux brings the interface up; macOS opens the queue first and then establishes the control plane by its name; Windows opens or creates a Wintun adapter and session.
+Q6LVp7D1qceLGEa9eY5yhQ # `PlatCtl` / `PlatQueue`
+-CmRjdNu_caX2swsz2pszQ Compile-time selected platform control handle and queue types: Linux uses `LinuxTunCtl` / `LinuxTunQueue`, macOS uses `MacTunCtl` / `MacTunQueue`, Windows uses `WinTunCtl` / `WinTunQueue`. The two respectively implement `TunCtl` and `TunQueue<Batch = PktBatch>`.
+ig7D-pq48JjF2mU3-liF5A # `Error`
+NOHQcrwIDj-SBCGg6ymlpg Facade-layer errors: `Tun(TunError)` forwards contract failures; `Io(std::io::Error)` forwards runtime or device OS failures.
+zELj1DTURRRMRjgMFpDZhA # `Result`
+VRamktPjDafZAMUtvWD2cw `Result<T>` is an alias for `std::result::Result<T, Error>` and is used by `serve_local`, `run_pinned`, and `run_pinned_with_stop`.
+6XANk84GpvsrbdUPVrSAFg # Optional Features
+HNj8fomdsCoiEktqxPKlFw `mux` (default): Re-exports `itun_mux` as `itun::mux`, enabling multiple virtual networks on a single NIC.
+qf4T171bfYyHDNNI_4I80g `mock`: Re-exports `itun_mock` as `itun::mock`, providing a privilege-free test device. `MockTunPair` can only be imported from here.
+SRGoM_3vuDGL-Pgq7OLRMQ `hot`: Re-exports `elev` as-is; re-exports `hotup` as `itun::hot` and `hotup::abi` as `itun::abi` for privilege escalation, system services, and hot upgrades of dynamic libraries and executables.
+iUycuWr-NS4zzpUrVoHrNw `full`: Enables `mux`, `hot`, and `mock` simultaneously.
+GNakZMKWONZNsIWmoFjxLQ # Performance Evaluation Details
+CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
+$loVGQCY0qHNMWKkbJL_zcw
+r_NwP_FO_SaH-1i5Kmy2Cw 覆盖 11 台主机；端到端回环管线的几何平均吞吐为 47.79 Gbps。
+0FJ0w9OCRJ2rN4TZ3FBwLg 真实网卡上与 tun-rs 同机配对，5 台主机的几何平均加速比为 1.00 倍。
+R-bASOq1G6q7ACJffLt5qQ ![各主机端到端回环吞吐对比](https://x-0.kdns.fr/OWFovag5BN3t51HHkZ2RyLwCqYwA7O_OYCSRHV1uBCI)
+AybLiNCM7bM6qL2VouKurA ![各主机真实网卡吞吐对比（itun 与 tun-rs）](https://x-0.kdns.fr/cWozxANBjvmTXDFDkiNDlmcKhSnw1UqiGMZ6D3N2Tkw)
+pjmm7CetDH92EGSOrSo2Ng 单位：Gbps；加速比为 itun 与 tun-rs 吞吐的比值，大于 1 表示 itun 更快。
+N9kxtmajp92wJgyZTMKr5Q | 主机 | 平台 | itun | tun-rs | 加速比 |
+-g2fCXCoe5X_OCuMHsuKyA | c2 | linux/x86_64 | 2.02 | 1.99 | 1.02 |
+6qSgz4b6YFE5JIdVMKcNkg | local | macos/aarch64 | 1.98 | 1.31 | 1.52 |
+AJ2sM1y-4rYOKEdQawXqhA | n1 | linux/aarch64 | 2.15 | 2.66 | 0.81 |
+9AGZTyNlMxXzeIQjPxExLA | sea | linux/x86_64 | 2.37 | 1.86 | 1.27 |
+bZFTvbfmJGvbT3sG5EL8dA | winyx | windows/x86_64 | 1.93 | 3.14 | 0.62 |
+dIx_S_ynwctyRPZKpRfr0Q | 几何平均 | - | - | - | 1.00 |
+@bench.md/en/loVGQCY0qHNMWKkbJL_zcw
+r_NwP_FO_SaH-1i5Kmy2Cw Covers 11 hosts; the geometric mean throughput of the end-to-end loopback pipeline is 47.79 Gbps.
+0FJ0w9OCRJ2rN4TZ3FBwLg On real NICs, paired with tun-rs on the same host, the geometric-mean speedup across 5 hosts is 1.00×.
+R-bASOq1G6q7ACJffLt5qQ ![End-to-end loopback throughput comparison across hosts](https://x-0.kdns.fr/OWFovag5BN3t51HHkZ2RyLwCqYwA7O_OYCSRHV1uBCI)
+AybLiNCM7bM6qL2VouKurA ![Real NIC throughput comparison across hosts (itun vs. tun-rs)](https://x-0.kdns.fr/cWozxANBjvmTXDFDkiNDlmcKhSnw1UqiGMZ6D3N2Tkw)
+pjmm7CetDH92EGSOrSo2Ng Unit: Gbps; speedup is the throughput ratio of itun to tun-rs, values > 1 indicate itun is faster.
+N9kxtmajp92wJgyZTMKr5Q | Host | Platform | itun | tun-rs | Speedup |
+-g2fCXCoe5X_OCuMHsuKyA | c2 | linux/x86_64 | 2.02 | 1.99 | 1.02 |
+6qSgz4b6YFE5JIdVMKcNkg | local | macos/aarch64 | 1.98 | 1.31 | 1.52 |
+AJ2sM1y-4rYOKEdQawXqhA | n1 | linux/aarch64 | 2.15 | 2.66 | 0.81 |
+9AGZTyNlMxXzeIQjPxExLA | sea | linux/x86_64 | 2.37 | 1.86 | 1.27 |
+bZFTvbfmJGvbT3sG5EL8dA | winyx | windows/x86_64 | 1.93 | 3.14 | 0.62 |
+dIx_S_ynwctyRPZKpRfr0Q | Geometric Mean | - | - | - | 1.00 |
+$KkszOc7F4kaVmVvrgNDJTg
+fclSUDT4eRlbtuOvjjcKDg 原始数据：[itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data)，每台主机一个 JSON 报告，含全部场景与确定性指纹。
+jqnQTXUFzJ-Sav-aTpFtfw # Linux
+BFMtKU0w54o2xMCKSuvZWQ 单位：Gbps。
+QanKFzvXgh_e81qRFKqSUw 表格依次为解析、校验和、接收聚合与发送分段。
+lOfZzVfcePw_Lzjh7COdwg | 主机 | 解析 |
+OpKbYfpDny6w-galJT4jfQ | 6t | 51.4 |
+omff1pS3OPnAzgnh2S4HWQ | c1 | 126.5 |
+xbUGxmlUn6kPQFxQXYbL8g | c2 | 270.8 |
+Eo1MKoNu6BObTkJ3t5nTNw | c3 | 131 |
+FDosV3S_VRBMIwbpDuFUKw | n1 | 307 |
+7kk5lh1Msm9Rbsy0sp_ZXg | s1 | 139.7 |
+3cFEDYqLbWkTruN2ZT4dqA | sea | 297 |
+SApKSHtHtbQH_cKM3k6gJA | 主机 | TCP 校验 | UDP 校验 |
+nXYAJi-uoIrl2XyZn36_hA | 6t | 41.1 | 39.5 |
+57wtHCxOuCSaHsLblmWt-Q | c1 | 150.3 | 150 |
+8eDj2-4YkNKOXeR4LFJ5Kw | c2 | 143.4 | 120.2 |
+GGY-1P7wdWlphUgCTQihlA | c3 | 162.1 | 153.2 |
+9ItbvySwOtEYs1qSkEGq4w | n1 | 193.9 | 199.3 |
+HUCdMYO1228s1UfGrKic9Q | s1 | 189.9 | 182 |
+FogssdmWsOceovxxKHW1wg | sea | 133.5 | 114.1 |
+zGAdcvfvHeLwG1EsgbTx0w | 主机 | GRO TCP | GRO UDP |
+AfnSKsIj17yX3JYqCBWnjg | 6t | 7 | 7.6 |
+bOaiRQpAgLivxgyRhzmU-w | c1 | 26.3 | 25.7 |
+1wuqx8VKrvpksd97ep5JMQ | c2 | 38.5 | 42.1 |
+dOS9yuFJ9AFBCNwfS3zkNQ | c3 | 24.2 | 26.7 |
+eCisaHvEtOLrxjHUqju_Qw | n1 | 33.9 | 35.8 |
+rd7FrJgKIr_Sz3lSQV9EqQ | s1 | 32.9 | 36.1 |
+jw4SH1x9AzcHnr9JcvEBCg | sea | 31.2 | 21 |
+dMVk--fuySbHW1NEXLpsAw | 主机 | GSO TCP | GSO UDP |
+WbtOwZEs0ZLLVnj_brOVJg | 6t | 16.9 | 19.2 |
+L1CpNl7aQEeNqXHqYNoFcg | c1 | 75 | 72.7 |
+mfWcZZC8DPr0wYffLG37wA | c2 | 61.5 | 53.6 |
+of7vkWUtm9hiO9cqKyP2Vg | c3 | 59.1 | 65.8 |
+3ZskjeB-95pUETti9IHWfw | n1 | 72.5 | 80.2 |
+IkUF62rc_ubrBDbo942GCA | s1 | 71.2 | 76.3 |
+k-frItA4w1xTjyKKqSe3Mw | sea | 68.4 | 71.7 |
+0Yb_7qoJSD970xf-fUDuoQ # macOS
+BFMtKU0w54o2xMCKSuvZWQ 单位：Gbps。
+QanKFzvXgh_e81qRFKqSUw 表格依次为解析、校验和、接收聚合与发送分段。
+lOfZzVfcePw_Lzjh7COdwg | 主机 | 解析 |
+P8DZzOsIuK9VHpJTkhoaWg | local | 736 |
+JRDF3CvKcmzU-gH9GxCBgA | m2 | 660.5 |
+SApKSHtHtbQH_cKM3k6gJA | 主机 | TCP 校验 | UDP 校验 |
+AFUoukBy8p-vJxuSq0shjg | local | 478.1 | 466.8 |
+DgSl2vSBinq7vfaU7dOU7Q | m2 | 560.2 | 520.6 |
+zGAdcvfvHeLwG1EsgbTx0w | 主机 | GRO TCP | GRO UDP |
+3iv-gJPacu33XvZ3MmNOJA | local | 79.8 | 85.9 |
+xNRSM1IxVvG_-G-NHElmEA | m2 | 79.9 | 85.9 |
+dMVk--fuySbHW1NEXLpsAw | 主机 | GSO TCP | GSO UDP |
+fhyxcuBqMKhLyouQGyborA | local | 124.4 | 125.4 |
+TXg9KzM3320Swyf2_NNXTA | m2 | 170.8 | 174.7 |
+SbjKwnZxS1V8ZGINGQ9CXA # Windows
+BFMtKU0w54o2xMCKSuvZWQ 单位：Gbps。
+QanKFzvXgh_e81qRFKqSUw 表格依次为解析、校验和、接收聚合与发送分段。
+lOfZzVfcePw_Lzjh7COdwg | 主机 | 解析 |
+EhT3BwZI7qBgM8EKLji4Hg | warm | 295.2 |
+vvacYcGR8Tt-8Eh7K9c-Ww | winyx | 508.4 |
+SApKSHtHtbQH_cKM3k6gJA | 主机 | TCP 校验 | UDP 校验 |
+ix0b1GSxl6tG3SXX_lLd6A | warm | 213.7 | 38.9 |
+sQu1fVlvXUy_8Os1xVUbcA | winyx | 198.8 | 199 |
+zGAdcvfvHeLwG1EsgbTx0w | 主机 | GRO TCP | GRO UDP |
+j7YcITtcHyRrAQtzl6nKZg | warm | 6.1 | 7.2 |
+d_4qvicVJiedZd_iX4yGQA | winyx | 45.8 | 44.8 |
+dMVk--fuySbHW1NEXLpsAw | 主机 | GSO TCP | GSO UDP |
+zcOJC0YCeLTplzSa_pJ-bw | warm | 12.2 | 17.4 |
+F8Hu_kiqpB0tvi2FvVK7XA | winyx | 98.8 | 99.6 |
+Ab6gn6pqZ5VF8vtW3SPcBg # 真实网卡
+3tn0MWVCyFqHOhpUL6FIMg 同机同频成对采集；共享主机上的绝对值会随外部负载浮动。
+OnWVAponr8m_5OWe1g_KBg 单位：P50/P99 为 ns，吞吐为 Gbps。
+jqnQTXUFzJ-Sav-aTpFtfw # Linux
+LHZg3yWcsv0NEXGMoKbBwQ | 主机 | 实现 | P50 | P99 | 吞吐 |
+S4d68s-f0K6s3pxSxfQLVA | c2 | itun+vnet_hdr | 10316.6 | 16149.3 | 1.94 |
+IXLis0nZF_Lm1d5DYk427g | c2 | itun | 9896.1 | 17775.7 | 2.02 |
+bRTJO6Kucde8J8XQvJQsvw | c2 | tun-rs | 10048.8 | 13034.6 | 1.99 |
+UQWKOwnaBst3-lIEwJuATQ | n1 | itun+vnet_hdr | 9811.4 | 10988.4 | 2.04 |
+T9gwNHLOIHIL-qOK1CXTwA | n1 | itun | 9275.2 | 10709.5 | 2.15 |
+PmT_sN0xI3vPJBeOpaJSgQ | n1 | tun-rs | 7509.7 | 9783.7 | 2.66 |
+iaxAaDGXVyhUH8QlTYVEEg | sea | itun+vnet_hdr | 7935.6 | 9730.8 | 2.52 |
+-8QsHqWh94Hx2CtHI6KWqA | sea | itun | 8440.7 | 10234.2 | 2.37 |
+Blldf5SW00Jsr8jrHOpHdw | sea | tun-rs | 10708.9 | 16160.1 | 1.86 |
+0Yb_7qoJSD970xf-fUDuoQ # macOS
+LHZg3yWcsv0NEXGMoKbBwQ | 主机 | 实现 | P50 | P99 | 吞吐 |
+PNkmipEdPgMTpy8Q_I4lLA | local | itun | 10060.7 | 10961.2 | 1.98 |
+kP1qzosiFJTno30tKlB-MA | local | tun-rs | 15285.5 | 16655.1 | 1.31 |
+SbjKwnZxS1V8ZGINGQ9CXA # Windows
+LHZg3yWcsv0NEXGMoKbBwQ | 主机 | 实现 | P50 | P99 | 吞吐 |
+lxcEDcJv-RrxHqN7yDQLmw | winyx | itun | 10320.4 | 18273.5 | 1.93 |
+Pbc89z7OamMNqxfpxqbcvA | winyx | tun-rs | 6367.2 | 17589.9 | 3.14 |
+@bench/detail.md/en/KkszOc7F4kaVmVvrgNDJTg
+fclSUDT4eRlbtuOvjjcKDg Raw data: [itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data), one JSON report per host, containing all scenarios and deterministic fingerprints.
+jqnQTXUFzJ-Sav-aTpFtfw # Linux
+BFMtKU0w54o2xMCKSuvZWQ Unit: Gbps.
+QanKFzvXgh_e81qRFKqSUw Tables cover, in order: parsing, checksum, receive aggregation, and send segmentation.
+lOfZzVfcePw_Lzjh7COdwg | Host | Parsing |
+OpKbYfpDny6w-galJT4jfQ | 6t | 51.4 |
+omff1pS3OPnAzgnh2S4HWQ | c1 | 126.5 |
+xbUGxmlUn6kPQFxQXYbL8g | c2 | 270.8 |
+Eo1MKoNu6BObTkJ3t5nTNw | c3 | 131 |
+FDosV3S_VRBMIwbpDuFUKw | n1 | 307 |
+7kk5lh1Msm9Rbsy0sp_ZXg | s1 | 139.7 |
+3cFEDYqLbWkTruN2ZT4dqA | sea | 297 |
+SApKSHtHtbQH_cKM3k6gJA | Host | TCP checksum | UDP checksum |
+nXYAJi-uoIrl2XyZn36_hA | 6t | 41.1 | 39.5 |
+57wtHCxOuCSaHsLblmWt-Q | c1 | 150.3 | 150 |
+8eDj2-4YkNKOXeR4LFJ5Kw | c2 | 143.4 | 120.2 |
+GGY-1P7wdWlphUgCTQihlA | c3 | 162.1 | 153.2 |
+9ItbvySwOtEYs1qSkEGq4w | n1 | 193.9 | 199.3 |
+HUCdMYO1228s1UfGrKic9Q | s1 | 189.9 | 182 |
+FogssdmWsOceovxxKHW1wg | sea | 133.5 | 114.1 |
+zGAdcvfvHeLwG1EsgbTx0w | Host | GRO TCP | GRO UDP |
+AfnSKsIj17yX3JYqCBWnjg | 6t | 7 | 7.6 |
+bOaiRQpAgLivxgyRhzmU-w | c1 | 26.3 | 25.7 |
+1wuqx8VKrvpksd97ep5JMQ | c2 | 38.5 | 42.1 |
+dOS9yuFJ9AFBCNwfS3zkNQ | c3 | 24.2 | 26.7 |
+eCisaHvEtOLrxjHUqju_Qw | n1 | 33.9 | 35.8 |
+rd7FrJgKIr_Sz3lSQV9EqQ | s1 | 32.9 | 36.1 |
+jw4SH1x9AzcHnr9JcvEBCg | sea | 31.2 | 21 |
+dMVk--fuySbHW1NEXLpsAw | Host | GSO TCP | GSO UDP |
+WbtOwZEs0ZLLVnj_brOVJg | 6t | 16.9 | 19.2 |
+L1CpNl7aQEeNqXHqYNoFcg | c1 | 75 | 72.7 |
+mfWcZZC8DPr0wYffLG37wA | c2 | 61.5 | 53.6 |
+of7vkWUtm9hiO9cqKyP2Vg | c3 | 59.1 | 65.8 |
+3ZskjeB-95pUETti9IHWfw | n1 | 72.5 | 80.2 |
+IkUF62rc_ubrBDbo942GCA | s1 | 71.2 | 76.3 |
+k-frItA4w1xTjyKKqSe3Mw | sea | 68.4 | 71.7 |
+0Yb_7qoJSD970xf-fUDuoQ # macOS
+BFMtKU0w54o2xMCKSuvZWQ Unit: Gbps.
+QanKFzvXgh_e81qRFKqSUw Tables cover, in order: parsing, checksum, receive aggregation, and send segmentation.
+lOfZzVfcePw_Lzjh7COdwg | Host | Parsing |
+P8DZzOsIuK9VHpJTkhoaWg | local | 736 |
+JRDF3CvKcmzU-gH9GxCBgA | m2 | 660.5 |
+SApKSHtHtbQH_cKM3k6gJA | Host | TCP checksum | UDP checksum |
+AFUoukBy8p-vJxuSq0shjg | local | 478.1 | 466.8 |
+DgSl2vSBinq7vfaU7dOU7Q | m2 | 560.2 | 520.6 |
+zGAdcvfvHeLwG1EsgbTx0w | Host | GRO TCP | GRO UDP |
+3iv-gJPacu33XvZ3MmNOJA | local | 79.8 | 85.9 |
+xNRSM1IxVvG_-G-NHElmEA | m2 | 79.9 | 85.9 |
+dMVk--fuySbHW1NEXLpsAw | Host | GSO TCP | GSO UDP |
+fhyxcuBqMKhLyouQGyborA | local | 124.4 | 125.4 |
+TXg9KzM3320Swyf2_NNXTA | m2 | 170.8 | 174.7 |
+SbjKwnZxS1V8ZGINGQ9CXA # Windows
+BFMtKU0w54o2xMCKSuvZWQ Unit: Gbps.
+QanKFzvXgh_e81qRFKqSUw Tables cover, in order: parsing, checksum, receive aggregation, and send segmentation.
+lOfZzVfcePw_Lzjh7COdwg | Host | Parsing |
+EhT3BwZI7qBgM8EKLji4Hg | warm | 295.2 |
+vvacYcGR8Tt-8Eh7K9c-Ww | winyx | 508.4 |
+SApKSHtHtbQH_cKM3k6gJA | Host | TCP checksum | UDP checksum |
+ix0b1GSxl6tG3SXX_lLd6A | warm | 213.7 | 38.9 |
+sQu1fVlvXUy_8Os1xVUbcA | winyx | 198.8 | 199 |
+zGAdcvfvHeLwG1EsgbTx0w | Host | GRO TCP | GRO UDP |
+j7YcITtcHyRrAQtzl6nKZg | warm | 6.1 | 7.2 |
+d_4qvicVJiedZd_iX4yGQA | winyx | 45.8 | 44.8 |
+dMVk--fuySbHW1NEXLpsAw | Host | GSO TCP | GSO UDP |
+zcOJC0YCeLTplzSa_pJ-bw | warm | 12.2 | 17.4 |
+F8Hu_kiqpB0tvi2FvVK7XA | winyx | 98.8 | 99.6 |
+Ab6gn6pqZ5VF8vtW3SPcBg # Physical NIC
+3tn0MWVCyFqHOhpUL6FIMg Paired measurements on the same host at the same frequency; absolute values on shared hosts will fluctuate with external load.
+OnWVAponr8m_5OWe1g_KBg Units: P50/P99 in ns, throughput in Gbps.
+jqnQTXUFzJ-Sav-aTpFtfw # Linux
+LHZg3yWcsv0NEXGMoKbBwQ | Host | Implementation | P50 | P99 | Throughput |
+S4d68s-f0K6s3pxSxfQLVA | c2 | itun+vnet_hdr | 10316.6 | 16149.3 | 1.94 |
+IXLis0nZF_Lm1d5DYk427g | c2 | itun | 9896.1 | 17775.7 | 2.02 |
+bRTJO6Kucde8J8XQvJQsvw | c2 | tun-rs | 10048.8 | 13034.6 | 1.99 |
+UQWKOwnaBst3-lIEwJuATQ | n1 | itun+vnet_hdr | 9811.4 | 10988.4 | 2.04 |
+T9gwNHLOIHIL-qOK1CXTwA | n1 | itun | 9275.2 | 10709.5 | 2.15 |
+PmT_sN0xI3vPJBeOpaJSgQ | n1 | tun-rs | 7509.7 | 9783.7 | 2.66 |
+iaxAaDGXVyhUH8QlTYVEEg | sea | itun+vnet_hdr | 7935.6 | 9730.8 | 2.52 |
+-8QsHqWh94Hx2CtHI6KWqA | sea | itun | 8440.7 | 10234.2 | 2.37 |
+Blldf5SW00Jsr8jrHOpHdw | sea | tun-rs | 10708.9 | 16160.1 | 1.86 |
+0Yb_7qoJSD970xf-fUDuoQ # macOS
+LHZg3yWcsv0NEXGMoKbBwQ | Host | Implementation | P50 | P99 | Throughput |
+PNkmipEdPgMTpy8Q_I4lLA | local | itun | 10060.7 | 10961.2 | 1.98 |
+kP1qzosiFJTno30tKlB-MA | local | tun-rs | 15285.5 | 16655.1 | 1.31 |
+SbjKwnZxS1V8ZGINGQ9CXA # Windows
+LHZg3yWcsv0NEXGMoKbBwQ | Host | Implementation | P50 | P99 | Throughput |
+lxcEDcJv-RrxHqN7yDQLmw | winyx | itun | 10320.4 | 18273.5 | 1.93 |
+Pbc89z7OamMNqxfpxqbcvA | winyx | tun-rs | 6367.2 | 17589.9 | 3.14 |

@@ -1,0 +1,476 @@
+$0CMl5ICwR3H2owp_Mlea_g
+IivvqmZplgqky_5Fhku70Q # itun_bench
+S_sV-Z0YD7V11OjjdNXz6g `itun` 的包处理与端到端性能基准套件。
+d70Z74b3YnmTwyxk4ZmtEA 统一采集吞吐、每单位 P50/P99 延迟、RSS、上下文切换计数与确定性输出指纹，既能在无特权的内存设备上运行，也能在真实 TUN 设备上对比其他实现。
+sVLleSgqR83isuk1IB07RA 这是工作区内使用、不对外发布的工具，入口是 `examples/bench.rs` 与两个 `harness = false` 的 `[[bench]]`。
+hSPAURM6WzjoR7hZLeSyMA # 性能评测
+Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
+TYO8cHCdy-zMF1xrlvlcHQ # 基本用法
+IvYB-8GN3Em4pXgppeN0-w ```sh
+rqU8kdQuDF3F_S5dqpVxQw # 运行两个套件并以 JSON 输出
+HJSPAZb7IkqQEF7-rFhBLQ cargo run --profile bench --example bench -p itun_bench -- --json all
+0e3HPT39nwIOgoFkXgHm5Q # 只测包处理
+itj-MJlbPjJcU698-PvYJA cargo run --profile bench --example bench -p itun_bench -- pkt --json
+gbdXBc8FgJcc0nPi2GMPqA # 追加真实 TUN 回环；需要打开 /dev/net/tun、utun 或 Wintun 的权限
+v3BKJ9pZjiotc6Ni9qilOQ cargo run --profile bench --example bench -p itun_bench --features cmp -- tun --real-tun --json
+j9puHgaNvpb1sY_XsgqlVw ```
+18QfLzgAeE8G28y7PI2U7A 也可以直接运行单个 harness：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+_HuHzU6SouqD4f1xrWhZRA cargo bench -p itun_bench --bench pkt_bench
+LdL9IJ2zblkUFt9vHjP-ug cargo bench -p itun_bench --bench tun_bench -- --real-tun
+j9puHgaNvpb1sY_XsgqlVw ```
+GI3SR4Rlzyti0n_QiAN9vg # 套件
+vmi5Fng6dBwHCW6mFvNgrw # 包处理套件
+Y9QLfH29Q2xM_o_bjV9gHg 不打开设备，直接测量 `itun_pkt` 与 `itun_mux` 的热路径。
+SlN-rtYXQE1zajzbYlBVqg | 场景 | 内容 | 单位 |
+CdqmZZyWvnmRIygWz7lMRQ | `ipv6_parse` | 解析定长 IPv6 头并按目的地址过滤，混合可路由、链路本地与组播包 | `pkt` |
+4NXiS-av1gupdso13Oh07A | `l4_csum_tcp` / `l4_csum_udp` | 重写 TCP/UDP 校验和 | `pkt` |
+M5MMUc4MLJwrf_cJrt-Gpg | `gro_tcp` / `gro_udp` | 一批同流分段的接收聚合 | `batch` |
+KauUUAwlDky-IxhdvmxhmA | `gso_tcp` / `gso_udp` | 一个超级包的发送分段 | `split` |
+0YEerlZ44jNqBqeDBKvJQQ | `mux_cache_hit` | 流缓存命中后的分流 | `batch` |
+bS14DOIROfLCeXa5S2i-6Q | `mux_lpm_miss` | 清空缓存后走最长前缀匹配 | `batch` |
+a7vO14Dhq61iYJLpBLaaEw # 端到端套件
+ewucC0uMUZPfyJ8OlcQO1A 默认场景 `serve_local` 在 `MockTunPair` 上运行完整回环：对端注入请求，虚拟网络交换地址与端口后回送，对端消费回复。一次往返覆盖设备收包、过滤、池分配、网络分发与设备发送。
+5h_y-_IxKaREABP0L0AO7g `--real-tun` 追加场景 `real_tun`，在真实设备上运行同样的回环：
+-bh1l8PXiwDdLRAQJKur1g Linux：`itun+vnet_hdr` 与 `itun` 两种配置。
+6yRepH134Cln9RCW-EqmDQ macOS：`utun` 上的 `itun`。
+YoAvO3BvKMjVrcfJq66zYQ Windows：Wintun 上的 `itun`。
+fv5ViwVkoRlCeCXRsH5nJg 启用 `cmp` 特性后，真实场景还会运行 `tun-rs` 对照行。
+pgSQ-WhKhUL85p8eIRUcbw # 测量口径
+rDFTksa-MLzSgCfsca8tLw 每个场景先校准一批工作量，使一个样本接近目标窗口，再采集 31 个样本。
+OwiL2oqmdkOYqSiqlQzz7w 两个套件都按设备实际搬运的负载字节统计，因此不同平台的行可以直接对读。
+IDpAK48JzrO2aOdArkzrvg 每行报告：
+OFMvZr2jrCPcRHjOpFWS9w `p50_ns` / `p99_ns`：每单位工作的中位与 99 分位耗时。
+ejv_6BxouMLDBhr5R6nf0w `mpps` / `throughput_gbps`：由中位样本的包数与字节数推导。
+alL7EpM9LZOIIuovi7t86A `rss_kib`：进程峰值常驻内存。
+SJVlsmvpqpbChwYDjMKstA `sys_cnt` / `ctx_sw`：自愿与非自愿上下文切换；Windows 没有对应计数，两列恒为零。
+t3d3rNQOaZuXoaIfhrvZzg `parity`：该场景输出的确定性指纹。
+E4xLPwFmPXyLIP29Nx3Ryw 两个端到端场景的指纹都取自设备真正回送的字节，因此回错包会改变指纹，不回包会让该行变成跳过。
+DPB2GGTAdf_3P-9pFTO7kw 未达到目标往返数、设备打开失败或测量中出错的行整行标记为跳过，不参与报告指纹比对。
+85w3nHWVsuIW9sanIqthRg # 命令行参数
+OuCbOjt9NAT-3GH06BlCnw 运行时参数位于 `--` 之后：
+FvaRcy7OqCEIItDvwI2IRg 位置参数 `pkt`、`tun`、`all`：选择套件，默认 `all`。
+UGHtzeT_sCzYheEavWjmTg `--json`：在标准输出打印一份 JSON 报告，供多主机采集脚本解析。
+DzmnkOHAIlmB192xOHzpfQ `--real-tun`：追加需要特权的真实设备场景。
+0094rJH2028N6O6sATL2Tw `--sec <秒>`：单个样本的目标窗口，范围 `0.001` 到 `1.0`，默认 `0.05`。
+RohpgOJJZFrORuhYfgAjmg `--filter <子串>`：只保留场景名或实现名包含该子串的行。
+W126uSm65L6tjHXKwTkIyg `--bench`：Cargo 传给 `harness = false` 目标的标记，程序忽略。
+TC-HdzxNpwl2o8JRbvy8ZA `--features cmp` 是 Cargo 编译期特性，不是运行时参数；它把 `tun-rs` 对照实现编进二进制。
+0rFAjfP-XlGQGcey25r77Q 未知参数打印到标准错误后忽略，包装脚本可以附加自己的参数而不中止长时间采集。
+pRfthZA7BQfF9_pfzx7AHw # JSON 报告
+BEYDAW6FWVLhjOE1TKaQ3A ```json
+9EwNk6Gf97TkF8D_jSw0eg "parity": "0123456789abcdef",
+dttwbqiEZqQKBaNSFhfs4g "meta": {
+TKeUJqS_CEpEYEtccZctjg "os": "linux",
+yQ_MHfmX9ekLNLLgZNJCTg "arch": "x86_64",
+P2DL1KR6jxA6H-PXWQdjwA "cpu": 8,
+SpHi4x230mDrTbF2vCHrNw "model": "CPU 型号"
+XBmlFn5w5mvEBz44U9ZZZg "row_li": [
+vaFKVgP-gwEHG4Z-rzHddw "scene": "ipv6_parse",
+CH3vxIsKAihjgETAcvfEow "imp": "itun",
+xh6ctFl19n-CkKlmeYnVjg "unit": "pkt",
+D4MKIf7hOzaafKK6E4kk4A "iter": 0,
+oQbBop0qE6ruTTVE8oTbWg "p50_ns": 0.0,
+5lPJIdxqJbsYpipdBqkVZQ "p99_ns": 0.0,
+Ai4OQU8Rf1Uwkm3-yAi9bQ "mpps": 0.0,
+bCrRXZeCCUx--ykf-wyqTg "throughput_gbps": 0.0,
+WhcbDpxKh1aVTJSPtqnXfg "rss_kib": 0,
+vMHRLM4CETC6qo0d3UzjFg "sys_cnt": 0,
+UpcNfuoagZuNuTtf5fOYow "ctx_sw": 0,
+8f3Q9hXyoMsy8Voc8A17YQ "parity": "fedcba9876543210",
+jrmPspe4HdCWF_tCwRBKDg "skip": ""
+j9puHgaNvpb1sY_XsgqlVw ```
+MN_-xXB8lsqY8jVpUAZjEw 数值字段只示位置，不是测量结果。
+7IVL8hNNrc4RI_jj-Vo_hQ 字段说明：
+9LuqDkr4zxsv5iKsWxKszQ `parity`：只覆盖未跳过行的 `场景/实现:输出指纹`，排序后哈希，与耗时无关，因此不同主机、不同构建只要输出一致就得到相同值。
+RxAz3Iqxc6F9tf4AuOcW5w `meta`：操作系统、架构、可用并行度与尽力探测到的 CPU 型号。
+qjBTiZIzKSV8bMYLodQCAQ `unit`：一个计时单位执行的次数，例如一个包、一批或一次分段。
+g7NOKaB1AfO70eidoiYBjQ `iter`：一个样本包含的单位数。
+JrBY8lC8jLn7bDhgqujWeg `skip`：非空表示该行未测量，其余数值字段为零。
+AbPXIFDkfG0vI7-mjg6ddg 跳过行不进入报告指纹：一次权限失败或设备忙不等于输出不确定，采集脚本会单独比较哪些场景被跳过以及原因。
+bF-i29cC-kHoKlmUkAIaxA # 多主机采集
+qzqVfT4H-qiU_C7Dxqkyow `bench/bench.js` 按 `~/.config/action/bench.js` 的主机清单逐台原生编译并采集，把原始报告写入 `bench/data/<主机>.json`，校验跨主机指纹后上传图表并渲染 [itun 的性能评测文档](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md)。
+IvYB-8GN3Em4pXgppeN0-w ```sh
+AvCwaIKrn0GSZfrrzCy5cw ./itun_bench/bench/bench.js                 # 清单内全部主机
+RR9-MO1cXy6Xe8F1YYEseA ./itun_bench/bench/bench.js --local         # 仅本机
+5OJHemcZh-tdFQtEDMFgGw ./itun_bench/bench/bench.js --host n1,winyx # 指定主机
+dqkqYuAUd5CGESneBPQYzw ./itun_bench/bench/bench.js --real-tun      # 追加真实设备行，并使用 --features cmp
+68yNmB6PSLfQFxRGQzZANw ./itun_bench/bench/bench.js --render        # 不采集，按缓存重渲染
+LPeboBYx7qneaT6E9Z0eHg ./itun_bench/bench/bench.js --offline       # 保留已有 SVG 链接，不上传
+tSgmQO9V73oSfMilc2LUhQ ./itun_bench/bench/bench.js --timeout 1800  # 单主机墙钟上限，默认 1800 秒
+j9puHgaNvpb1sY_XsgqlVw ```
+xoDjJE4cU43b4Mw00Qi12w 采集通过暂存目录写入，因此主机失败或超时时保留上一次的好结果，不会把半写文件混进本轮。
+bEiWLjt8KMyxz9rbPp_3HA 失败主机从本轮合并中剔除，其余主机继续校验与渲染；只有一台不剩才整轮中止。
+PjO3plZchg-wCt5A_NIS7Q 比较跳过集合、报告指纹、回环族与真实设备族共享行的指纹，以及真实设备行内部指纹。
+bPT76ip7-myt19r-AsIozg `--render --offline` 只读取缓存重新生成表格与图表。
+WOSHryoWYX9zYuQih06FGQ # 真实设备与对照
+EbYgcM5lWsA6oEBnDZcp7g 真实场景需要能打开 `/dev/net/tun`（Linux）、`utun`（macOS）或 Wintun（Windows）的权限，并会改动宿主的地址与路由表。建议在专用主机或隔离命名空间中运行。
+kUBpj0kjdBiq-C4tnzKliQ Linux 通常需要 `CAP_NET_ADMIN`，macOS 需要 root，Windows 需要管理员权限。
+KL8GhP1sj_qiwPvQ6xbFWw 未授权的主机会把真实行标记为跳过，而不是中止整轮采集。
+7RUbjR6nwLP0oYlzhTbyjg Windows 两侧实现都自行解析 `wintun.dll`；需要非默认位置时设置 `ITUN_WINTUN_DLL`，采集脚本会把它传给远程运行环境。
+JzMuGd0AlXheOoK3_3MBWw `tun-rs` 对照只在启用 `cmp` 特性时存在。它使用相同的 IPv6 地址、MTU 与 UDP 回环流量，测量口径与 `itun` 行一致，因此同一主机上的行可以直接对读。
+CxFnqdpYj0Y90cs0x7Yx1g 完整结果、图表与跨主机对比见 [itun 性能评测](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md)。
+-HuqRz9hpjSPBXRYoDRO-Q # 测试
+iqc6CMaTdZYhQY7qpDlBvw 报告里最容易静默出错的算术由 `tests/` 覆盖：P50/P99 插值、速率换算，以及跳过行不参与报告指纹。启用 `test-util` 特性后运行：
+IvYB-8GN3Em4pXgppeN0-w ```sh
+9NbiZEknu3iJ7EdTsmU0gA cargo test -p itun_bench --features test-util
+j9puHgaNvpb1sY_XsgqlVw ```
+GNakZMKWONZNsIWmoFjxLQ # 性能评测明细
+CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
+@README.md/en/0CMl5ICwR3H2owp_Mlea_g
+IivvqmZplgqky_5Fhku70Q # itun_bench
+S_sV-Z0YD7V11OjjdNXz6g Package-processing and end-to-end performance benchmark suite for `itun`.
+d70Z74b3YnmTwyxk4ZmtEA Collects throughput, per-unit P50/P99 latency, RSS, context-switch counts, and deterministic output fingerprints in a unified manner—capable of running on unprivileged in-memory devices as well as comparing against other implementations on real TUN devices.
+sVLleSgqR83isuk1IB07RA This is a workspace-internal tool not published externally; its entry points are `examples/bench.rs` and two `[[bench]]` targets with `harness = false`.
+hSPAURM6WzjoR7hZLeSyMA # Performance Benchmark
+Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
+TYO8cHCdy-zMF1xrlvlcHQ # Basic Usage
+IvYB-8GN3Em4pXgppeN0-w ```sh
+rqU8kdQuDF3F_S5dqpVxQw # Run both suites and emit JSON output
+HJSPAZb7IkqQEF7-rFhBLQ cargo run --profile bench --example bench -p itun_bench -- --json all
+0e3HPT39nwIOgoFkXgHm5Q # Benchmark packet processing only
+itj-MJlbPjJcU698-PvYJA cargo run --profile bench --example bench -p itun_bench -- pkt --json
+gbdXBc8FgJcc0nPi2GMPqA # Append real TUN loopback; requires permission to open /dev/net/tun, utun, or Wintun
+v3BKJ9pZjiotc6Ni9qilOQ cargo run --profile bench --example bench -p itun_bench --features cmp -- tun --real-tun --json
+j9puHgaNvpb1sY_XsgqlVw ```
+18QfLzgAeE8G28y7PI2U7A You can also run a single harness directly:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+_HuHzU6SouqD4f1xrWhZRA cargo bench -p itun_bench --bench pkt_bench
+LdL9IJ2zblkUFt9vHjP-ug cargo bench -p itun_bench --bench tun_bench -- --real-tun
+j9puHgaNvpb1sY_XsgqlVw ```
+GI3SR4Rlzyti0n_QiAN9vg # Suites
+vmi5Fng6dBwHCW6mFvNgrw # Packet-processing suite
+Y9QLfH29Q2xM_o_bjV9gHg No device is opened; hot paths of `itun_pkt` and `itun_mux` are measured directly.
+SlN-rtYXQE1zajzbYlBVqg | Scenario | Workload | Unit |
+CdqmZZyWvnmRIygWz7lMRQ | `ipv6_parse` | Parse fixed-length IPv6 headers and filter by destination address, mixing routable, link-local, and multicast packets | `pkt` |
+4NXiS-av1gupdso13Oh07A | `l4_csum_tcp` / `l4_csum_udp` | Recompute TCP/UDP checksums | `pkt` |
+M5MMUc4MLJwrf_cJrt-Gpg | `gro_tcp` / `gro_udp` | Receive-side aggregation of a batch of segments in the same flow | `batch` |
+KauUUAwlDky-IxhdvmxhmA | `gso_tcp` / `gso_udp` | Transmit-side segmentation of a super-packet | `split` |
+0YEerlZ44jNqBqeDBKvJQQ | `mux_cache_hit` | Dispatch on flow-cache hit | `batch` |
+bS14DOIROfLCeXa5S2i-6Q | `mux_lpm_miss` | Longest-prefix-match after cache flush | `batch` |
+a7vO14Dhq61iYJLpBLaaEw # End-to-end suite
+ewucC0uMUZPfyJ8OlcQO1A The default scenario `serve_local` runs a full loopback on `MockTunPair`: the peer injects a request, the virtual network swaps addresses and ports before echoing back, and the peer consumes the reply. One round trip covers device receive, filtering, pool allocation, network dispatch, and device transmit.
+5h_y-_IxKaREABP0L0AO7g `--real-tun` appends the `real_tun` scenario, running the same loopback on a real device:
+-bh1l8PXiwDdLRAQJKur1g Linux: two configurations, `itun+vnet_hdr` and `itun`.
+6yRepH134Cln9RCW-EqmDQ macOS: `itun` on `utun`.
+YoAvO3BvKMjVrcfJq66zYQ Windows: `itun` on Wintun.
+fv5ViwVkoRlCeCXRsH5nJg With the `cmp` feature enabled, real-device scenarios also run a `tun-rs` baseline.
+pgSQ-WhKhUL85p8eIRUcbw # Measurement Semantics
+rDFTksa-MLzSgCfsca8tLw Each scenario first calibrates a batch of work so that one sample approximates the target window, then collects 31 samples.
+OwiL2oqmdkOYqSiqlQzz7w Both suites aggregate by actual payload bytes moved by the device, so rows across platforms are directly comparable.
+IDpAK48JzrO2aOdArkzrvg Each row reports:
+OFMvZr2jrCPcRHjOpFWS9w `p50_ns` / `p99_ns`: median and 99th-percentile time per unit of work.
+ejv_6BxouMLDBhr5R6nf0w `mpps` / `throughput_gbps`: derived from the median sample's packet count and byte count.
+alL7EpM9LZOIIuovi7t86A `rss_kib`: peak resident memory of the process.
+SJVlsmvpqpbChwYDjMKstA `sys_cnt` / `ctx_sw`: voluntary and involuntary context switches; Windows has no corresponding counters, so both columns are always zero.
+t3d3rNQOaZuXoaIfhrvZzg `parity`: deterministic output fingerprint for the scenario.
+E4xLPwFmPXyLIP29Nx3Ryw The fingerprints for both end-to-end scenarios are taken from the bytes the device actually echoes back, so returning incorrect packets changes the fingerprint, and not returning packets at all causes the row to be marked as skipped.
+DPB2GGTAdf_3P-9pFTO7kw Rows that fail to reach the target round-trip count, fail to open the device, or encounter an error during measurement are marked as skipped in their entirety and excluded from report-fingerprint comparison.
+85w3nHWVsuIW9sanIqthRg # Command-line Arguments
+OuCbOjt9NAT-3GH06BlCnw Runtime arguments follow `--`:
+FvaRcy7OqCEIItDvwI2IRg Positional arguments `pkt`, `tun`, `all`: select a suite; default is `all`.
+UGHtzeT_sCzYheEavWjmTg `--json`: print a JSON report to stdout for the multi-host collection script to parse.
+DzmnkOHAIlmB192xOHzpfQ `--real-tun`: append real-device scenarios that require elevated privileges.
+0094rJH2028N6O6sATL2Tw `--sec <seconds>`: target window for a single sample, range `0.001` to `1.0`, default `0.05`.
+RohpgOJJZFrORuhYfgAjmg `--filter <substring>`: keep only rows whose scenario name or implementation name contains the given substring.
+W126uSm65L6tjHXKwTkIyg `--bench`: a flag Cargo passes to `harness = false` targets; the program ignores it.
+TC-HdzxNpwl2o8JRbvy8ZA `--features cmp` is a Cargo compile-time feature, not a runtime argument; it compiles the `tun-rs` baseline implementation into the binary.
+0rFAjfP-XlGQGcey25r77Q Unknown arguments are printed to stderr and then ignored, so wrapper scripts can append their own arguments without aborting long-running collection runs.
+pRfthZA7BQfF9_pfzx7AHw # JSON Report
+BEYDAW6FWVLhjOE1TKaQ3A ```json
+9EwNk6Gf97TkF8D_jSw0eg "parity": "0123456789abcdef",
+dttwbqiEZqQKBaNSFhfs4g "meta": {
+TKeUJqS_CEpEYEtccZctjg "os": "linux",
+yQ_MHfmX9ekLNLLgZNJCTg "arch": "x86_64",
+P2DL1KR6jxA6H-PXWQdjwA "cpu": 8,
+SpHi4x230mDrTbF2vCHrNw "model": "CPU model"
+XBmlFn5w5mvEBz44U9ZZZg "row_li": [
+vaFKVgP-gwEHG4Z-rzHddw "scene": "ipv6_parse",
+CH3vxIsKAihjgETAcvfEow "imp": "itun",
+xh6ctFl19n-CkKlmeYnVjg "unit": "pkt",
+D4MKIf7hOzaafKK6E4kk4A "iter": 0,
+oQbBop0qE6ruTTVE8oTbWg "p50_ns": 0.0,
+5lPJIdxqJbsYpipdBqkVZQ "p99_ns": 0.0,
+Ai4OQU8Rf1Uwkm3-yAi9bQ "mpps": 0.0,
+bCrRXZeCCUx--ykf-wyqTg "throughput_gbps": 0.0,
+WhcbDpxKh1aVTJSPtqnXfg "rss_kib": 0,
+vMHRLM4CETC6qo0d3UzjFg "sys_cnt": 0,
+UpcNfuoagZuNuTtf5fOYow "ctx_sw": 0,
+8f3Q9hXyoMsy8Voc8A17YQ "parity": "fedcba9876543210",
+jrmPspe4HdCWF_tCwRBKDg "skip": ""
+j9puHgaNvpb1sY_XsgqlVw ```
+MN_-xXB8lsqY8jVpUAZjEw Numeric fields are illustrative placeholders only, not actual measurements.
+7IVL8hNNrc4RI_jj-Vo_hQ Field descriptions:
+9LuqDkr4zxsv5iKsWxKszQ `parity`: covers only non-skipped rows as `scenario/impl:output-fingerprint`, sorted and then hashed. Independent of timing, so different hosts or builds produce the same value as long as outputs match.
+RxAz3Iqxc6F9tf4AuOcW5w `meta`: operating system, architecture, available parallelism, and best-effort CPU model.
+qjBTiZIzKSV8bMYLodQCAQ `unit`: the number of executions per timed unit, e.g. one packet, one batch, or one segmentation.
+g7NOKaB1AfO70eidoiYBjQ `iter`: the number of units in one sample.
+JrBY8lC8jLn7bDhgqujWeg `skip`: if non-empty, the row was not measured; all other numeric fields are zero.
+AbPXIFDkfG0vI7-mjg6ddg Skipped rows are excluded from the report fingerprint: a single permission failure or busy device does not imply uncertain output. The collection script separately compares which scenarios were skipped and why.
+bF-i29cC-kHoKlmUkAIaxA # Multi-host Collection
+qzqVfT4H-qiU_C7Dxqkyow `bench/bench.js` iterates over the host list in `~/.config/action/bench.js`, natively compiling and collecting on each host, writes raw reports to `bench/data/<host>.json`, validates cross-host fingerprints, then uploads charts and renders the [itun performance evaluation document](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md).
+IvYB-8GN3Em4pXgppeN0-w ```sh
+AvCwaIKrn0GSZfrrzCy5cw ./itun_bench/bench/bench.js                 # all hosts in the manifest
+RR9-MO1cXy6Xe8F1YYEseA ./itun_bench/bench/bench.js --local         # local host only
+5OJHemcZh-tdFQtEDMFgGw ./itun_bench/bench/bench.js --host n1,winyx # specific hosts
+dqkqYuAUd5CGESneBPQYzw ./itun_bench/bench/bench.js --real-tun      # append real-device rows and use --features cmp
+68yNmB6PSLfQFxRGQzZANw ./itun_bench/bench/bench.js --render        # no collection; re-render from cache
+LPeboBYx7qneaT6E9Z0eHg ./itun_bench/bench/bench.js --offline       # keep existing SVG links; do not upload
+tSgmQO9V73oSfMilc2LUhQ ./itun_bench/bench/bench.js --timeout 1800  # per-host wall-clock cap, default 1800 s
+j9puHgaNvpb1sY_XsgqlVw ```
+xoDjJE4cU43b4Mw00Qi12w Collection writes through a staging directory, so if a host fails or times out the last good result is retained and no partially written file leaks into the current run.
+bEiWLjt8KMyxz9rbPp_3HA Failed hosts are excluded from the current merge; the remaining hosts continue validation and rendering. The entire run is aborted only if not a single host remains.
+PjO3plZchg-wCt5A_NIS7Q Compares the skip set, report fingerprints, fingerprints of shared rows between the loopback family and the real-device family, and intra-row fingerprints within real-device rows.
+bPT76ip7-myt19r-AsIozg `--render --offline` reads the cache and regenerates tables and charts without collecting.
+WOSHryoWYX9zYuQih06FGQ # Real Devices and Baselines
+EbYgcM5lWsA6oEBnDZcp7g Real-device scenarios require permission to open `/dev/net/tun` (Linux), `utun` (macOS), or Wintun (Windows), and will modify the host's address and routing tables. Running on a dedicated host or in an isolated namespace is recommended.
+kUBpj0kjdBiq-C4tnzKliQ Linux typically requires `CAP_NET_ADMIN`; macOS requires root; Windows requires administrator privileges.
+KL8GhP1sj_qiwPvQ6xbFWw Unauthorized hosts cause real-device rows to be marked as skipped rather than aborting the entire collection run.
+7RUbjR6nwLP0oYlzhTbyjg Both Windows implementations resolve `wintun.dll` on their own; when a non-default location is needed, set `ITUN_WINTUN_DLL`—the collection script passes it to the remote runtime.
+JzMuGd0AlXheOoK3_3MBWw The `tun-rs` baseline exists only when the `cmp` feature is enabled. It uses the same IPv6 addresses, MTU, and UDP loopback traffic; its measurement semantics match the `itun` rows, so rows on the same host are directly comparable.
+CxFnqdpYj0Y90cs0x7Yx1g For full results, charts, and cross-host comparisons, see [itun performance evaluation](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md).
+-HuqRz9hpjSPBXRYoDRO-Q # Tests
+iqc6CMaTdZYhQY7qpDlBvw The arithmetic most prone to silent errors in the report is covered by `tests/`: P50/P99 interpolation, rate conversion, and exclusion of skipped rows from the report fingerprint. Run with the `test-util` feature enabled:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+9NbiZEknu3iJ7EdTsmU0gA cargo test -p itun_bench --features test-util
+j9puHgaNvpb1sY_XsgqlVw ```
+GNakZMKWONZNsIWmoFjxLQ # Performance Benchmark Details
+CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
+$qDSV2OcFY-z_GGqR9UrZBQ
+Uj-rRLbdFain6shAqJ_BnA 覆盖 11 台主机；包处理几何平均吞吐为 80.82 Gbps，端到端回环几何平均吞吐为 47.79 Gbps。
+R-bASOq1G6q7ACJffLt5qQ ![各主机端到端回环吞吐对比](https://x-0.kdns.fr/OWFovag5BN3t51HHkZ2RyLwCqYwA7O_OYCSRHV1uBCI)
+BiMGVnF0CJUG8YZSk8qiPA 单位：Gbps；包处理取全部包处理场景的几何平均，分流取两项场景的几何平均。
+7PfnDPVapXthSdN4cSlN4A | 主机 | 平台 | 包处理 | 分流 | 回环 |
+WXWRqFMJbVMvlCTf7JRJxg | 6t | linux/aarch64 | 20.34 | 4.50 | 14.59 |
+EEzDW-DSUThGCv63-ID2pQ | c1 | linux/x86_64 | 72.48 | 30.11 | 69.79 |
+OHexxEHS_2qaCB_GhrKi9w | c2 | linux/x86_64 | 82.00 | 18.43 | 53.65 |
+dH9ZeMV_f5vHSGUe5lD6Qw | c3 | linux/x86_64 | 69.92 | 29.99 | 34.07 |
+oLZ5_lKfRoFtWVRFvHIXaw | local | macos/aarch64 | 209.25 | 57.67 | 149.80 |
+sRP4_Z0KgZ1Ulv0rDroDbw | m2 | macos/aarch64 | 234.91 | 72.54 | 87.68 |
+FPp-ISO2X3WHQw_abXptLQ | n1 | linux/aarch64 | 97.50 | 19.71 | 64.93 |
+f4KSr1vEIagfcRRQANWxSA | s1 | linux/x86_64 | 84.67 | 32.59 | 39.83 |
+S_Wjch3bgxh5ExLM7Fg_Yg | sea | linux/x86_64 | 75.91 | 22.58 | 64.12 |
+qL36giR83NOAaWeS-n9VDw | warm | windows/aarch64 | 30.20 | 5.09 | 8.07 |
+2OYPNHfnL6Hp5cAjEoMs0g | winyx | windows/x86_64 | 122.16 | 30.65 | 90.79 |
+@bench.md/en/qDSV2OcFY-z_GGqR9UrZBQ
+Uj-rRLbdFain6shAqJ_BnA Covers 11 hosts; the geometric mean packet-processing throughput is 80.82 Gbps, and the geometric mean end-to-end loopback throughput is 47.79 Gbps.
+R-bASOq1G6q7ACJffLt5qQ ![End-to-end loopback throughput comparison across hosts](https://x-0.kdns.fr/OWFovag5BN3t51HHkZ2RyLwCqYwA7O_OYCSRHV1uBCI)
+BiMGVnF0CJUG8YZSk8qiPA Unit: Gbps; packet processing is the geometric mean across all packet-processing scenarios, and traffic splitting is the geometric mean of the two scenarios.
+7PfnDPVapXthSdN4cSlN4A | Host | Platform | Packet Processing | Traffic Splitting | Loopback |
+WXWRqFMJbVMvlCTf7JRJxg | 6t | linux/aarch64 | 20.34 | 4.50 | 14.59 |
+EEzDW-DSUThGCv63-ID2pQ | c1 | linux/x86_64 | 72.48 | 30.11 | 69.79 |
+OHexxEHS_2qaCB_GhrKi9w | c2 | linux/x86_64 | 82.00 | 18.43 | 53.65 |
+dH9ZeMV_f5vHSGUe5lD6Qw | c3 | linux/x86_64 | 69.92 | 29.99 | 34.07 |
+oLZ5_lKfRoFtWVRFvHIXaw | local | macos/aarch64 | 209.25 | 57.67 | 149.80 |
+sRP4_Z0KgZ1Ulv0rDroDbw | m2 | macos/aarch64 | 234.91 | 72.54 | 87.68 |
+FPp-ISO2X3WHQw_abXptLQ | n1 | linux/aarch64 | 97.50 | 19.71 | 64.93 |
+f4KSr1vEIagfcRRQANWxSA | s1 | linux/x86_64 | 84.67 | 32.59 | 39.83 |
+S_Wjch3bgxh5ExLM7Fg_Yg | sea | linux/x86_64 | 75.91 | 22.58 | 64.12 |
+qL36giR83NOAaWeS-n9VDw | warm | windows/aarch64 | 30.20 | 5.09 | 8.07 |
+2OYPNHfnL6Hp5cAjEoMs0g | winyx | windows/x86_64 | 122.16 | 30.65 | 90.79 |
+$kzrAiYnxo9ahAdFl8Y_7Gg
+fclSUDT4eRlbtuOvjjcKDg 原始数据：[itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data)，每台主机一个 JSON 报告，含全部场景与确定性指纹。
+jqnQTXUFzJ-Sav-aTpFtfw # Linux
+BFMtKU0w54o2xMCKSuvZWQ 单位：Gbps。
+tFA3xrUH-_v_-XVtRB_-Lw 表格依次为解析、校验和、接收聚合与发送分段。分流取缓存命中与前缀未命中两项。
+lOfZzVfcePw_Lzjh7COdwg | 主机 | 解析 |
+OpKbYfpDny6w-galJT4jfQ | 6t | 51.4 |
+omff1pS3OPnAzgnh2S4HWQ | c1 | 126.5 |
+xbUGxmlUn6kPQFxQXYbL8g | c2 | 270.8 |
+Eo1MKoNu6BObTkJ3t5nTNw | c3 | 131 |
+FDosV3S_VRBMIwbpDuFUKw | n1 | 307 |
+7kk5lh1Msm9Rbsy0sp_ZXg | s1 | 139.7 |
+3cFEDYqLbWkTruN2ZT4dqA | sea | 297 |
+SApKSHtHtbQH_cKM3k6gJA | 主机 | TCP 校验 | UDP 校验 |
+nXYAJi-uoIrl2XyZn36_hA | 6t | 41.1 | 39.5 |
+57wtHCxOuCSaHsLblmWt-Q | c1 | 150.3 | 150 |
+8eDj2-4YkNKOXeR4LFJ5Kw | c2 | 143.4 | 120.2 |
+GGY-1P7wdWlphUgCTQihlA | c3 | 162.1 | 153.2 |
+9ItbvySwOtEYs1qSkEGq4w | n1 | 193.9 | 199.3 |
+HUCdMYO1228s1UfGrKic9Q | s1 | 189.9 | 182 |
+FogssdmWsOceovxxKHW1wg | sea | 133.5 | 114.1 |
+zGAdcvfvHeLwG1EsgbTx0w | 主机 | GRO TCP | GRO UDP |
+AfnSKsIj17yX3JYqCBWnjg | 6t | 7 | 7.6 |
+bOaiRQpAgLivxgyRhzmU-w | c1 | 26.3 | 25.7 |
+1wuqx8VKrvpksd97ep5JMQ | c2 | 38.5 | 42.1 |
+dOS9yuFJ9AFBCNwfS3zkNQ | c3 | 24.2 | 26.7 |
+eCisaHvEtOLrxjHUqju_Qw | n1 | 33.9 | 35.8 |
+rd7FrJgKIr_Sz3lSQV9EqQ | s1 | 32.9 | 36.1 |
+jw4SH1x9AzcHnr9JcvEBCg | sea | 31.2 | 21 |
+dMVk--fuySbHW1NEXLpsAw | 主机 | GSO TCP | GSO UDP |
+WbtOwZEs0ZLLVnj_brOVJg | 6t | 16.9 | 19.2 |
+L1CpNl7aQEeNqXHqYNoFcg | c1 | 75 | 72.7 |
+mfWcZZC8DPr0wYffLG37wA | c2 | 61.5 | 53.6 |
+of7vkWUtm9hiO9cqKyP2Vg | c3 | 59.1 | 65.8 |
+3ZskjeB-95pUETti9IHWfw | n1 | 72.5 | 80.2 |
+IkUF62rc_ubrBDbo942GCA | s1 | 71.2 | 76.3 |
+k-frItA4w1xTjyKKqSe3Mw | sea | 68.4 | 71.7 |
+KxX92C5tmjHTVOFfiA-wVg | 主机 | 缓存命中 | 前缀未命中 |
+0uYUgKfJ-sa_WkcRB_brUA | 6t | 5.8 | 3.5 |
+dNUIIVFI4Ok4RQCKDIXygQ | c1 | 41.5 | 21.8 |
+gvlxsfn4JHaXf4Of-i1-sA | c2 | 25.1 | 13.5 |
+aXZnP4M4p9keMr-52Mmb6A | c3 | 41.8 | 21.5 |
+LItNH1DlYwyrg6kT11jaRQ | n1 | 22.8 | 17.1 |
+OSxHAbXEkFbBqJAyGw3GQQ | s1 | 44.7 | 23.7 |
+CYPSvLiZgGgwC_kJigoXZg | sea | 30.7 | 16.6 |
+0Yb_7qoJSD970xf-fUDuoQ # macOS
+BFMtKU0w54o2xMCKSuvZWQ 单位：Gbps。
+tFA3xrUH-_v_-XVtRB_-Lw 表格依次为解析、校验和、接收聚合与发送分段。分流取缓存命中与前缀未命中两项。
+lOfZzVfcePw_Lzjh7COdwg | 主机 | 解析 |
+P8DZzOsIuK9VHpJTkhoaWg | local | 736 |
+JRDF3CvKcmzU-gH9GxCBgA | m2 | 660.5 |
+SApKSHtHtbQH_cKM3k6gJA | 主机 | TCP 校验 | UDP 校验 |
+AFUoukBy8p-vJxuSq0shjg | local | 478.1 | 466.8 |
+DgSl2vSBinq7vfaU7dOU7Q | m2 | 560.2 | 520.6 |
+zGAdcvfvHeLwG1EsgbTx0w | 主机 | GRO TCP | GRO UDP |
+3iv-gJPacu33XvZ3MmNOJA | local | 79.8 | 85.9 |
+xNRSM1IxVvG_-G-NHElmEA | m2 | 79.9 | 85.9 |
+dMVk--fuySbHW1NEXLpsAw | 主机 | GSO TCP | GSO UDP |
+fhyxcuBqMKhLyouQGyborA | local | 124.4 | 125.4 |
+TXg9KzM3320Swyf2_NNXTA | m2 | 170.8 | 174.7 |
+KxX92C5tmjHTVOFfiA-wVg | 主机 | 缓存命中 | 前缀未命中 |
+vVrL_Enb8B4ABP4Y0KoUCA | local | 72.5 | 45.9 |
+vYqLVNQjQ9PmJYNnv0glCw | m2 | 91.8 | 57.3 |
+SbjKwnZxS1V8ZGINGQ9CXA # Windows
+BFMtKU0w54o2xMCKSuvZWQ 单位：Gbps。
+tFA3xrUH-_v_-XVtRB_-Lw 表格依次为解析、校验和、接收聚合与发送分段。分流取缓存命中与前缀未命中两项。
+lOfZzVfcePw_Lzjh7COdwg | 主机 | 解析 |
+EhT3BwZI7qBgM8EKLji4Hg | warm | 295.2 |
+vvacYcGR8Tt-8Eh7K9c-Ww | winyx | 508.4 |
+SApKSHtHtbQH_cKM3k6gJA | 主机 | TCP 校验 | UDP 校验 |
+ix0b1GSxl6tG3SXX_lLd6A | warm | 213.7 | 38.9 |
+sQu1fVlvXUy_8Os1xVUbcA | winyx | 198.8 | 199 |
+zGAdcvfvHeLwG1EsgbTx0w | 主机 | GRO TCP | GRO UDP |
+j7YcITtcHyRrAQtzl6nKZg | warm | 6.1 | 7.2 |
+d_4qvicVJiedZd_iX4yGQA | winyx | 45.8 | 44.8 |
+dMVk--fuySbHW1NEXLpsAw | 主机 | GSO TCP | GSO UDP |
+zcOJC0YCeLTplzSa_pJ-bw | warm | 12.2 | 17.4 |
+F8Hu_kiqpB0tvi2FvVK7XA | winyx | 98.8 | 99.6 |
+KxX92C5tmjHTVOFfiA-wVg | 主机 | 缓存命中 | 前缀未命中 |
+GWuhDO3ubQj5R9fMI-k5dg | warm | 6.8 | 3.8 |
+8N_rqhmlD8xGLrgPBldv-Q | winyx | 41 | 22.9 |
+Ab6gn6pqZ5VF8vtW3SPcBg # 真实网卡
+3tn0MWVCyFqHOhpUL6FIMg 同机同频成对采集；共享主机上的绝对值会随外部负载浮动。
+OnWVAponr8m_5OWe1g_KBg 单位：P50/P99 为 ns，吞吐为 Gbps。
+jqnQTXUFzJ-Sav-aTpFtfw # Linux
+LHZg3yWcsv0NEXGMoKbBwQ | 主机 | 实现 | P50 | P99 | 吞吐 |
+S4d68s-f0K6s3pxSxfQLVA | c2 | itun+vnet_hdr | 10316.6 | 16149.3 | 1.94 |
+IXLis0nZF_Lm1d5DYk427g | c2 | itun | 9896.1 | 17775.7 | 2.02 |
+bRTJO6Kucde8J8XQvJQsvw | c2 | tun-rs | 10048.8 | 13034.6 | 1.99 |
+UQWKOwnaBst3-lIEwJuATQ | n1 | itun+vnet_hdr | 9811.4 | 10988.4 | 2.04 |
+T9gwNHLOIHIL-qOK1CXTwA | n1 | itun | 9275.2 | 10709.5 | 2.15 |
+PmT_sN0xI3vPJBeOpaJSgQ | n1 | tun-rs | 7509.7 | 9783.7 | 2.66 |
+iaxAaDGXVyhUH8QlTYVEEg | sea | itun+vnet_hdr | 7935.6 | 9730.8 | 2.52 |
+-8QsHqWh94Hx2CtHI6KWqA | sea | itun | 8440.7 | 10234.2 | 2.37 |
+Blldf5SW00Jsr8jrHOpHdw | sea | tun-rs | 10708.9 | 16160.1 | 1.86 |
+0Yb_7qoJSD970xf-fUDuoQ # macOS
+LHZg3yWcsv0NEXGMoKbBwQ | 主机 | 实现 | P50 | P99 | 吞吐 |
+PNkmipEdPgMTpy8Q_I4lLA | local | itun | 10060.7 | 10961.2 | 1.98 |
+kP1qzosiFJTno30tKlB-MA | local | tun-rs | 15285.5 | 16655.1 | 1.31 |
+SbjKwnZxS1V8ZGINGQ9CXA # Windows
+LHZg3yWcsv0NEXGMoKbBwQ | 主机 | 实现 | P50 | P99 | 吞吐 |
+lxcEDcJv-RrxHqN7yDQLmw | winyx | itun | 10320.4 | 18273.5 | 1.93 |
+Pbc89z7OamMNqxfpxqbcvA | winyx | tun-rs | 6367.2 | 17589.9 | 3.14 |
+@bench/detail.md/en/kzrAiYnxo9ahAdFl8Y_7Gg
+fclSUDT4eRlbtuOvjjcKDg Raw data: [itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data). One JSON report per host, covering all scenarios with deterministic fingerprints.
+jqnQTXUFzJ-Sav-aTpFtfw # Linux
+BFMtKU0w54o2xMCKSuvZWQ Unit: Gbps.
+tFA3xrUH-_v_-XVtRB_-Lw Tables are ordered as: parsing, checksum, receive aggregation, and send segmentation. Steering uses two metrics: cache hit and prefix miss.
+lOfZzVfcePw_Lzjh7COdwg | Host | Parsing |
+OpKbYfpDny6w-galJT4jfQ | 6t | 51.4 |
+omff1pS3OPnAzgnh2S4HWQ | c1 | 126.5 |
+xbUGxmlUn6kPQFxQXYbL8g | c2 | 270.8 |
+Eo1MKoNu6BObTkJ3t5nTNw | c3 | 131 |
+FDosV3S_VRBMIwbpDuFUKw | n1 | 307 |
+7kk5lh1Msm9Rbsy0sp_ZXg | s1 | 139.7 |
+3cFEDYqLbWkTruN2ZT4dqA | sea | 297 |
+SApKSHtHtbQH_cKM3k6gJA | Host | TCP Checksum | UDP Checksum |
+nXYAJi-uoIrl2XyZn36_hA | 6t | 41.1 | 39.5 |
+57wtHCxOuCSaHsLblmWt-Q | c1 | 150.3 | 150 |
+8eDj2-4YkNKOXeR4LFJ5Kw | c2 | 143.4 | 120.2 |
+GGY-1P7wdWlphUgCTQihlA | c3 | 162.1 | 153.2 |
+9ItbvySwOtEYs1qSkEGq4w | n1 | 193.9 | 199.3 |
+HUCdMYO1228s1UfGrKic9Q | s1 | 189.9 | 182 |
+FogssdmWsOceovxxKHW1wg | sea | 133.5 | 114.1 |
+zGAdcvfvHeLwG1EsgbTx0w | Host | GRO TCP | GRO UDP |
+AfnSKsIj17yX3JYqCBWnjg | 6t | 7 | 7.6 |
+bOaiRQpAgLivxgyRhzmU-w | c1 | 26.3 | 25.7 |
+1wuqx8VKrvpksd97ep5JMQ | c2 | 38.5 | 42.1 |
+dOS9yuFJ9AFBCNwfS3zkNQ | c3 | 24.2 | 26.7 |
+eCisaHvEtOLrxjHUqju_Qw | n1 | 33.9 | 35.8 |
+rd7FrJgKIr_Sz3lSQV9EqQ | s1 | 32.9 | 36.1 |
+jw4SH1x9AzcHnr9JcvEBCg | sea | 31.2 | 21 |
+dMVk--fuySbHW1NEXLpsAw | Host | GSO TCP | GSO UDP |
+WbtOwZEs0ZLLVnj_brOVJg | 6t | 16.9 | 19.2 |
+L1CpNl7aQEeNqXHqYNoFcg | c1 | 75 | 72.7 |
+mfWcZZC8DPr0wYffLG37wA | c2 | 61.5 | 53.6 |
+of7vkWUtm9hiO9cqKyP2Vg | c3 | 59.1 | 65.8 |
+3ZskjeB-95pUETti9IHWfw | n1 | 72.5 | 80.2 |
+IkUF62rc_ubrBDbo942GCA | s1 | 71.2 | 76.3 |
+k-frItA4w1xTjyKKqSe3Mw | sea | 68.4 | 71.7 |
+KxX92C5tmjHTVOFfiA-wVg | Host | Cache Hit | Prefix Miss |
+0uYUgKfJ-sa_WkcRB_brUA | 6t | 5.8 | 3.5 |
+dNUIIVFI4Ok4RQCKDIXygQ | c1 | 41.5 | 21.8 |
+gvlxsfn4JHaXf4Of-i1-sA | c2 | 25.1 | 13.5 |
+aXZnP4M4p9keMr-52Mmb6A | c3 | 41.8 | 21.5 |
+LItNH1DlYwyrg6kT11jaRQ | n1 | 22.8 | 17.1 |
+OSxHAbXEkFbBqJAyGw3GQQ | s1 | 44.7 | 23.7 |
+CYPSvLiZgGgwC_kJigoXZg | sea | 30.7 | 16.6 |
+0Yb_7qoJSD970xf-fUDuoQ # macOS
+BFMtKU0w54o2xMCKSuvZWQ Unit: Gbps.
+tFA3xrUH-_v_-XVtRB_-Lw Tables are ordered as: parsing, checksum, receive aggregation, and send segmentation. Steering uses two metrics: cache hit and prefix miss.
+lOfZzVfcePw_Lzjh7COdwg | Host | Parsing |
+P8DZzOsIuK9VHpJTkhoaWg | local | 736 |
+JRDF3CvKcmzU-gH9GxCBgA | m2 | 660.5 |
+SApKSHtHtbQH_cKM3k6gJA | Host | TCP Checksum | UDP Checksum |
+AFUoukBy8p-vJxuSq0shjg | local | 478.1 | 466.8 |
+DgSl2vSBinq7vfaU7dOU7Q | m2 | 560.2 | 520.6 |
+zGAdcvfvHeLwG1EsgbTx0w | Host | GRO TCP | GRO UDP |
+3iv-gJPacu33XvZ3MmNOJA | local | 79.8 | 85.9 |
+xNRSM1IxVvG_-G-NHElmEA | m2 | 79.9 | 85.9 |
+dMVk--fuySbHW1NEXLpsAw | Host | GSO TCP | GSO UDP |
+fhyxcuBqMKhLyouQGyborA | local | 124.4 | 125.4 |
+TXg9KzM3320Swyf2_NNXTA | m2 | 170.8 | 174.7 |
+KxX92C5tmjHTVOFfiA-wVg | Host | Cache Hit | Prefix Miss |
+vVrL_Enb8B4ABP4Y0KoUCA | local | 72.5 | 45.9 |
+vYqLVNQjQ9PmJYNnv0glCw | m2 | 91.8 | 57.3 |
+SbjKwnZxS1V8ZGINGQ9CXA # Windows
+BFMtKU0w54o2xMCKSuvZWQ Unit: Gbps.
+tFA3xrUH-_v_-XVtRB_-Lw Tables are ordered as: parsing, checksum, receive aggregation, and send segmentation. Steering uses two metrics: cache hit and prefix miss.
+lOfZzVfcePw_Lzjh7COdwg | Host | Parsing |
+EhT3BwZI7qBgM8EKLji4Hg | warm | 295.2 |
+vvacYcGR8Tt-8Eh7K9c-Ww | winyx | 508.4 |
+SApKSHtHtbQH_cKM3k6gJA | Host | TCP Checksum | UDP Checksum |
+ix0b1GSxl6tG3SXX_lLd6A | warm | 213.7 | 38.9 |
+sQu1fVlvXUy_8Os1xVUbcA | winyx | 198.8 | 199 |
+zGAdcvfvHeLwG1EsgbTx0w | Host | GRO TCP | GRO UDP |
+j7YcITtcHyRrAQtzl6nKZg | warm | 6.1 | 7.2 |
+d_4qvicVJiedZd_iX4yGQA | winyx | 45.8 | 44.8 |
+dMVk--fuySbHW1NEXLpsAw | Host | GSO TCP | GSO UDP |
+zcOJC0YCeLTplzSa_pJ-bw | warm | 12.2 | 17.4 |
+F8Hu_kiqpB0tvi2FvVK7XA | winyx | 98.8 | 99.6 |
+KxX92C5tmjHTVOFfiA-wVg | Host | Cache Hit | Prefix Miss |
+GWuhDO3ubQj5R9fMI-k5dg | warm | 6.8 | 3.8 |
+8N_rqhmlD8xGLrgPBldv-Q | winyx | 41 | 22.9 |
+Ab6gn6pqZ5VF8vtW3SPcBg # Physical NIC
+3tn0MWVCyFqHOhpUL6FIMg Collected in pairs on the same host at the same frequency; absolute values on shared hosts fluctuate with external load.
+OnWVAponr8m_5OWe1g_KBg Unit: P50/P99 in ns, throughput in Gbps.
+jqnQTXUFzJ-Sav-aTpFtfw # Linux
+LHZg3yWcsv0NEXGMoKbBwQ | Host | Implementation | P50 | P99 | Throughput |
+S4d68s-f0K6s3pxSxfQLVA | c2 | itun+vnet_hdr | 10316.6 | 16149.3 | 1.94 |
+IXLis0nZF_Lm1d5DYk427g | c2 | itun | 9896.1 | 17775.7 | 2.02 |
+bRTJO6Kucde8J8XQvJQsvw | c2 | tun-rs | 10048.8 | 13034.6 | 1.99 |
+UQWKOwnaBst3-lIEwJuATQ | n1 | itun+vnet_hdr | 9811.4 | 10988.4 | 2.04 |
+T9gwNHLOIHIL-qOK1CXTwA | n1 | itun | 9275.2 | 10709.5 | 2.15 |
+PmT_sN0xI3vPJBeOpaJSgQ | n1 | tun-rs | 7509.7 | 9783.7 | 2.66 |
+iaxAaDGXVyhUH8QlTYVEEg | sea | itun+vnet_hdr | 7935.6 | 9730.8 | 2.52 |
+-8QsHqWh94Hx2CtHI6KWqA | sea | itun | 8440.7 | 10234.2 | 2.37 |
+Blldf5SW00Jsr8jrHOpHdw | sea | tun-rs | 10708.9 | 16160.1 | 1.86 |
+0Yb_7qoJSD970xf-fUDuoQ # macOS
+LHZg3yWcsv0NEXGMoKbBwQ | Host | Implementation | P50 | P99 | Throughput |
+PNkmipEdPgMTpy8Q_I4lLA | local | itun | 10060.7 | 10961.2 | 1.98 |
+kP1qzosiFJTno30tKlB-MA | local | tun-rs | 15285.5 | 16655.1 | 1.31 |
+SbjKwnZxS1V8ZGINGQ9CXA # Windows
+LHZg3yWcsv0NEXGMoKbBwQ | Host | Implementation | P50 | P99 | Throughput |
+lxcEDcJv-RrxHqN7yDQLmw | winyx | itun | 10320.4 | 18273.5 | 1.93 |
+Pbc89z7OamMNqxfpxqbcvA | winyx | tun-rs | 6367.2 | 17589.9 | 3.14 |

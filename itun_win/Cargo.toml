@@ -1,0 +1,47 @@
+[package]
+name = "itun_win"
+homepage = "https://atomgit.com/net3/tun/blob/main/itun_win/README.md"
+readme = "README.md"
+description = "High-performance Windows Wintun shared-ring backend with IOCP WaitCompletionPacket and IP Helper IPv6 control"
+keywords = ["windows", "wintun", "iocp", "ipv6", "tun"]
+categories = ["network-programming", "os::windows-apis"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+rustc-args = ["-C", "target-feature=+aes"]
+
+[dependencies]
+itun_trait.workspace = true
+thiserror = "2"
+
+[dev-dependencies]
+aok = "0.1"
+ctor = "1"
+log = "0.4"
+log_init = "0.1"
+
+[lints]
+workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+ihash = "0.2.3"
+itun_pkt.workspace = true
+hio = { workspace = true, features = ["watch"] }
+windows-sys = { version = "0.61.2", features = [
+  "Win32_Foundation",
+  # `elev` builds `SHELLEXECUTEINFOW`, which windows-sys gates on this feature.
+  "Win32_System_Registry",
+  "Win32_System_LibraryLoader",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_Networking_WinSock"
+] }

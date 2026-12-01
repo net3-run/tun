@@ -1,0 +1,446 @@
+$Dm0d--vnUIhE1saGc6QOiQ
+Ojq0kQDchBj0zD20XpUnwA # itun_pkt
+_6MCIc6IH2Oka93JM7Z5DQ 面向纯 IPv6 虚拟网卡的包池、头部解析、噪声过滤、校验和与 GRO/GSO 引擎。
+bFYLSRP65-hz9JnoyHa59A 平台后端用它承载收发包，虚拟网络用它实现封装与分段；两侧共享同一套缓冲几何，避免在热路径上搬移或清零负载。
+pjggN53dYBoPQpZtSwO-7g 基于 [hio_buf](https://crates.io/crates/hio_buf) 的单核内存池，按页对齐块分档分配。
+hSPAURM6WzjoR7hZLeSyMA # 性能评测
+Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
+DzzedLtQehuvlq8925quUQ # 核心能力
+HKxJn9lHFw9oWCbQ9DmqZg # 零清零缓冲
+HzVQtKFvTglddubwoDtKkw `PktPool` 把 `hio_buf::BufPool` 收窄为包需要的四个尺寸档，一次 `alloc_one` 完成申请。
+zStOcoTFBOenF3wixzfwNg `PktBuf` 记录负载起点、长度和已初始化区间 `init_lo..init_hi`。新块不清零，只有 API 必须把未初始化字节暴露为 `&[u8]` 时才补齐对应边界，所以收包路径可以完全不产生清零流量。
+kgZROfac2xgHQ2vHMFNSaw 头部与尾部预留都是指针偏移：`push_head` / `pull_head`、`push_tail` / `pull_tail` 的编辑不搬移负载，`spare_head_mut` 与 `spare_tail_mut` 在提交前直接写入预留区。
+b3VOD_cmge3ca4fNTB-g-w 默认头部预留 128 字节、尾部预留 32 字节，一批预分配 64 个槽位。`block_byte` 返回给定几何落入的池块大小，`block_cap` 返回同一块在扣除头尾预留后的负载容量，`cfg_fits_block` 判断收包几何能否装进最大池块（含 IPv6 定长头），`max_block_byte` 给出池块上限。
+NfPNcyIToi40u8XhCmnIpw # 解析与过滤
+SBoBx3OG94MAje8AxRHQ6A `Ipv6View::parse` 对定长 IPv6 头做一次边界检查，并按头中声明的负载长度截取视图；版本不是 6 或声明长度超出缓冲区时返回 `None`。
+dGAfqgqEUIidqfXf5B406A `flow_hash` 只哈希不随单个包变化的字段：流标签、源/目的地址、下一头部，以及紧接定长头的 TCP/UDP/SCTP 端口。负载长度、流量类别与跳数不参与，因此同一条流的不同大小数据包落在同一队列。
+kSuJ-Q-X6XKiTXb1YeM6kw 端口读取要求传输层头紧接定长头；带扩展头时 `src_port` 与 `dst_port` 返回 `None`，不做头部游走。
+MW4vN9CDxarIHGFYNbQF-Q `should_keep` 只按目的地址过滤，因为目的地址决定包是否发给本机。`FilterCfg::strict` 同时丢弃 `fe80::/10` 与 `ff00::/8`；非 IPv6 包始终丢弃。
+-clF1Wnlanld-whAUlrdEA # 流身份
+E0Rqms0ZPge1TRyRK0NQNA `FlowKey` 是 GRO 与 mux 共用的流身份。`FlowKey::new(src, dst)` 以两个 `u128` 地址构造只含地址对的键，`addr_hash` 返回地址对的哈希，mux 流缓存用它选组。字段属于内部实现，不进入公开接口。
+596ugjGylC0di3GMqXE92A # 校验和
+Tu_yfUbfP9dFJpfCjde8dA 校验和实现按 RFC 1071 以原生端序 32 位字在 8 条并行 `u64` 累加通道上求和，再折叠成 16 位，避免长依赖链并便于自动向量化。
+Unqpz5d9YOLMoWpNQLrz9g `inet_csum` 把一段字节累加进调用方给的初始和。
+poUi2vtIVxymbsYatE9OrA `ipv6_pseudo_sum` 累加 IPv6 伪首部；`compute_partial_csum` 返回卸载设备可直接续算的部分和。
+Z8405hkjMqjslKvjUp9z4Q `fill_l4_csum` 接受定长 IPv6 的 TCP/UDP 包，原地清零校验和字段并写入完整值；头部被截断、长度字段自相矛盾或协议不支持时返回 `false` 且不改动包。
+V08PY7LU-Vz8Yc1KVpojHQ 计算结果为 0 时写 `0xffff`，避免对端把零字段解释为“未启用校验和”。
+kAFOJJflc4_65h9eH1Z6bA # 接收聚合
+tHz5SRWuzSV_devw5wuj0w `GroTable::coalesce` 在一个批内按六元组（含 `NetId`）线性合并同流分段，保留存活包的原始顺序，返回被合并掉的数量。
+q4awabNBDmH2DMyALHKFJA 只合并带数据的 TCP ACK 段；握手、拆链与带其他标志的段不参与。UDP 默认不合并，`coalesce_with(batch, true)` 才启用，供已协商 UDP 分段卸载的发送路径使用。
+gLJVl7qtxB1XiMN3H0dVSA 聚合遵守 IPv6 16 位负载长度上限与池块上限：超限时当前聚合结束，后续分段成为新的聚合头。每个被修改的聚合只在批次结束时重算一次传输层校验和，未修改的包保持原校验和。
+zo3cw1gTQFdCdB3XbaUVcQ `UDP_GSO_SEG_MAX` 是内核在单个 UDP GSO 超级包中接受的分段上限（旧内核为 64），发送侧聚合不应越过它。
+UoJK5hqJsnuRMuDrIwDOHQ # 发送分段
+_8GYz-aPC4qgrzSeGfEUiw `gso_split` 把一个 TCP/UDP 超级包按 `PktMeta::gso_size` 切分并追加到输出批，最后一段取剩余字节；每段继承源包的 `net_id` 与 `flow_hash`，并清除 GSO 描述符。`gso_split_with` 允许指定每段的头尾预留，供队列兑现自己的几何承诺。
+EMkg6BesFpPEnkeHAl3nGQ `GSO_SEG_MAX` 限制一次展开的分段数，避免极小 `gso_size` 把一个包放大成数万次分配。零负载超级包仍生成一个普通包。TCP 分段会递增序列号，并只在最后一段保留 `FIN`/`PSH`；首段保留 `CWR`。
+-XbeoemW6kA_q3bjrglchw 分段失败时，已经追加到输出批的前导段仍然存在，调用方必须回滚或丢弃该批，不能把半成品上线。
+SeWm92Eh934B_9VcUJIQnw `wire_ready` 把整批改写成无卸载设备可直接发送的形态：超级包按原顺序替换为分段，待补校验和就地完成。无法改写的包从批中移除，而不是让整轮失败，因为剩下每个包都必须能原样上线。批里没有卸载包时只做一次描述符检查，不触碰数据。
+z3zqudsaRPhvIdJMgImMtQ # 测试工具
+pJsymcKuiPff20-9qkXHvw `test-util` 特性提供校验和正确的 `udp6`、`udp6_flow`、`tcp6` 构包器，以及交换地址与端口并重算校验和的 `echo_swap`，供测试、示例和基准套件共享。
+BToVobQvOJ2eIicmbQg8UA # 使用
+-2Gb-NaJKPncc3cA5FSz9A 下面的流程与 `examples/pkt_pool.rs` 一致：从池分配一个包，写入 IPv6/UDP 负载，解析头部，再补齐校验和。
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+SwwovKK_SfEmrRhkTqO5OQ use itun_pkt::{
+5RBfG_XReYD-Bo2XoVTnpw DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, Ipv6View, PROTO_UDP, PktPool, fill_l4_csum,
+9gASdRPEr2JP44Cfko9k2w use itun_trait::{TunError, TunPkt};
+DfOiI3rhv493eEtOp5x0Iw const SRC: [u8; 16] = [0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2];
+AOK_D6U5FMxVq4nlBmCECg const DST: [u8; 16] = [0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+lVZkN40oupyls7FhAu6_dw fn udp_packet(payload: &[u8]) -> Vec<u8> {
+VhxFoBrTgpANvSv6-uc4JA let l4_len = 8 + payload.len();
+OjaD50nvH9NgzvPLqJWN8w let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];
+KJPQau2twvf2jNzJqDwwEg wire[0] = 0x60;
+zcLBQ1RpjrEaxtXRLkhpsg wire[4..6].copy_from_slice(&(l4_len as u16).to_be_bytes());
+FOFgMFZesnPvqWSsu9pX2g wire[6] = PROTO_UDP;
+DYkaIBuOHDDp3DWQWlyDaw wire[7] = 64;
+b5rsRSB_UzhP4_ZdWF_QKQ wire[8..24].copy_from_slice(&SRC);
+kvtN_-QJryMQt7ldhqcHYg wire[24..40].copy_from_slice(&DST);
+aJedfkImY0_tahuVrOxCXg wire[40..42].copy_from_slice(&5000_u16.to_be_bytes());
+9JsBCVITNOvaMcgazHaIOw wire[42..44].copy_from_slice(&5001_u16.to_be_bytes());
+o1BkZ8_ggunGOY7lN2J-9A wire[44..46].copy_from_slice(&(l4_len as u16).to_be_bytes());
+xcOXyH8uUpF_eBgKuvBXwQ wire[48..].copy_from_slice(payload);
+7J4ZHYjkC61uMu-Q2Ekzqw wire
+vPioh5yaiaRlMakN6CzISg fn main() -> Result<(), Box<dyn std::error::Error>> {
+UlK0hZz-W91uQhMVCN0twA let raw = udp_packet(b"hello itun");
+vhe8PGVVvxM4mgFSyYvRog let pool = PktPool::new();
+lAGqSLDE57ZdrwS3wyVysw let mut pkt = pool.alloc_one(DEF_HEADROOM, DEF_TAILROOM, raw.len())?;
+5kayrodfnIG0rjdvVJ4hVg if !pkt.put_payload(&raw) {
+_tMufF2d8eWEwQgaJqueeQ return Err(TunError::NoSpace.into());
+5zcbho6e4AtvTdTstX78cA let (flow_hash, payload_len, dst_port) = {
+-xbJA3x0kEqpxcS5f0ck1Q let view = Ipv6View::parse(pkt.payload()).ok_or("不是 IPv6 包")?;
+m8LJsyqfdVeXucQJnjCHzA (view.flow_hash(), view.payload_len(), view.dst_port())
+Dg5rQZjpZCOno-MznaIkWg // 校验和字段原本为零，fill_l4_csum 会原地补全。
+SqNNYahLmG8LjVn9IVxACw if !fill_l4_csum(pkt.payload_mut()) {
+stcZTW5uUznOP3FITEOjCw return Err("校验和计算失败".into());
+w6GTIAScVXgOIf5wn_ui1Q println!(
+dUG3yJuVHZGuXbs73srF7Q "flow_hash={flow_hash:#x}, payload_len={payload_len}, dst_port={dst_port:?}, headroom={}, tailroom={}",
+VAb2MhxQn4rsamnQrBQBmg pkt.headroom(),
+sNhBKUWauhB1O5iRN5DaQw pkt.tailroom()
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # 接口
+_w7Hc8sjouP9H9uWvn3vxQ # `PktPool::alloc_one`
+oXmMXlHcc9ngSh4IYwBrHg 按 `headroom + tailroom + cap` 选最小可用尺寸档并分配一个空包。三者全为零、加法溢出或没有档位能容纳时返回 `NoSpace`。尺寸档可能大于请求，余量并入尾部预留。
+C0QILPE-3gKD9w8G-U10wg # `PktBuf::rx_buf_mut`
+npGQxYnjs2iMG6SalxaWWw 返回从 `head - prefix` 到块尾的可写窗口，字节保持“可能未初始化”状态。后端把内核读指针直接放进这个窗口，不先清零。
+PhUZAf-jYzdIlB-Ot82njg # `PktBuf::commit_rx`
+No2xoVJoE7a7anUgzyT1gA 接收调用返回后，把实际写入的 `total` 字节提交为负载，并把起点前移 `prefix`。这是 `unsafe` 方法：返回 `true` 时，内核必须已经初始化该窗口的前 `total` 字节。
+8EOJ4MTKtcdSYuyaOszN0g # `PktBuf::put_payload`
+6CnzrmhcThQ1vXAGB1zuTg 把一段字节追加载负载尾部，直接写目标区而不预先清零。空间不足返回 `false`，包保持不变。
+0f9LESaFwCyDIzLfSKvpgw # `PktBatch`
+PLOTdZ1CTBcsHsE08Ks9Cg `new` 预分配一批槽位，`with_capacity` 自定义容量；`drain` 与 `drain_prefix` 保留底层向量并清空元素；`retain` 原地保留符合条件的包。批同时实现 `TunBatch`，因此 `alloc_one` 可直接从所属池分配。
+pl1pKTOKoLZ8KyfgEi-FYA # `Ipv6View::parse`
+EAIKn-sa9gqkbRcPSU8UHQ 解析定长 IPv6 头并校验声明负载长度。返回的视图借用包的前缀，后续读写应尽早结束借用。
+CJrT247LWSpUB-AWkTB-ew # `Ipv6View::should_keep`
+gs2AXf_IvFvpoF39H-WgJg 按目的地址判断是否保留。与独立的 `should_keep(pkt, cfg)` 等价，后者只是解析加判断的组合。
+9Ks80WNLcu2lC5ntzcswgA # `Ipv6View::flow_hash`
+GyyUZ6S9DpkBBvsLdUzbGA 返回流哈希，用于选队列和保持流亲和。扩展头不会报错，只是端口部分按不可读处理。
+FzivSNzGs1ev9UxcYWgMtg # `FlowKey`
+9LTtxurPDOW_aVw7uE-QjA GRO 与 mux 共用的流身份。`FlowKey::new(src, dst)` 以两个 `u128` 地址构造只含地址对的键，`addr_hash` 返回地址对的哈希，供 mux 流缓存分桶。字段是内部实现，不属于公开接口。
+WnYwvmoYfxD1PCMEYlW32Q # `fill_l4_csum`
+AFw9DAKA5kFA6WXlj9ZomQ 为定长 IPv6 的 TCP/UDP 包补全校验和。只接受本 crate 能完整解码的传输层头；其他协议或畸形包返回 `false`。
+ZQ6FKRcwt6Rje3Pwjzc9TA # `GroTable::coalesce`
+H4xbNXeQCxqdP2ABn69IEw 原地聚合并返回合并数量。`coalesce_with(batch, udp)` 控制是否合并 UDP；未协商 UDP 分段卸载的发送路径应传 `false`。
+I78_2CR0_uxTArClgzL_kQ # `gso_split` / `gso_split_with`
+j3UPTVJ8lyrfqSZkzzXubA 按描述符切分超级包并追加到输出批。默认使用 128/32 字节预留；队列承诺其他几何时用 `gso_split_with`。
+hFcOREnjzYCFODBMJCoDhQ # `GSO_SEG_MAX`
+gASU0Xm1bYe-8K7nmGEvQA 单次 `gso_split` 展开的分段上限，固定为 2048。
+r4IX7OpMRIb-7TLaEZClgg # `wire_ready`
+Ff5XEmFlK_V-k4xDkoVPfA 把批中所有带 GSO 或待补校验和的包改写为可直接上线的普通包。没有卸载包时开销只有每包一次描述符检查。
+XD2D5MOgaFdoEU6m4AW5EQ # 校验和辅助函数
+vkgCmZpX5cLuQTPLktN3FA `inet_csum(data, initial)`：把一段字节按 RFC 1071 累加进调用方的 64 位初始和。
+7MSimENElTHgFjKnovgB8g `csum_fold(acc)`：把 64 位累加器折叠成 16 位一的补码和。
+lhsRP10IevcJYMPaj081Cg `ipv6_pseudo_sum(src, dst, l4_len, proto)`：IPv6 伪首部的部分和。
+QLYF3Xaf3YZ2UuapkZv-fQ `compute_partial_csum(...)`：返回卸载设备可直接续算的校验和种子。
+JahKxy2Ly7mCFb7Wjb0iZA # 协议常量
+rgJXqO5pfQPeHijYDKgEMg `IPV6_HDR_LEN` 为 40；`PROTO_TCP`、`PROTO_UDP`、`PROTO_ICMPV6` 分别是 6、17、58，供构包与解析判断使用。
+qe20ITGT3y7yuCiLGnstKg # 几何与过滤辅助函数
+ZMH7EJ2X4ExYGGcywxGpcg `block_byte(headroom, tailroom, mtu)`：返回该几何落入的池块字节数，装不下时返回 `None`。
+ha1-tKm9LR6wXHEgmsBeCw `block_cap(headroom, tailroom, mtu)`：返回该池块扣除头尾预留后的负载容量，装不下时返回 `None`。
+8l6xVRmjgfLhClidBjIsPQ `cfg_fits_block(headroom, tailroom, mtu)`：判断收包几何能否装进最大池块，已计入 IPv6 定长头。
+lMUjpv34h08_ONwfUC1SAA `max_block_byte()`：池块上限。
+_QwWL4LkpFVggWDC8bRn3Q `should_keep(pkt, cfg)`：解析并判断一个包是否应保留；`FilterCfg::strict()` 丢弃链路本地与组播目的地址。
+6_gM7DTtOOVoDDeuPelaoQ # 测试构包器
+O5QJwmRQbuaU0jkPBrydsQ `test-util` 特性导出 `udp6`、`udp6_flow`、`tcp6` 与 `echo_swap`。它们生成校验和正确的包，供测试、示例与基准套件复用，不进入发布构建。
+_pwGPvgBQIIMungOEneVFA # 依赖
+5idw78h39po5JUoYC2dFcQ [itun_trait](https://crates.io/crates/itun_trait)：包与批的契约、`PktMeta` 与 `TunError`。
+KaSOUh_dIuLyeG0mlN5eNA [hio_buf](https://crates.io/crates/hio_buf)：页对齐块池与尺寸分档。
+LQjyJmxbVdy4NuBi5q6ZCw [ihash](https://crates.io/crates/ihash)：流哈希。
+GNakZMKWONZNsIWmoFjxLQ # 性能评测明细
+CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
+@README.md/en/Dm0d--vnUIhE1saGc6QOiQ
+Ojq0kQDchBj0zD20XpUnwA # itun_pkt
+_6MCIc6IH2Oka93JM7Z5DQ Packet pool, header parsing, noise filtering, checksum, and GRO/GSO engine for pure IPv6 virtual NICs.
+bFYLSRP65-hz9JnoyHa59A Platform backends use it to carry TX/RX; virtual networks use it for encapsulation and segmentation. Both sides share the same buffer geometry, avoiding payload moves or zeroing on hot paths.
+pjggN53dYBoPQpZtSwO-7g A single-core memory pool built on [hio_buf](https://crates.io/crates/hio_buf), allocating in page-aligned block tiers.
+hSPAURM6WzjoR7hZLeSyMA # Performance Benchmarks
+Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
+DzzedLtQehuvlq8925quUQ # Core Capabilities
+HKxJn9lHFw9oWCbQ9DmqZg # Zero-Zero Buffers
+HzVQtKFvTglddubwoDtKkw `PktPool` narrows `hio_buf::BufPool` to the four size tiers a packet needs; a single `alloc_one` call completes the allocation.
+zStOcoTFBOenF3wixzfwNg `PktBuf` records the payload start, length, and initialized range `init_lo..init_hi`. New blocks are not zeroed; the corresponding boundary is filled only when an API must expose uninitialized bytes as `&[u8]`, so the receive path can produce zero zeroing traffic.
+kgZROfac2xgHQ2vHMFNSaw Both head and tail reservations are pointer offsets. Edits via `push_head` / `pull_head` and `push_tail` / `pull_tail` do not move the payload; `spare_head_mut` and `spare_tail_mut` write directly into the reserved region before commit.
+b3VOD_cmge3ca4fNTB-g-w By default, 128 bytes of headroom and 32 bytes of tailroom are reserved, and 64 slots are pre-allocated per batch. `block_byte` returns the pool block size that a given geometry falls into, `block_cap` returns the payload capacity of that block after deducting headroom and tailroom, `cfg_fits_block` determines whether the receive geometry fits within the largest pool block (including the fixed-size IPv6 header), and `max_block_byte` gives the pool block upper bound.
+NfPNcyIToi40u8XhCmnIpw # Parsing and Filtering
+SBoBx3OG94MAje8AxRHQ6A `Ipv6View::parse` performs a single bounds check on the fixed-size IPv6 header and slices the view to the payload length declared in the header; it returns `None` when the version is not 6 or the declared length exceeds the buffer.
+dGAfqgqEUIidqfXf5B406A `flow_hash` hashes only fields that do not vary per packet: the flow label, source/destination addresses, next header, and TCP/UDP/SCTP ports immediately following the fixed-size header. Payload length, traffic class, and hop limit are excluded, so packets of different sizes on the same flow land in the same queue.
+kSuJ-Q-X6XKiTXb1YeM6kw Port reads require the transport-layer header to immediately follow the fixed-size header; when extension headers are present, `src_port` and `dst_port` return `None` without walking headers.
+MW4vN9CDxarIHGFYNbQF-Q `should_keep` filters on destination address only, since the destination address determines whether the packet is destined for this host. `FilterCfg::strict` drops both `fe80::/10` and `ff00::/8`; non-IPv6 packets are always dropped.
+-clF1Wnlanld-whAUlrdEA # Flow Identity
+E0Rqms0ZPge1TRyRK0NQNA `FlowKey` is the flow identity shared by GRO and mux. `FlowKey::new(src, dst)` constructs a key containing only the address pair from two `u128` addresses; `addr_hash` returns the hash of the address pair, which the mux flow cache uses to select a group. The fields are internal implementation details and do not appear in the public interface.
+596ugjGylC0di3GMqXE92A # Checksums
+Tu_yfUbfP9dFJpfCjde8dA The checksum implementation follows RFC 1071, summing native-endian 32-bit words across 8 parallel `u64` accumulator lanes and then folding to 16 bits, avoiding long dependency chains and enabling automatic vectorization.
+Unqpz5d9YOLMoWpNQLrz9g `inet_csum` accumulates a byte range into the caller-supplied initial sum.
+poUi2vtIVxymbsYatE9OrA `ipv6_pseudo_sum` accumulates the IPv6 pseudo-header; `compute_partial_csum` returns a partial sum that offload hardware can continue from directly.
+Z8405hkjMqjslKvjUp9z4Q `fill_l4_csum` accepts TCP/UDP packets with a fixed-size IPv6 header, zeroes the checksum field in place, and writes the complete value; it returns `false` and leaves the packet unmodified when the header is truncated, length fields are self-contradictory, or the protocol is unsupported.
+V08PY7LU-Vz8Yc1KVpojHQ When the computed result is 0, `0xffff` is written to prevent the peer from interpreting a zero field as "checksum disabled."
+kAFOJJflc4_65h9eH1Z6bA # Receive Coalescing
+tHz5SRWuzSV_devw5wuj0w `GroTable::coalesce` linearly merges same-flow segments within a batch by six-tuple (including `NetId`), preserves the original order of surviving packets, and returns the number of segments coalesced away.
+q4awabNBDmH2DMyALHKFJA Only TCP ACK segments carrying data are coalesced; handshakes, chain breaks, and segments with other flags are excluded. UDP is not coalesced by default; `coalesce_with(batch, true)` enables it for transmit paths that have negotiated UDP segmentation offload.
+gLJVl7qtxB1XiMN3H0dVSA Coalescing respects the IPv6 16-bit payload length limit and the pool block limit: when exceeded, the current coalescing batch ends and subsequent segments become a new coalescing head. Each modified coalesced packet recomputes its transport-layer checksum once at batch end; unmodified packets retain their original checksums.
+zo3cw1gTQFdCdB3XbaUVcQ `UDP_GSO_SEG_MAX` is the kernel's upper limit on segments accepted in a single UDP GSO super-packet (64 on older kernels); transmit-side coalescing should not exceed it.
+UoJK5hqJsnuRMuDrIwDOHQ # Transmit Segmentation
+_8GYz-aPC4qgrzSeGfEUiw `gso_split` splits a TCP/UDP super-packet according to `PktMeta::gso_size` and appends the segments to the output batch; the last segment takes the remaining bytes. Each segment inherits the source packet's `net_id` and `flow_hash`, and the GSO descriptor is cleared. `gso_split_with` allows specifying per-segment head and tail reservations, letting a queue honor its own geometry contract.
+EMkg6BesFpPEnkeHAl3nGQ `GSO_SEG_MAX` caps the number of segments produced in a single expansion, preventing a tiny `gso_size` from inflating one packet into tens of thousands of allocations. A zero-payload super-packet still produces one regular packet. TCP segments increment the sequence number; `FIN`/`PSH` are preserved only on the last segment, and `CWR` is preserved on the first.
+-XbeoemW6kA_q3bjrglchw When segmentation fails, the leading segments already appended to the output batch remain; the caller must roll back or discard the batch and must not put a half-finished batch on the wire.
+SeWm92Eh934B_9VcUJIQnw `wire_ready` rewrites the entire batch into a form that requires no offload hardware to send: super-packets are replaced by their segments in original order, and pending checksums are completed in place. Packets that cannot be rewritten are removed from the batch rather than failing the whole pass, because every remaining packet must be wire-ready as-is. When the batch contains no offload packets, only a single descriptor check is performed and no data is touched.
+z3zqudsaRPhvIdJMgImMtQ # Test Utilities
+pJsymcKuiPff20-9qkXHvw The `test-util` feature provides checksum-correct `udp6`, `udp6_flow`, and `tcp6` packet builders, plus `echo_swap` which swaps addresses and ports and recomputes the checksum, shared across tests, examples, and benchmark suites.
+BToVobQvOJ2eIicmbQg8UA # Usage
+-2Gb-NaJKPncc3cA5FSz9A The flow below mirrors `examples/pkt_pool.rs`: allocate a packet from the pool, write an IPv6/UDP payload, parse the header, then complete the checksum.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+SwwovKK_SfEmrRhkTqO5OQ use itun_pkt::{
+5RBfG_XReYD-Bo2XoVTnpw DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, Ipv6View, PROTO_UDP, PktPool, fill_l4_csum,
+9gASdRPEr2JP44Cfko9k2w use itun_trait::{TunError, TunPkt};
+DfOiI3rhv493eEtOp5x0Iw const SRC: [u8; 16] = [0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2];
+AOK_D6U5FMxVq4nlBmCECg const DST: [u8; 16] = [0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+lVZkN40oupyls7FhAu6_dw fn udp_packet(payload: &[u8]) -> Vec<u8> {
+VhxFoBrTgpANvSv6-uc4JA let l4_len = 8 + payload.len();
+OjaD50nvH9NgzvPLqJWN8w let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];
+KJPQau2twvf2jNzJqDwwEg wire[0] = 0x60;
+zcLBQ1RpjrEaxtXRLkhpsg wire[4..6].copy_from_slice(&(l4_len as u16).to_be_bytes());
+FOFgMFZesnPvqWSsu9pX2g wire[6] = PROTO_UDP;
+DYkaIBuOHDDp3DWQWlyDaw wire[7] = 64;
+b5rsRSB_UzhP4_ZdWF_QKQ wire[8..24].copy_from_slice(&SRC);
+kvtN_-QJryMQt7ldhqcHYg wire[24..40].copy_from_slice(&DST);
+aJedfkImY0_tahuVrOxCXg wire[40..42].copy_from_slice(&5000_u16.to_be_bytes());
+9JsBCVITNOvaMcgazHaIOw wire[42..44].copy_from_slice(&5001_u16.to_be_bytes());
+o1BkZ8_ggunGOY7lN2J-9A wire[44..46].copy_from_slice(&(l4_len as u16).to_be_bytes());
+xcOXyH8uUpF_eBgKuvBXwQ wire[48..].copy_from_slice(payload);
+7J4ZHYjkC61uMu-Q2Ekzqw wire
+vPioh5yaiaRlMakN6CzISg fn main() -> Result<(), Box<dyn std::error::Error>> {
+UlK0hZz-W91uQhMVCN0twA let raw = udp_packet(b"hello itun");
+vhe8PGVVvxM4mgFSyYvRog let pool = PktPool::new();
+lAGqSLDE57ZdrwS3wyVysw let mut pkt = pool.alloc_one(DEF_HEADROOM, DEF_TAILROOM, raw.len())?;
+5kayrodfnIG0rjdvVJ4hVg if !pkt.put_payload(&raw) {
+_tMufF2d8eWEwQgaJqueeQ return Err(TunError::NoSpace.into());
+5zcbho6e4AtvTdTstX78cA let (flow_hash, payload_len, dst_port) = {
+-xbJA3x0kEqpxcS5f0ck1Q let view = Ipv6View::parse(pkt.payload()).ok_or("not an IPv6 packet")?;
+m8LJsyqfdVeXucQJnjCHzA (view.flow_hash(), view.payload_len(), view.dst_port())
+Dg5rQZjpZCOno-MznaIkWg // The checksum field is initially zero; fill_l4_csum completes it in place.
+SqNNYahLmG8LjVn9IVxACw if !fill_l4_csum(pkt.payload_mut()) {
+stcZTW5uUznOP3FITEOjCw return Err("checksum computation failed".into());
+w6GTIAScVXgOIf5wn_ui1Q println!(
+dUG3yJuVHZGuXbs73srF7Q "flow_hash={flow_hash:#x}, payload_len={payload_len}, dst_port={dst_port:?}, headroom={}, tailroom={}",
+VAb2MhxQn4rsamnQrBQBmg pkt.headroom(),
+sNhBKUWauhB1O5iRN5DaQw pkt.tailroom()
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interface
+_w7Hc8sjouP9H9uWvn3vxQ # `PktPool::alloc_one`
+oXmMXlHcc9ngSh4IYwBrHg Selects the smallest available size tier for `headroom + tailroom + cap` and allocates an empty packet. Returns `NoSpace` when all three are zero, the addition overflows, or no tier can accommodate the request. The tier may be larger than requested; the surplus is absorbed into the tail reservation.
+C0QILPE-3gKD9w8G-U10wg # `PktBuf::rx_buf_mut`
+npGQxYnjs2iMG6SalxaWWw Returns a writable window from `head - prefix` to the end of the block; bytes remain in a "possibly uninitialized" state. The backend places the kernel read pointer directly into this window without zeroing first.
+PhUZAf-jYzdIlB-Ot82njg # `PktBuf::commit_rx`
+No2xoVJoE7a7anUgzyT1gA After the receive call returns, commits the actually written `total` bytes as payload and advances the start pointer by `prefix`. This is an `unsafe` method: when it returns `true`, the kernel must have initialized the first `total` bytes of the window.
+8EOJ4MTKtcdSYuyaOszN0g # `PktBuf::put_payload`
+6CnzrmhcThQ1vXAGB1zuTg Appends a byte range to the tail of the payload, writing directly to the destination region without pre-zeroing. Returns `false` when space is insufficient, leaving the packet unmodified.
+0f9LESaFwCyDIzLfSKvpgw # `PktBatch`
+PLOTdZ1CTBcsHsE08Ks9Cg `new` pre-allocates a batch of slots; `with_capacity` sets a custom capacity. `drain` and `drain_prefix` retain the underlying vector and clear its elements; `retain` keeps qualifying packets in place. The batch also implements `TunBatch`, so `alloc_one` can allocate directly from its owning pool.
+pl1pKTOKoLZ8KyfgEi-FYA # `Ipv6View::parse`
+EAIKn-sa9gqkbRcPSU8UHQ Parses the fixed-size IPv6 header and validates the declared payload length. The returned view borrows the packet's prefix; subsequent reads and writes should end the borrow as early as possible.
+CJrT247LWSpUB-AWkTB-ew # `Ipv6View::should_keep`
+gs2AXf_IvFvpoF39H-WgJg Decides whether to keep a packet based on destination address. Equivalent to the standalone `should_keep(pkt, cfg)`, which is simply the combination of parsing and the decision.
+9Ks80WNLcu2lC5ntzcswgA # `Ipv6View::flow_hash`
+GyyUZ6S9DpkBBvsLdUzbGA Returns the flow hash, used for queue selection and flow affinity. Extension headers do not cause an error; the port portion is simply treated as unreadable.
+FzivSNzGs1ev9UxcYWgMtg # `FlowKey`
+9LTtxurPDOW_aVw7uE-QjA The flow identity shared by GRO and mux. `FlowKey::new(src, dst)` constructs a key containing only the address pair from two `u128` addresses; `addr_hash` returns the hash of the address pair, used by the mux flow cache for bucketing. The fields are internal implementation and are not part of the public interface.
+WnYwvmoYfxD1PCMEYlW32Q # `fill_l4_csum`
+AFw9DAKA5kFA6WXlj9ZomQ Completes the checksum for TCP/UDP packets with a fixed-size IPv6 header. Accepts only transport-layer headers this crate can fully decode; other protocols or malformed packets return `false`.
+ZQ6FKRcwt6Rje3Pwjzc9TA # `GroTable::coalesce`
+H4xbNXeQCxqdP2ABn69IEw Coalesces in place and returns the merge count. `coalesce_with(batch, udp)` controls whether UDP is coalesced; transmit paths that have not negotiated UDP segmentation offload should pass `false`.
+I78_2CR0_uxTArClgzL_kQ # `gso_split` / `gso_split_with`
+j3UPTVJ8lyrfqSZkzzXubA Splits a super-packet according to its descriptor and appends segments to the output batch. Uses 128/32-byte reservations by default; use `gso_split_with` when a queue commits to different geometry.
+hFcOREnjzYCFODBMJCoDhQ # `GSO_SEG_MAX`
+gASU0Xm1bYe-8K7nmGEvQA The upper limit of segments a single `gso_split` expansion produces, fixed at 2048.
+r4IX7OpMRIb-7TLaEZClgg # `wire_ready`
+Ff5XEmFlK_V-k4xDkoVPfA Rewrites all packets in the batch that carry GSO or pending checksums into regular packets ready for the wire. When no offload packets are present, the overhead is a single descriptor check per packet.
+XD2D5MOgaFdoEU6m4AW5EQ # Checksum Helper Functions
+vkgCmZpX5cLuQTPLktN3FA `inet_csum(data, initial)`: accumulates a byte range into the caller's 64-bit initial sum per RFC 1071.
+7MSimENElTHgFjKnovgB8g `csum_fold(acc)`: folds a 64-bit accumulator into a 16-bit one's-complement sum.
+lhsRP10IevcJYMPaj081Cg `ipv6_pseudo_sum(src, dst, l4_len, proto)`: the partial sum of the IPv6 pseudo-header.
+QLYF3Xaf3YZ2UuapkZv-fQ `compute_partial_csum(...)`: returns a checksum seed that offload hardware can continue from directly.
+JahKxy2Ly7mCFb7Wjb0iZA # Protocol Constants
+rgJXqO5pfQPeHijYDKgEMg `IPV6_HDR_LEN` is 40; `PROTO_TCP`, `PROTO_UDP`, and `PROTO_ICMPV6` are 6, 17, and 58 respectively, used for packet construction and parsing checks.
+qe20ITGT3y7yuCiLGnstKg # Geometry and Filtering Helper Functions
+ZMH7EJ2X4ExYGGcywxGpcg `block_byte(headroom, tailroom, mtu)`: returns the pool block byte size this geometry lands in; returns `None` if it does not fit.
+ha1-tKm9LR6wXHEgmsBeCw `block_cap(headroom, tailroom, mtu)`: returns the payload capacity of the pool block after deducting headroom and tailroom; returns `None` if it does not fit.
+8l6xVRmjgfLhClidBjIsPQ `cfg_fits_block(headroom, tailroom, mtu)`: checks whether a receive geometry fits in the largest pool block, with the IPv6 fixed-size header already accounted for.
+lMUjpv34h08_ONwfUC1SAA `max_block_byte()`: the pool block ceiling.
+_QwWL4LkpFVggWDC8bRn3Q `should_keep(pkt, cfg)`: parses and determines whether a packet should be kept; `FilterCfg::strict()` drops link-local and multicast destination addresses.
+6_gM7DTtOOVoDDeuPelaoQ # Test Packet Builders
+O5QJwmRQbuaU0jkPBrydsQ The `test-util` feature exports `udp6`, `udp6_flow`, `tcp6`, and `echo_swap`. They produce checksum-correct packets for reuse in tests, examples, and benchmark suites, and are excluded from release builds.
+_pwGPvgBQIIMungOEneVFA # Dependencies
+5idw78h39po5JUoYC2dFcQ [itun_trait](https://crates.io/crates/itun_trait): the packet and batch contracts, `PktMeta`, and `TunError`.
+KaSOUh_dIuLyeG0mlN5eNA [hio_buf](https://crates.io/crates/hio_buf): page-aligned block pools and size-tier allocation.
+LQjyJmxbVdy4NuBi5q6ZCw [ihash](https://crates.io/crates/ihash): flow hashing.
+GNakZMKWONZNsIWmoFjxLQ # Performance Benchmark Details
+CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
+$71KMEq9Qlcdi1utALm4jnQ
+kazuJIkhtJcWyeSX8fJmBA 覆盖 11 台主机；包处理场景的几何平均吞吐为 80.82 Gbps。
+uzxrwlSBM7_AkYlI2BdiZA ![itun_pkt 各主机包处理吞吐对比](https://x-0.kdns.fr/dliDANq0uQI0fK28SPwm2k7V2gg0hlNjWSplzzOTJ0I)
+dEy3_TwcBLgECKgfwEhYTQ 单位：Gbps；校验和、接收聚合与发送分段各取 TCP/UDP 两项的几何平均。
+tpsLU2OIeK5pDdk4f82hhg | 主机 | 平台 | 解析 | 校验和 |
+-YciArR2qzlHuxOLK-_e2A | 6t | linux/aarch64 | 51.4 | 40.3 |
+8ST6pSYBxEkNqUGEGAc-tg | c1 | linux/x86_64 | 126.5 | 150.2 |
+4GbvO6C7wDOyKzGKcItrmg | c2 | linux/x86_64 | 270.8 | 131.3 |
+u3qqpuulPO8-MPV7G0_KPw | c3 | linux/x86_64 | 131 | 157.6 |
+zNIInNCh7EEJHK80FBHtDw | local | macos/aarch64 | 736 | 472.4 |
+ZNncbm_dO0xrAwKd7_7k0Q | m2 | macos/aarch64 | 660.5 | 540 |
+PDT_9l3Y_MhW088U6s88FA | n1 | linux/aarch64 | 307 | 196.6 |
+tFXGwmUDPjO_EGM7n6Sbnw | s1 | linux/x86_64 | 139.7 | 185.9 |
+LKQdGKdmu6SQNaifqTgNKw | sea | linux/x86_64 | 297 | 123.5 |
+Bc8Zru20wONUL4akQy0QyQ | warm | windows/aarch64 | 295.2 | 91.2 |
+Om51h84vYL1K2jaygZMIdQ | winyx | windows/x86_64 | 508.4 | 198.9 |
+xklUTqza09k7Vtzp0WAv9Q | 主机 | 平台 | 接收聚合 | 发送分段 |
+Y0-c8gLwuM6kqetXQz0D-Q | 6t | linux/aarch64 | 7.3 | 18 |
+O5cqeCt45272B6_Y7i9YTw | c1 | linux/x86_64 | 26 | 73.8 |
+eAJ5mtUTP2Lhd8H_t0ByAA | c2 | linux/x86_64 | 40.3 | 57.4 |
+XJINW5-MI6kv8vdPToRfHw | c3 | linux/x86_64 | 25.4 | 62.3 |
+jFbKujSLXwL0CyfTUn3-cA | local | macos/aarch64 | 82.8 | 124.9 |
+t4FJRKLdaZHO_FpR9Qp78A | m2 | macos/aarch64 | 82.9 | 172.7 |
+7suM-MIKdRBayO9SFWIXaw | n1 | linux/aarch64 | 34.9 | 76.2 |
+wO_dXVygb54jKAYzbt9fJg | s1 | linux/x86_64 | 34.5 | 73.7 |
+CSzCwUaTkVidpzDRYUvWaQ | sea | linux/x86_64 | 25.6 | 70 |
+HNLaXePsn89dOW_miMqPHQ | warm | windows/aarch64 | 6.6 | 14.6 |
+KPpF8CiV98GbkS1_1rcbrg | winyx | windows/x86_64 | 45.3 | 99.2 |
+@bench.md/en/71KMEq9Qlcdi1utALm4jnQ
+kazuJIkhtJcWyeSX8fJmBA Covers 11 hosts; the geometric mean throughput for the packet-processing scenario is 80.82 Gbps.
+uzxrwlSBM7_AkYlI2BdiZA ![itun_pkt packet-processing throughput comparison across hosts](https://x-0.kdns.fr/dliDANq0uQI0fK28SPwm2k7V2gg0hlNjWSplzzOTJ0I)
+dEy3_TwcBLgECKgfwEhYTQ Unit: Gbps; checksum, receive aggregation, and send segmentation are each the geometric mean of the two TCP/UDP values.
+tpsLU2OIeK5pDdk4f82hhg | Host | Platform | Parse | Checksum |
+-YciArR2qzlHuxOLK-_e2A | 6t | linux/aarch64 | 51.4 | 40.3 |
+8ST6pSYBxEkNqUGEGAc-tg | c1 | linux/x86_64 | 126.5 | 150.2 |
+4GbvO6C7wDOyKzGKcItrmg | c2 | linux/x86_64 | 270.8 | 131.3 |
+u3qqpuulPO8-MPV7G0_KPw | c3 | linux/x86_64 | 131 | 157.6 |
+zNIInNCh7EEJHK80FBHtDw | local | macos/aarch64 | 736 | 472.4 |
+ZNncbm_dO0xrAwKd7_7k0Q | m2 | macos/aarch64 | 660.5 | 540 |
+PDT_9l3Y_MhW088U6s88FA | n1 | linux/aarch64 | 307 | 196.6 |
+tFXGwmUDPjO_EGM7n6Sbnw | s1 | linux/x86_64 | 139.7 | 185.9 |
+LKQdGKdmu6SQNaifqTgNKw | sea | linux/x86_64 | 297 | 123.5 |
+Bc8Zru20wONUL4akQy0QyQ | warm | windows/aarch64 | 295.2 | 91.2 |
+Om51h84vYL1K2jaygZMIdQ | winyx | windows/x86_64 | 508.4 | 198.9 |
+xklUTqza09k7Vtzp0WAv9Q | Host | Platform | Receive Aggregation | Send Segmentation |
+Y0-c8gLwuM6kqetXQz0D-Q | 6t | linux/aarch64 | 7.3 | 18 |
+O5cqeCt45272B6_Y7i9YTw | c1 | linux/x86_64 | 26 | 73.8 |
+eAJ5mtUTP2Lhd8H_t0ByAA | c2 | linux/x86_64 | 40.3 | 57.4 |
+XJINW5-MI6kv8vdPToRfHw | c3 | linux/x86_64 | 25.4 | 62.3 |
+jFbKujSLXwL0CyfTUn3-cA | local | macos/aarch64 | 82.8 | 124.9 |
+t4FJRKLdaZHO_FpR9Qp78A | m2 | macos/aarch64 | 82.9 | 172.7 |
+7suM-MIKdRBayO9SFWIXaw | n1 | linux/aarch64 | 34.9 | 76.2 |
+wO_dXVygb54jKAYzbt9fJg | s1 | linux/x86_64 | 34.5 | 73.7 |
+CSzCwUaTkVidpzDRYUvWaQ | sea | linux/x86_64 | 25.6 | 70 |
+HNLaXePsn89dOW_miMqPHQ | warm | windows/aarch64 | 6.6 | 14.6 |
+KPpF8CiV98GbkS1_1rcbrg | winyx | windows/x86_64 | 45.3 | 99.2 |
+$ES1y10qJO8Q8aEN4l1O6Og
+fclSUDT4eRlbtuOvjjcKDg 原始数据：[itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data)，每台主机一个 JSON 报告，含全部场景与确定性指纹。
+jqnQTXUFzJ-Sav-aTpFtfw # Linux
+BFMtKU0w54o2xMCKSuvZWQ 单位：Gbps。
+QanKFzvXgh_e81qRFKqSUw 表格依次为解析、校验和、接收聚合与发送分段。
+lOfZzVfcePw_Lzjh7COdwg | 主机 | 解析 |
+OpKbYfpDny6w-galJT4jfQ | 6t | 51.4 |
+omff1pS3OPnAzgnh2S4HWQ | c1 | 126.5 |
+xbUGxmlUn6kPQFxQXYbL8g | c2 | 270.8 |
+Eo1MKoNu6BObTkJ3t5nTNw | c3 | 131 |
+FDosV3S_VRBMIwbpDuFUKw | n1 | 307 |
+7kk5lh1Msm9Rbsy0sp_ZXg | s1 | 139.7 |
+3cFEDYqLbWkTruN2ZT4dqA | sea | 297 |
+SApKSHtHtbQH_cKM3k6gJA | 主机 | TCP 校验 | UDP 校验 |
+nXYAJi-uoIrl2XyZn36_hA | 6t | 41.1 | 39.5 |
+57wtHCxOuCSaHsLblmWt-Q | c1 | 150.3 | 150 |
+8eDj2-4YkNKOXeR4LFJ5Kw | c2 | 143.4 | 120.2 |
+GGY-1P7wdWlphUgCTQihlA | c3 | 162.1 | 153.2 |
+9ItbvySwOtEYs1qSkEGq4w | n1 | 193.9 | 199.3 |
+HUCdMYO1228s1UfGrKic9Q | s1 | 189.9 | 182 |
+FogssdmWsOceovxxKHW1wg | sea | 133.5 | 114.1 |
+zGAdcvfvHeLwG1EsgbTx0w | 主机 | GRO TCP | GRO UDP |
+AfnSKsIj17yX3JYqCBWnjg | 6t | 7 | 7.6 |
+bOaiRQpAgLivxgyRhzmU-w | c1 | 26.3 | 25.7 |
+1wuqx8VKrvpksd97ep5JMQ | c2 | 38.5 | 42.1 |
+dOS9yuFJ9AFBCNwfS3zkNQ | c3 | 24.2 | 26.7 |
+eCisaHvEtOLrxjHUqju_Qw | n1 | 33.9 | 35.8 |
+rd7FrJgKIr_Sz3lSQV9EqQ | s1 | 32.9 | 36.1 |
+jw4SH1x9AzcHnr9JcvEBCg | sea | 31.2 | 21 |
+dMVk--fuySbHW1NEXLpsAw | 主机 | GSO TCP | GSO UDP |
+WbtOwZEs0ZLLVnj_brOVJg | 6t | 16.9 | 19.2 |
+L1CpNl7aQEeNqXHqYNoFcg | c1 | 75 | 72.7 |
+mfWcZZC8DPr0wYffLG37wA | c2 | 61.5 | 53.6 |
+of7vkWUtm9hiO9cqKyP2Vg | c3 | 59.1 | 65.8 |
+3ZskjeB-95pUETti9IHWfw | n1 | 72.5 | 80.2 |
+IkUF62rc_ubrBDbo942GCA | s1 | 71.2 | 76.3 |
+k-frItA4w1xTjyKKqSe3Mw | sea | 68.4 | 71.7 |
+0Yb_7qoJSD970xf-fUDuoQ # macOS
+BFMtKU0w54o2xMCKSuvZWQ 单位：Gbps。
+QanKFzvXgh_e81qRFKqSUw 表格依次为解析、校验和、接收聚合与发送分段。
+lOfZzVfcePw_Lzjh7COdwg | 主机 | 解析 |
+P8DZzOsIuK9VHpJTkhoaWg | local | 736 |
+JRDF3CvKcmzU-gH9GxCBgA | m2 | 660.5 |
+SApKSHtHtbQH_cKM3k6gJA | 主机 | TCP 校验 | UDP 校验 |
+AFUoukBy8p-vJxuSq0shjg | local | 478.1 | 466.8 |
+DgSl2vSBinq7vfaU7dOU7Q | m2 | 560.2 | 520.6 |
+zGAdcvfvHeLwG1EsgbTx0w | 主机 | GRO TCP | GRO UDP |
+3iv-gJPacu33XvZ3MmNOJA | local | 79.8 | 85.9 |
+xNRSM1IxVvG_-G-NHElmEA | m2 | 79.9 | 85.9 |
+dMVk--fuySbHW1NEXLpsAw | 主机 | GSO TCP | GSO UDP |
+fhyxcuBqMKhLyouQGyborA | local | 124.4 | 125.4 |
+TXg9KzM3320Swyf2_NNXTA | m2 | 170.8 | 174.7 |
+SbjKwnZxS1V8ZGINGQ9CXA # Windows
+BFMtKU0w54o2xMCKSuvZWQ 单位：Gbps。
+QanKFzvXgh_e81qRFKqSUw 表格依次为解析、校验和、接收聚合与发送分段。
+lOfZzVfcePw_Lzjh7COdwg | 主机 | 解析 |
+EhT3BwZI7qBgM8EKLji4Hg | warm | 295.2 |
+vvacYcGR8Tt-8Eh7K9c-Ww | winyx | 508.4 |
+SApKSHtHtbQH_cKM3k6gJA | 主机 | TCP 校验 | UDP 校验 |
+ix0b1GSxl6tG3SXX_lLd6A | warm | 213.7 | 38.9 |
+sQu1fVlvXUy_8Os1xVUbcA | winyx | 198.8 | 199 |
+zGAdcvfvHeLwG1EsgbTx0w | 主机 | GRO TCP | GRO UDP |
+j7YcITtcHyRrAQtzl6nKZg | warm | 6.1 | 7.2 |
+d_4qvicVJiedZd_iX4yGQA | winyx | 45.8 | 44.8 |
+dMVk--fuySbHW1NEXLpsAw | 主机 | GSO TCP | GSO UDP |
+zcOJC0YCeLTplzSa_pJ-bw | warm | 12.2 | 17.4 |
+F8Hu_kiqpB0tvi2FvVK7XA | winyx | 98.8 | 99.6 |
+@bench/detail.md/en/ES1y10qJO8Q8aEN4l1O6Og
+fclSUDT4eRlbtuOvjjcKDg Raw data: [itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data), one JSON report per host, covering all scenarios and deterministic fingerprints.
+jqnQTXUFzJ-Sav-aTpFtfw # Linux
+BFMtKU0w54o2xMCKSuvZWQ Unit: Gbps.
+QanKFzvXgh_e81qRFKqSUw Tables are ordered by parsing, checksumming, receive aggregation, and send segmentation.
+lOfZzVfcePw_Lzjh7COdwg | Host | Parsing |
+OpKbYfpDny6w-galJT4jfQ | 6t | 51.4 |
+omff1pS3OPnAzgnh2S4HWQ | c1 | 126.5 |
+xbUGxmlUn6kPQFxQXYbL8g | c2 | 270.8 |
+Eo1MKoNu6BObTkJ3t5nTNw | c3 | 131 |
+FDosV3S_VRBMIwbpDuFUKw | n1 | 307 |
+7kk5lh1Msm9Rbsy0sp_ZXg | s1 | 139.7 |
+3cFEDYqLbWkTruN2ZT4dqA | sea | 297 |
+SApKSHtHtbQH_cKM3k6gJA | Host | TCP Checksum | UDP Checksum |
+nXYAJi-uoIrl2XyZn36_hA | 6t | 41.1 | 39.5 |
+57wtHCxOuCSaHsLblmWt-Q | c1 | 150.3 | 150 |
+8eDj2-4YkNKOXeR4LFJ5Kw | c2 | 143.4 | 120.2 |
+GGY-1P7wdWlphUgCTQihlA | c3 | 162.1 | 153.2 |
+9ItbvySwOtEYs1qSkEGq4w | n1 | 193.9 | 199.3 |
+HUCdMYO1228s1UfGrKic9Q | s1 | 189.9 | 182 |
+FogssdmWsOceovxxKHW1wg | sea | 133.5 | 114.1 |
+zGAdcvfvHeLwG1EsgbTx0w | Host | GRO TCP | GRO UDP |
+AfnSKsIj17yX3JYqCBWnjg | 6t | 7 | 7.6 |
+bOaiRQpAgLivxgyRhzmU-w | c1 | 26.3 | 25.7 |
+1wuqx8VKrvpksd97ep5JMQ | c2 | 38.5 | 42.1 |
+dOS9yuFJ9AFBCNwfS3zkNQ | c3 | 24.2 | 26.7 |
+eCisaHvEtOLrxjHUqju_Qw | n1 | 33.9 | 35.8 |
+rd7FrJgKIr_Sz3lSQV9EqQ | s1 | 32.9 | 36.1 |
+jw4SH1x9AzcHnr9JcvEBCg | sea | 31.2 | 21 |
+dMVk--fuySbHW1NEXLpsAw | Host | GSO TCP | GSO UDP |
+WbtOwZEs0ZLLVnj_brOVJg | 6t | 16.9 | 19.2 |
+L1CpNl7aQEeNqXHqYNoFcg | c1 | 75 | 72.7 |
+mfWcZZC8DPr0wYffLG37wA | c2 | 61.5 | 53.6 |
+of7vkWUtm9hiO9cqKyP2Vg | c3 | 59.1 | 65.8 |
+3ZskjeB-95pUETti9IHWfw | n1 | 72.5 | 80.2 |
+IkUF62rc_ubrBDbo942GCA | s1 | 71.2 | 76.3 |
+k-frItA4w1xTjyKKqSe3Mw | sea | 68.4 | 71.7 |
+0Yb_7qoJSD970xf-fUDuoQ # macOS
+BFMtKU0w54o2xMCKSuvZWQ Unit: Gbps.
+QanKFzvXgh_e81qRFKqSUw Tables are ordered by parsing, checksumming, receive aggregation, and send segmentation.
+lOfZzVfcePw_Lzjh7COdwg | Host | Parsing |
+P8DZzOsIuK9VHpJTkhoaWg | local | 736 |
+JRDF3CvKcmzU-gH9GxCBgA | m2 | 660.5 |
+SApKSHtHtbQH_cKM3k6gJA | Host | TCP Checksum | UDP Checksum |
+AFUoukBy8p-vJxuSq0shjg | local | 478.1 | 466.8 |
+DgSl2vSBinq7vfaU7dOU7Q | m2 | 560.2 | 520.6 |
+zGAdcvfvHeLwG1EsgbTx0w | Host | GRO TCP | GRO UDP |
+3iv-gJPacu33XvZ3MmNOJA | local | 79.8 | 85.9 |
+xNRSM1IxVvG_-G-NHElmEA | m2 | 79.9 | 85.9 |
+dMVk--fuySbHW1NEXLpsAw | Host | GSO TCP | GSO UDP |
+fhyxcuBqMKhLyouQGyborA | local | 124.4 | 125.4 |
+TXg9KzM3320Swyf2_NNXTA | m2 | 170.8 | 174.7 |
+SbjKwnZxS1V8ZGINGQ9CXA # Windows
+BFMtKU0w54o2xMCKSuvZWQ Unit: Gbps.
+QanKFzvXgh_e81qRFKqSUw Tables are ordered by parsing, checksumming, receive aggregation, and send segmentation.
+lOfZzVfcePw_Lzjh7COdwg | Host | Parsing |
+EhT3BwZI7qBgM8EKLji4Hg | warm | 295.2 |
+vvacYcGR8Tt-8Eh7K9c-Ww | winyx | 508.4 |
+SApKSHtHtbQH_cKM3k6gJA | Host | TCP Checksum | UDP Checksum |
+ix0b1GSxl6tG3SXX_lLd6A | warm | 213.7 | 38.9 |
+sQu1fVlvXUy_8Os1xVUbcA | winyx | 198.8 | 199 |
+zGAdcvfvHeLwG1EsgbTx0w | Host | GRO TCP | GRO UDP |
+j7YcITtcHyRrAQtzl6nKZg | warm | 6.1 | 7.2 |
+d_4qvicVJiedZd_iX4yGQA | winyx | 45.8 | 44.8 |
+dMVk--fuySbHW1NEXLpsAw | Host | GSO TCP | GSO UDP |
+zcOJC0YCeLTplzSa_pJ-bw | warm | 12.2 | 17.4 |
+F8Hu_kiqpB0tvi2FvVK7XA | winyx | 98.8 | 99.6 |

@@ -1,0 +1,39 @@
+[package]
+name = "itun_mux"
+homepage = "https://atomgit.com/net3/tun/blob/main/itun_mux/README.md"
+readme = "README.md"
+description = "Thread-per-core shared IPv6 virtual NIC multiplexer with disjoint prefix claims and zero-lock packet demux"
+keywords = ["tun", "mux", "ipv6", "demux", "overlay"]
+categories = ["network-programming"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+rustc-args = ["-C", "target-feature=+aes"]
+
+[dependencies]
+coarsetime = "0.1.38"
+ihash = "0.2.3"
+itun_pkt.workspace = true
+itun_trait.workspace = true
+
+[[example]]
+name = "claim_router"
+path = "examples/claim_router.rs"
+
+[dev-dependencies]
+ctor = "1"
+itun_pkt = { workspace = true, features = ["test-util"] }
+itun_trait = { workspace = true, features = ["test-util"] }
+log_init = "0.1"
+
+[lints]
+workspace = true
