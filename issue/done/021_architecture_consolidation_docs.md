@@ -144,6 +144,7 @@ worker Vnet 回包 -> 上行环 -> owner 核 send_batch
 - `19cfaef docs(bench)`：在负载较低的时段重跑本机基准并重渲染片段；`itun_mac` 指向私有常量的 intra-doc link 改为普通代码文本，`cargo doc --workspace --all-features` 不再有告警。
 - `7d8fddb fix(trait,linux,mac)`：`CtlCache::addr` 只按地址取第一个形状，内核 dump 保留同地址的多前缀时会漏判精确形状；新增 `contains_addr` 走排序二分，Linux 的 `EEXIST` 与 macOS 的读回校验改用它，并补了重复前缀测试。
 - `5d2243a fix(itun_win)`：`DeleteUnicastIpAddressEntry` 在当前 Windows 版本上对不存在的行返回 `ERROR_INVALID_PARAMETER` 而不是 not-found，重复删除无法收敛；删除前先用 `GetUnicastIpAddressEntry` 探测，缺失即忘掉缓存并成功返回，真实非法请求仍会报错。
+- `65103e8 docs`：三个平台后端补齐「性能评测」与「性能评测明细」两章，`mdGen` 按 OS 生成竞品图与几何平均表；`itun_bench` 总览加入 tun-rs 对比图与表；变更 crate 的英文片段与根 `README.md` 已由 `i18n-site`、`mdt` 重生成。
 
 ### 验证
 
@@ -152,11 +153,11 @@ worker Vnet 回包 -> 上行环 -> owner 核 send_batch
 - Linux 真机 `n1`：`rs.test -p itun_linux -H n1 -- --include-ignored` 通过（含 netlink/真实 TUN 用例）。
 - Windows 编译：`cargo xwin check -p itun_win --target x86_64-pc-windows-msvc --all-features` 通过。
 - Windows 真机 `winyx`：`rs.test -p itun_win -H winyx -- --include-ignored` 4/4 通过，含真实 Wintun 控制面与 UDP 回环。`winyx` 的 `~/.cargo/config.toml` 已停用 `tuna-sparse` 替换，改用官方 crates.io（备份 `config.toml.bak-20261201151832`），因此能取到 `hio_buf 0.1.5`。
+- 文档：9 个 crate 的 `i18n/zh/README.md` 均按 `skill/doc.md` 校对；`itun`、`itun_pkt`、`itun_mux`、`itun_bench`、`itun_linux`、`itun_mac`、`itun_win` 都有独立的评测概述与文末明细 include，图表由 `bun itun_bench/bench/bench.js --render` 生成，`oxlint` 零告警。
 - 本机基准（macOS/aarch64 M2 Max，指纹 `3c03a03f4120475c`）：`ipv6_parse` 1.2 ns、`l4_csum` 21.1/21.4 ns、`gro_tcp` 459 ns、`gso` 550 ns、`mux_cache_hit` 791 ns、`serve_local` 133.3 ns / 149.8 Gbps；渲染后的几何平均为包处理 80.82 Gbps、流缓存 22.39 Gbps、回环 47.79 Gbps。同一台机器在负载 7~9 时 `gro_tcp` 可漂到 1167 ns、`gso` 到 550 ns，单行微基准只作趋势参考，竞品结论仍用 5 台实机配对行。
 - 竞品 `tun-rs`：5 台实机配对的几何平均加速比 1.00 倍；macOS `local` 1.52 倍、Linux `c2` 1.02 倍、`sea` 1.27 倍，Windows `winyx` 0.62 倍、Linux `n1` 0.81 倍，差距集中在 Windows Wintun 路径与部分 Linux 主机。
 
 ### 未完成与阻塞
 
-- 各 crate 的 `README.md` 尚未生成（用户稍后翻译后由 `mdt` 生成），因此 `cargo package` 仍会报缺少 README；`Cargo.toml` 的 `readme = "README.md"` 保持不变。
 - 非 `--all-features` 构建 `itun_mac` 仍会打印 12 条 `unreachable_pub`（test-util 导出在关闭特性时不可达），属于既有测试导出方式，正式评测与 `./test.sh` 均使用 `--all-features`，未在本轮改动。
 - 未发现必须修改 `hio` 的缺口；`itun` 已复用 `hio::watch`、`hio::chan`、`hio::sync`、`hio::time`、`hio::signal`、`hio::run_each` 与 `hio_buf`。mock 的本地队列仍用 `VecDeque + Notify`，因为需要按队列长度做背压与批量唤醒，`hio::chan` 门面没有直接对应的本地多生产者队列封装。
