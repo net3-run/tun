@@ -14562,3 +14562,492 @@ f88NYgThIwtgF4melTXb0w | s1 | linux/x86_64 | 44.7 | 23.7 |
 xSA-BqTlByjMTcyPLezaWg | sea | linux/x86_64 | 30.7 | 16.6 |
 eTCCf8uxLRQz1J0PzEMVYw | warm | windows/aarch64 | 6.8 | 3.8 |
 cat2eixoECW25l3LQQb4wA | winyx | windows/x86_64 | 41 | 22.9 |
+@README.md/pl/FAIyR-TAy3W361KfyFAy0A
+G-Zv8a0hDonPhONRWkq52w # itun_mux
+gNY2LJ3-juqaTqmlrgh4OQ Umożliwia wielu niezależnym wirtualnym sieciom współużytkowanie tego samego urządzenia TUN.
+8CTGFkC5yRceJhJuKBofQQ Płaszczyzna kontrolna najpierw wykazuje, że prefiksy adresów i tras routowania poszczególnych sieci nie nachodzą na siebie, a następnie sprowadza każdą zmianę do minimalnej delty; płaszczyzna danych kieruje ruch w oparciu o najdłuższe dopasowanie prefiksu adresu docelowego, przypinając zweryfikowane strumienie do odpowiedniej sieci za pomocą ograniczonego bufora strumieni.
+jRIkhQqIecq5AVZ1CGXb1w Zastosowanie w scenariuszach, w których na jednym hoście działa wiele sieci nakładkowych, a cały ruch ma być współdzielony przez jedną wirtualną kartę sieciową i jeden zestaw pętli odbioru/wysyłki przypiętych do rdzeni.
+hSPAURM6WzjoR7hZLeSyMA # Testy wydajności
+Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
+DzzedLtQehuvlq8925quUQ # Kluczowe możliwości
+CDqRG9FWpKNfiUAwiY4ZgA # Deklaracje wykluczające
+EVrB1wEGaY4IE-pX_mZtvw `MuxClaim` opisuje lokalne adresy, trasy i MTU, które dana sieć ma zajść. Listy po obu stronach traktowane są jako zbiory: po sortowaniu i eliminacji duplikatów następuje porównanie – kolejność podana przez wywołującego nie wpływa na deltę.
+m6rnCsjNrfyTsMSlBCJnEg Wewnątrz jednej deklaracji dla tego samego adresu zachowany zostaje tylko najszerszy prefiks, a dla tego samego prefiksu docelowego tylko najniższa metryka; jest to zgodne z wpisami ostatecznie zachowanymi przez kernel.
+DOoWmWuJsPybGpGGHTMM6Q `ClaimTable::upsert` najpierw przeprowadza pełną walidację, a następnie dokonuje atomowego commitu:
+JdkQzFesegYKYkD_YV_3_g Adresy muszą być deklarowalne; adresy link-local, multicast, pętlowe i niezdefiniowane zwracają `NotSupported`.
+hEUEfQXBCosK8czwAefVyw Źródło preferowane trasy musi należeć do adresów bieżącej sieci, w przeciwnym razie zwracany jest `Conflict`. Kernel zeruje źródło preferowane trasy przy zniknięciu adresu; usunięcie tego adresu przez inną sieć powoduje trwałe rozbieżności deklaracji z urządzeniem, których żadna późniejsza delta nie jest w stanie naprawić.
+jPA9Zfj4I8osSL6qvhWk5g Nowa deklaracja nie może nakładać się na adresy ani prefiksy tras pozostałych sieci, w przeciwnym razie zwracany jest `Conflict`; odrzucona deklaracja nie jest częściowo stosowana.
+ZxGE2d5lUVztIbcZAbMnfA Zmiana prefiksu adresu powoduje przepisanie przypiętych do niego tras, przywracając źródło preferowane po ponownym zamontowaniu adresu; trwałe usunięcie adresu powoduje wyczyszczenie źródła preferowanego w transach przypiętych do niego w tej sieci.
+iS9ud2EKIUpbu-w5Wt1lqg # Minimalne delty i naprawa po awarii
+IFPFgeN6VwY9AyYvw2yqFA `MuxDelta` przenosi jedynie faktycznie zmienione wpisy: dodania/usunięcia adresów, dodania/usunięcia tras, nowy minimalny MTU lub znacznik „ostatnia sieć deklarująca MTU odeszła".
+Y54elV-pmrsDDbelM6-bJg `ClaimTable::sync_ctl` odtwarza deltę na deskryptorze synchronicznym urządzenia; trzeci parametr to MTU z momentu otwarcia – używany do przywrócenia, gdy ostatnia sieć deklarująca MTU odeszła.
+X23VWID5B6KC1sWCj8pkpA Przed odtworzeniem weryfikuje się, że delta nadal odpowiada aktualnej tabeli, w tym wspólnemu MTU. Jeśli w międzyczasie nowa deklaracja wygenerowała deltę, starsza delta zwraca `Superseded` i nie cofnie urządzenia do wcześniejszego stanu.
+HZGwOm5lZogmHYO8SOmfSQ Adresy i trasy są stosowane w pierwszej kolejności, MTU jest wydawane na końcu; gdy urządzenie odrzuci dany MTU, nie blokuje to adresów i tras w tej samej delcie.
+6xdG8bZnpQRCS-txkmERBQ Usuwanie poprzedza dodawanie, dzięki czemu adres nie pojawia się krótkotrwale podwójnie; wpisy już zgadzające się ze stanem urządzenia są pomijane, co czyni ponowne odtworzenie tej samej delty idempotentnym.
+edNSD9A5eRkq2qonaWDrpQ Usunięcie adresu czyści źródło preferowane przypiętych tras, dlatego migawkę tras odczytuje się po fazie adresów, aby kolejne dodania mogły przepisać dany wiersz.
+6B0zsHCquBEtPUGUqD8DDg Awaria na dowolnym etapie oznacza tabelę jako wymagającą naprawy. Następna zmiana deklaracji ponownie zgłasza wszystkie aktualne wpisy i uzupełnia niedokończone usunięcia z awaryjnej delty; w przeciwnym wypadku adresy lub trasy usuniętej sieci pozostałyby na urządzeniu na stałe.
+TEXNQ8n8_NQrq2OywVnxKA `ClaimTable::submit` wysyła deltę przez asynchroniczny `CtlSink`, ponownie wykorzystując te same sprawdzenia świeżości i księgowanie błędów. `MuxDelta::submit` to surowy punkt wejścia do wysyłania bez tabeli: nie może porównać migawki urządzenia ani zweryfikować, czy delta jest nadal aktualna – stosuje się tam, gdzie nie ma dostępu do `ClaimTable`.
+p7zi1cajn1reAxXOO5zzGQ # Kierowanie bez blokad
+mdudsDRxuwMZAF2pMIOmkQ `MuxRouter` buduje wiadra hashowe według długości prefiksu, przeszukując od najdłuższego do najkrótszego; źródłowy adres strumienia, jeśli nie mieści się w prefiksie docelowym, musi także należeć do dopasowanej sieci.
+H9xxzcq5IJb86kzidaclvQ Ani ścieżka odbioru, ani wysyłki nie bierze blokad, nie dotyka zmiennych atomowych, nie alokuje w stercze per pakiet i nie przechodzi przez pośrednie partie buforowane:
+RJ0JibVp2j-oqlOLEUPjNg `dispatch_rx` wybiera sieć po adresie docelowym, weryfikuje przynależność adresu źródłowego, zapisuje `PktMeta::net_id`, a następnie przekazuje pakiety do wywołania zwrotnego w oryginalnej kolejności.
+HQad3Kf6vVupHB7PRZYSXg `collect_tx` weryfikuje jedynie, że adres docelowy należy do sieci wysyłającej. Sieci wirtualne to kod w tym samym procesie posiadający deskryptor urządzenia; podszywanie się adresu źródłowego to granica, której ten poziom nie jest w stanie egzekwować; sprawdzanie wyłącznie adresu docelowego pozwala sieciom legalnie używać adresów źródłowych link-local.
+j9jP_EhYl5MVjHOa2fQIog `FlowCache` używa par adresów z `itun_pkt::FlowKey` jako klucza, wybiera grupę przez `addr_hash`, stosuje 4-drożną skojarzeniowość ze stałą górną granicą `FLOW_CACHE_LIMIT` (4096 wpisów); wpisy wygasają po `FLOW_TTL_SEC` (180 s) bezczynności. Typ jest zdefiniowany w `itun_pkt`; `itun_mux` nie eksportuje już typu o tej samej nazwie. Pełne czyszczenie tablicy odbywa się w czasie stałym dzięki licznikowi epoki, bez dotyku stercy.
+DH_6Q1rux5z3wP_LpVqsJw Gorące aktualizacje bez zmiany listy prefiksów (np. tylko regulacja MTU) zachowują bufor strumieni; każda zmiana prefiksu czyści bufor, ponieważ sieć w buforze może nie posiadać już adresu docelowego, który ją przypina.
+cW3a6rVkSY3Y7bvLBqHnQg # Fasada
+01cy94c942u5GotsdiFVhA `Mux` przechowuje jednocześnie `ClaimTable` i `MuxRouter`. Jedna zmiana deklaracji aktualizuje jednocześnie tabelę kontrolną, prefiksy routowania i deltę, zapobiegając sytuacji, w której zaktualizowana jest tylko tabela, a pominięte trasy powodują, że ruch nadal trafia do usuniętej sieci.
+-o-6bk2f3SzxdF3mweLOTg Oba obiekty pozostają dostępne niezależnie: gdy płaszczyzna kontrolna i danych muszą być napędzane z różnych rdzeni, wystarczy bezpośrednio połączyć `ClaimTable` z `MuxRouter`.
+BToVobQvOJ2eIicmbQg8UA # Użycie
+NnwdmC6poJSjReJbh99EZA Poniższy przebieg odpowiada `examples/claim_router.rs`: deklaruje się dwa nie nakładające się prefiksy, weryfikuje, że konfliktująca deklaracja jest odrzucana, a następnie kieruje pakiety do odpowiedniej sieci po prefiksie docelowym.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+yGVI8BzvRiO1PN3kefiUsg use core::error::Error;
+95gKMh_V9NWdhq4pdEamJA use std::net::Ipv6Addr;
+FJJeJKEM-StHfO64Zy2pcA use itun_mux::{ClaimTable, MuxClaim, MuxRouter};
+noKudZnxkOusjfP3oPAnDA use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, PROTO_UDP, PktBatch, PktPool};
+ZcNCTMjtmL9N1WuxlKd_lw use itun_trait::{Ipv6Cidr, Ipv6Route, NetId, TunBatch, TunError, TunPkt};
+FIaKMfuCu_sJFmkKooNYWQ /// Tworzy pakiet IPv6/UDP; kierowanie odczytuje jedynie adresy, nie walidując sumy kontrolnej warstwy transportu.
+7wZjjsGjqKUHsjCQkcQOUA fn udp_packet(src: Ipv6Addr, dst: Ipv6Addr, payload: &[u8]) -> Vec<u8> {
+VhxFoBrTgpANvSv6-uc4JA let l4_len = 8 + payload.len();
+OjaD50nvH9NgzvPLqJWN8w let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];
+KJPQau2twvf2jNzJqDwwEg wire[0] = 0x60;
+zcLBQ1RpjrEaxtXRLkhpsg wire[4..6].copy_from_slice(&(l4_len as u16).to_be_bytes());
+FOFgMFZesnPvqWSsu9pX2g wire[6] = PROTO_UDP;
+DYkaIBuOHDDp3DWQWlyDaw wire[7] = 64;
+AawQg8XimBUFphRxKcBmVQ wire[8..24].copy_from_slice(&src.octets());
+2Kv-YNX81Mnbm16eq4PGmw wire[24..40].copy_from_slice(&dst.octets());
+RLJG1V0chs7BHDJM2NSqsA wire[40..42].copy_from_slice(&4000_u16.to_be_bytes());
+s93VcM9lNq4cO0kdR6Zu8A wire[42..44].copy_from_slice(&9_u16.to_be_bytes());
+o1BkZ8_ggunGOY7lN2J-9A wire[44..46].copy_from_slice(&(l4_len as u16).to_be_bytes());
+xcOXyH8uUpF_eBgKuvBXwQ wire[48..].copy_from_slice(payload);
+7J4ZHYjkC61uMu-Q2Ekzqw wire
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+6A83k0ZphZpWgLX4xPvvVQ let net_a = NetId(1);
+YhLyMFthDMIMd8rKio6tNw let net_b = NetId(2);
+r_P_XfxKUnSHbCC327a1cA let cidr_a: Ipv6Cidr = "2001:db8:a::1/64".parse()?;
+WQ7jxmIqXNx8EO4xzfjM3A let cidr_b: Ipv6Cidr = "2001:db8:b::1/64".parse()?;
+8Wk5LgNRq1pOHYEEiNQP2A let claim_a = MuxClaim {
+0OuPcNCBmXufD5Hzot9how addr_li: vec![cidr_a],
+SE-I3KXUufZ0ZTobe3sbcg route_li: vec![Ipv6Route::new("2001:db8:a::/64".parse()?, Some(cidr_a.addr()), 10)],
+oxhC4sJV2ygSdndWMXgvYQ mtu: Some(1500),
+bWHcYelh7Oiu9OkLMYoNlQ let claim_b = MuxClaim {
+lT7S3P3gsYDsbl9tUeTeOQ addr_li: vec![cidr_b],
+j21ELDJqvPhU-Z9QJRU6Bg route_li: vec![Ipv6Route::new("2001:db8:b::/64".parse()?, Some(cidr_b.addr()), 10)],
+3A9j2SVIs2iHHaG8nTpUkw mtu: Some(1400),
+8_ZFoah_o32XqOV54Dvxww let mut table = ClaimTable::new();
+stWDHtLdZTzRYME_IgjYJw let delta_a = table.upsert(net_a, claim_a.clone())?;
+qj8zps1ITnjtIbIKTjCj_Q let delta_b = table.upsert(net_b, claim_b.clone())?;
+w6GTIAScVXgOIf5wn_ui1Q println!(
+e35FRwkneELVmsToBeb89g "net_a +{} adresów +{} tras; net_b +{} adresów +{} tras; aktywny MTU={:?}",
+cSUbi5Bq-F3RDgbzxTEYWQ delta_a.add_addr_li.len(),
+gTFeSSjzgLLihCimeHUw5w delta_a.add_route_li.len(),
+KwL4FUVmZTENuLX2mYsx-g delta_b.add_addr_li.len(),
+Igwlwa-Ipsb2hhrAilt_qw delta_b.add_route_li.len(),
+toiZNhrn-okwOUrsQZw5MA table.effective_mtu()
+9NId4L9QXtzr1BkHqNkATg // Adres lub trasa może należeć tylko do jednej sieci; nakładające się deklaracje są odrzucane przed zastosowaniem.
+TYwH-NCfXII_xElYfdtlXQ let conflict = table.upsert(
+oWwFdcr0oa6WrYLcdDEVJQ NetId(3),
+fqxWAN_9rHTjastF8J88LA MuxClaim {
+0OuPcNCBmXufD5Hzot9how addr_li: vec![cidr_a],
+PVvPG9b-szr_vUxgzLII4g ..MuxClaim::default()
+vts5hb54TRM7ICAkiPUwWQ assert!(conflict.is_err());
+m_j4uB-ScX6W3JMtPIW_Yg let mut router = MuxRouter::new();
+fxQZrlD-dKlzA6_8n4HPuQ router.upsert(net_a, &claim_a);
+Abyd31jOXKkt77nSwMOaeA router.upsert(net_b, &claim_b);
+wFKUOhnqFgXNoKF_EODtHg let mut rx = PktBatch::new(PktPool::new());
+bVcpN3J03v07C4qoaju8Yg for raw in [
+yy1qZd3oVJtZBTWJkreVMw udp_packet("2001:db8:a::2".parse()?, "2001:db8:a::9".parse()?, b"net-a"),
+wpvmsymqupIs5YwwZqjLzg udp_packet("2001:db8:b::2".parse()?, "2001:db8:b::9".parse()?, b"net-b"),
+sFrWxRa4FF8ctOLCm1t5gQ let mut pkt = rx.alloc_one(DEF_HEADROOM, DEF_TAILROOM, raw.len())?;
+5kayrodfnIG0rjdvVJ4hVg if !pkt.put_payload(&raw) {
+_tMufF2d8eWEwQgaJqueeQ return Err(TunError::NoSpace.into());
+eH4_KduGz4zzLm61dakAVQ rx.push(pkt);
+bJv6W-JlzgRcf-GCUEKU3Q router.dispatch_rx(&mut rx, &mut |net, pkt| {
+_oedjAYFlGLoUYDoIwUh4g println!("Trasa do {net:?}, ładunek {} bajtów", pkt.payload().len());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+VZDa_qNPtQsVa94-1hSXXQ Przy stosowaniu delty na urządzeniu użyj deskryptora synchronicznego:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+SOB2WgnGor9NooeQ95Ppqg use itun_mux::{ClaimTable, MuxClaim};
+F-QyBilJsfnb7sPhQ-ylMA use itun_trait::{TunCfg, TunCtl};
+NGtYM0ln9bxo6CBIODxt5g fn apply(ctl: &mut impl TunCtl, table: &mut ClaimTable, cfg: &TunCfg) -> itun_trait::Result<()> {
+CmzYt6crcxVSljKtVyl5JQ let delta = table.upsert(itun_trait::NetId(1), MuxClaim::default())?;
+8RDZGklEaiLlAguJgXNSIg // Trzeci parametr to MTU z momentu otwarcia urządzenia; używany do przywrócenia, gdy ostatnia deklaracja MTU odeszła.
+cit35FtVN4O6F9i0mWKMbQ table.sync_ctl(ctl, &delta, cfg.mtu)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interfejs
+qVcRPdR79ghnqLthS1CDqg # `ClaimTable::upsert`
+ZwTD-mXhwGuaUo31CT-axg Zamienia pełną deklarację danej sieci i zwraca minimalną deltę. Przy błędzie walidacji zarówno tabela, jak i urządzenie pozostają nietknięte.
+TPsMbzLNiuOYZn-Lh-eEPg # `ClaimTable::add_addr` / `del_addr`
+FqF8fBASEBo9i7wLAHaSPw Dodaje lub usuwa jeden adres z istniejącej deklaracji i zwraca deltę. Gdy adres jest już w deklaracji lub nie istnieje, zwracana jest pusta delta bez wywołań systemowych.
+fQT_1ZzIMnW9hIPYUKMrcw # `ClaimTable::add_route` / `del_route`
+M2xZ5W73IHM7XRZYvrNPUw Dodaje lub usuwa jedną trasę z istniejącej deklaracji i zwraca deltę. Trasa jest najpierw normalizowana względem adresów sieci, a dopiero potem porównywana.
+NDhN0T0ac53CwDPCSsex1Q # `ClaimTable::remove`
+4FTfSS5aV7yga9Ks0Mo0Cg Odejmuje sieć i zwraca wszystkie zwolnione adresy i trasy.
+R9g1SShXdZLqFvYbYAYdXw # `ClaimTable::claim` / `effective_mtu`
+UXDjGsmwqLEMm0PLFbnL-w Odczytuje bieżącą deklarację danej sieci oraz minimalny MTU wszystkich zamontowanych sieci.
+cSnbIziWIRsg0xlSJBCQ0Q # `ClaimTable::sync_ctl`
+8zZ8BDbGvWXuySNAuVT5rA Odtwarza deltę na `TunCtl`. Najpierw sprawdza świeżość; przy awarii zapisuje stan wymagający naprawy; MTU jest wydawane na końcu.
+PfLxgzGSphDCeo5bBTvF9Q # `ClaimTable::submit`
+pvaJJt8jbpDXLPNQMgTeng Wysyła deltę asynchronicznie przez `CtlSink`; walidacja i księgowanie błędów identyczne jak w `sync_ctl`.
+dSCOCVN4Ks745blXu-ZwXA # `MuxDelta::is_empty`
+o2oZhdKiPNNs9Cw4p5dihQ Sprawdza, czy delta nie zawiera żadnych operacji na urządzeniu.
+YUKQELvddw0vG02gW6kYiw # `MuxDelta::submit`
+HPRGb5XHDPv82pEYqKbcBw Bezpośrednio wysyła deltę, gdy nie ma `ClaimTable`: najpierw usuwanie, potem dodawanie, na końcu MTU. Nie można zweryfikować świeżości; powtarzana wysyłka konwerguje jedynie dzięki idempotencji operacji urządzenia.
+6J6ZLrJknnuGvNODBDZFcw # `MuxRouter::upsert`
+jSB5sgWgw5DW0emLtZ9nUw Instaluje lub zamienia prefiksy docelowe należące do danej sieci. Lista prefiksów jest porównywana po normalizacji; wiadra są odbudowywane i bufor strumieni czyszczony tylko przy zmianie listy.
+QCoyTy2EWdFO42RXGJ1Lqg # `MuxRouter::remove`
+8NgOj0Cg0y5tBKcuQ4GW_g Odejmuje sieć i czyści przypięte strumienie.
+qPZ-034RI3NPKky0jE1-0w # `MuxRouter::dispatch_rx`
+VLb53CuBlgBfkqIj8Ttcmg Dokonuje najdłuższego dopasowania prefiksu adresu docelowego, weryfikuje przynależność adresu źródłowego, zapisuje `net_id` i przekazuje do wywołania zwrotnego. Pakiety bez dopasowania lub o źródle nie należącym do tej sieci są odrzucane.
+GDql3ClqM6JdEkdD3D9Ovg # `MuxRouter::collect_tx`
+icL--nczbjQ7C0HdMgiJTw Łączy pakiety, których adres docelowy należy do `net`, w partię wyjściową karty sieciowej, zapisując `net_id`; pozostałe pakiety są odrzucane.
+lsl7dnWzyKOL-M2aOpyegg # `MuxRouter::flow_len`
+EbuUe0jxPHQ8o8RmGa6Irg Zwraca bieżącą liczbę przypiętych strumieni, służącą do obserwacji fluktuacji bufora.
+w7H91vB_KCwE9lqxIEUPnA # `FlowCache::get` / `insert`
+41TszxIK2A8hh3IlVuNwCg Publiczne interfejsy odczytu i zapisu bufora; typ klucza pochodzi z `itun_pkt`:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+dusLJrhF_xxPgI9hE_35Ow use itun_mux::FlowCache;
+cpE4xykeEYp3La-oPi7LqA use itun_pkt::FlowKey;
+f7Zd0TIB3__tmlxdEdVXHA use itun_trait::NetId;
+sXoVHqIx0vGnaY1ncUxHlQ fn pin_flow(cache: &mut FlowCache, src: u128, dst: u128, now_sec: u64) -> Option<NetId> {
+flh8GO6rMllfDHe6uLV9dQ // Klucz zawierający tylko parę adresów; pozostałe pola to implementacja wewnętrzna itun_pkt.
+SKNQ5vGbg-yne8Dmm1tOaw let key = FlowKey::new(src, dst);
+DardKd5QPSxypqB-05cHSQ cache.insert(key, NetId(1), now_sec);
+U8t3X5q5HPWQCbcwosw_Kg cache.get(key, now_sec)
+j9puHgaNvpb1sY_XsgqlVw ```
+GrYSDbv5Nyc8EJ38h1Rg8Q `get` nie odświeża znacznika czasu, `insert` przy pełnej grupie nadpisuje wpis przeterminowany lub najstarszy.
+eOPSS9maUwgC3J5zno8eDA # `Mux`
+AYJMOZsFqQsRKGQrXmbL9A `new`, `upsert`, `remove`, `router_mut`. `upsert` aktualizuje jednocześnie tabelę deklaracji i prefiksy routowania; przy odrzuceniu żadna z dwóch części nie zostaje zmodyfikowana.
+_pwGPvgBQIIMungOEneVFA # Zależności
+v-3qB32wwCbggCrIp-P_0w [itun_trait](https://crates.io/crates/itun_trait): adresy, trasy, `TunCtl`, `CtlSink` i `NetId`.
+HeW8hIUBkc7PY_94Jzh8fg [itun_pkt](https://crates.io/crates/itun_pkt): parsowanie IPv6, partie pakietów i klucz bufora strumieni `FlowKey`.
+3IabZF1qmolOIO1nYp-IHg [ihash](https://crates.io/crates/ihash): haszowanie tabeli prefiksów i bufora strumieni.
+INcVgrks9Os8V8F14k0sZg [coarsetime](https://crates.io/crates/coarsetime): zegar o grubej granulacji dla bufora strumieni.
+GNakZMKWONZNsIWmoFjxLQ # Szczegóły testów wydajności
+CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
+@README.md/pt/FAIyR-TAy3W361KfyFAy0A
+G-Zv8a0hDonPhONRWkq52w # itun_mux
+gNY2LJ3-juqaTqmlrgh4OQ Permite que várias redes virtuais independentes compartilhem o mesmo dispositivo TUN.
+8CTGFkC5yRceJhJuKBofQQ O plano de controle primeiro comprova que os endereços e os prefixos de rota das redes não se sobrepõem e, em seguida, condensa cada alteração no delta mínimo; o plano de dados distribui o tráfego pela correspondência do prefixo mais longo do endereço de destino e usa um cache de fluxos limitado para fixar os fluxos validados na rede correspondente.
+jRIkhQqIecq5AVZ1CGXb1w Adequado para cenários em que várias redes de sobreposição são executadas no mesmo host e se deseja que todo o tráfego compartilhe uma única placa de rede virtual e um único loop de transmissão e recepção com afinidade de núcleos.
+hSPAURM6WzjoR7hZLeSyMA # Avaliação de desempenho
+Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
+DzzedLtQehuvlq8925quUQ # Recursos principais
+CDqRG9FWpKNfiUAwiY4ZgA # Declarações mutuamente exclusivas
+EVrB1wEGaY4IE-pX_mZtvw `MuxClaim` descreve os endereços locais, as rotas e a MTU que uma rede pretende ocupar. As listas de ambos os lados são tratadas como conjuntos: são ordenadas e desduplicadas antes da comparação, e a ordem fornecida pelo chamador não afeta o delta.
+m6rnCsjNrfyTsMSlBCJnEg Dentro da mesma declaração, apenas o prefixo mais abrangente é mantido para um mesmo endereço, e apenas a métrica mais baixa é mantida para um mesmo prefixo de destino; isso é consistente com as entradas que o kernel acaba por reter.
+DOoWmWuJsPybGpGGHTMM6Q `ClaimTable::upsert` realiza primeiro todas as validações e só depois efetiva tudo de uma vez:
+JdkQzFesegYKYkD_YV_3_g Os endereços devem ser declaráveis; endereços de enlace local, multicast, de loopback e não especificados retornam `NotSupported`.
+hEUEfQXBCosK8czwAefVyw A origem preferencial de uma rota deve pertencer aos endereços desta rede; caso contrário, retorna `Conflict`. O kernel desvincula a origem preferencial da rota quando o endereço desaparece; se outra rede remover esse endereço, a declaração ficará permanentemente à frente do dispositivo, sem que nenhum delta posterior consiga corrigir isso.
+jPA9Zfj4I8osSL6qvhWk5g A nova declaração não pode se sobrepor aos endereços nem aos prefixos de rota das demais redes; caso contrário, retorna `Conflict`. Uma declaração rejeitada não é aplicada parcialmente.
+ZxGE2d5lUVztIbcZAbMnfA A alteração do prefixo de um endereço reescreve também as rotas fixadas a ele, fazendo com que a origem preferencial seja restaurada após a reinstalação do endereço; quando um endereço é removido permanentemente, as rotas dessa rede fixadas a ele têm a origem preferencial removida.
+iS9ud2EKIUpbu-w5Wt1lqg # Deltas mínimos e recuperação de falhas
+IFPFgeN6VwY9AyYvw2yqFA `MuxDelta` transporta apenas as entradas que realmente mudaram: adições e remoções de endereços, adições e remoções de rotas, a nova MTU mínima ou um marcador indicando que “a última rede que declarava uma MTU já saiu”.
+Y54elV-pmrsDDbelM6-bJg `ClaimTable::sync_ctl` reproduz o delta no handle síncrono do dispositivo; o terceiro parâmetro é a MTU usada na abertura do dispositivo, restaurada por meio dele quando a última rede que declarava uma MTU sai.
+X23VWID5B6KC1sWCj8pkpA Antes da reprodução, valida se o delta ainda corresponde à tabela atual, inclusive à MTU compartilhada. Se novas declarações tiverem gerado deltas nesse intervalo, o delta antigo retorna `Superseded` e não faz o dispositivo regredir a um estado anterior.
+HZGwOm5lZogmHYO8SOmfSQ Os endereços e as rotas são aplicados primeiro, e a MTU é enviada por último; se o dispositivo rejeitar uma MTU, isso não impedirá a aplicação dos endereços e das rotas do mesmo delta.
+6xdG8bZnpQRCS-txkmERBQ As remoções precedem as adições, de modo que um endereço não aparece duas vezes, nem por um instante; as entradas que já correspondem ao dispositivo são ignoradas, tornando idempotente a reprodução do mesmo delta.
+edNSD9A5eRkq2qonaWDrpQ A remoção de um endereço limpa a origem preferencial das rotas fixadas; portanto, o instantâneo das rotas é lido após a fase de endereços, para que as adições seguintes possam reescrever essa linha.
+6B0zsHCquBEtPUGUqD8DDg Qualquer falha em uma etapa marca a tabela como pendente de reparo. A próxima alteração de declaração volta a informar todas as entradas atuais e acrescenta as remoções não concluídas do delta que falhou; caso contrário, os endereços ou as rotas de uma rede já removida permanecerão para sempre no dispositivo.
+TEXNQ8n8_NQrq2OywVnxKA `ClaimTable::submit` envia por meio do `CtlSink` assíncrono, reutilizando as mesmas validações de atualidade e a contabilização de falhas. `MuxDelta::submit` é o ponto de entrada para envio direto quando não há uma tabela disponível: ele não consegue comparar o instantâneo do dispositivo nem validar se o delta ainda é atual, e só se aplica a locais onde não é possível obter um `ClaimTable`.
+p7zi1cajn1reAxXOO5zzGQ # Distribuição sem bloqueios
+mdudsDRxuwMZAF2pMIOmkQ `MuxRouter` cria buckets de hash por comprimento de prefixo e consulta do prefixo mais longo ao mais curto; se o endereço de origem de um mesmo fluxo não estiver dentro do prefixo de destino, ele também deverá pertencer à rede encontrada pela correspondência.
+H9xxzcq5IJb86kzidaclvQ Os caminhos de transmissão e recepção não adquirem bloqueios, não acessam variáveis atômicas, não fazem alocações de heap por pacote e não passam por lotes intermediários de armazenamento temporário:
+RJ0JibVp2j-oqlOLEUPjNg `dispatch_rx` seleciona a rede pelo endereço de destino, valida a procedência do endereço de origem, grava `PktMeta::net_id` e entrega os pacotes ao callback na ordem original.
+HQad3Kf6vVupHB7PRZYSXg `collect_tx` valida apenas se o endereço de destino pertence à rede remetente. As redes virtuais são código no mesmo processo que possui handles do dispositivo; a falsificação do endereço de origem não é uma fronteira que esta camada possa proteger. Verificar apenas o destino também permite que as redes usem legitimamente endereços de origem de enlace local.
+j9jP_EhYl5MVjHOa2fQIog `FlowCache` usa como chave o par de endereços de `itun_pkt::FlowKey`, seleciona o conjunto com `addr_hash` e adota uma organização associativa por conjuntos de 4 vias, com limite fixo `FLOW_CACHE_LIMIT`（4096 entradas）; as entradas expiram após ficarem sem uso por `FLOW_TTL_SEC`（180 segundos）. Os tipos são definidos por `itun_pkt`, e `itun_mux` não exporta mais tipos com os mesmos nomes. A limpeza de toda a tabela é feita em tempo constante por meio de um número de geração, sem tocar no heap.
+DH_6Q1rux5z3wP_LpVqsJw Uma atualização a quente que não altere a lista de prefixos（por exemplo, apenas ajustar a MTU）preserva o cache de fluxos; qualquer alteração nos prefixos limpa o cache, pois a rede armazenada nele pode já não possuir o endereço de destino ao qual o fluxo está fixado.
+cW3a6rVkSY3Y7bvLBqHnQg # Fachada
+01cy94c942u5GotsdiFVhA `Mux` mantém simultaneamente `ClaimTable` e `MuxRouter`. Uma única alteração de declaração atualiza a tabela de controle, os prefixos de roteamento e o delta ao mesmo tempo, evitando que apenas a tabela seja atualizada e as rotas sejam esquecidas, o que faria o tráfego continuar sendo encaminhado a uma rede já removida.
+-o-6bk2f3SzxdF3mweLOTg Os dois objetos também podem continuar sendo usados de forma independente: quando for necessário acionar o plano de controle e o plano de dados a partir de núcleos diferentes, basta combinar diretamente `ClaimTable` e `MuxRouter`.
+BToVobQvOJ2eIicmbQg8UA # Uso
+NnwdmC6poJSjReJbh99EZA O fluxo abaixo corresponde a `examples/claim_router.rs`: declara dois prefixos que não se sobrepõem, verifica se uma declaração conflitante é rejeitada e, em seguida, entrega os pacotes à rede correspondente conforme o prefixo de destino.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+yGVI8BzvRiO1PN3kefiUsg use core::error::Error;
+95gKMh_V9NWdhq4pdEamJA use std::net::Ipv6Addr;
+FJJeJKEM-StHfO64Zy2pcA use itun_mux::{ClaimTable, MuxClaim, MuxRouter};
+noKudZnxkOusjfP3oPAnDA use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, PROTO_UDP, PktBatch, PktPool};
+ZcNCTMjtmL9N1WuxlKd_lw use itun_trait::{Ipv6Cidr, Ipv6Route, NetId, TunBatch, TunError, TunPkt};
+FIaKMfuCu_sJFmkKooNYWQ /// Constrói um pacote IPv6/UDP; a distribuição lê apenas os endereços e não valida a soma de verificação da camada de transporte.
+7wZjjsGjqKUHsjCQkcQOUA fn udp_packet(src: Ipv6Addr, dst: Ipv6Addr, payload: &[u8]) -> Vec<u8> {
+VhxFoBrTgpANvSv6-uc4JA let l4_len = 8 + payload.len();
+OjaD50nvH9NgzvPLqJWN8w let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];
+KJPQau2twvf2jNzJqDwwEg wire[0] = 0x60;
+zcLBQ1RpjrEaxtXRLkhpsg wire[4..6].copy_from_slice(&(l4_len as u16).to_be_bytes());
+FOFgMFZesnPvqWSsu9pX2g wire[6] = PROTO_UDP;
+DYkaIBuOHDDp3DWQWlyDaw wire[7] = 64;
+AawQg8XimBUFphRxKcBmVQ wire[8..24].copy_from_slice(&src.octets());
+2Kv-YNX81Mnbm16eq4PGmw wire[24..40].copy_from_slice(&dst.octets());
+RLJG1V0chs7BHDJM2NSqsA wire[40..42].copy_from_slice(&4000_u16.to_be_bytes());
+s93VcM9lNq4cO0kdR6Zu8A wire[42..44].copy_from_slice(&9_u16.to_be_bytes());
+o1BkZ8_ggunGOY7lN2J-9A wire[44..46].copy_from_slice(&(l4_len as u16).to_be_bytes());
+xcOXyH8uUpF_eBgKuvBXwQ wire[48..].copy_from_slice(payload);
+7J4ZHYjkC61uMu-Q2Ekzqw wire
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+6A83k0ZphZpWgLX4xPvvVQ let net_a = NetId(1);
+YhLyMFthDMIMd8rKio6tNw let net_b = NetId(2);
+r_P_XfxKUnSHbCC327a1cA let cidr_a: Ipv6Cidr = "2001:db8:a::1/64".parse()?;
+WQ7jxmIqXNx8EO4xzfjM3A let cidr_b: Ipv6Cidr = "2001:db8:b::1/64".parse()?;
+8Wk5LgNRq1pOHYEEiNQP2A let claim_a = MuxClaim {
+0OuPcNCBmXufD5Hzot9how addr_li: vec![cidr_a],
+SE-I3KXUufZ0ZTobe3sbcg route_li: vec![Ipv6Route::new("2001:db8:a::/64".parse()?, Some(cidr_a.addr()), 10)],
+oxhC4sJV2ygSdndWMXgvYQ mtu: Some(1500),
+bWHcYelh7Oiu9OkLMYoNlQ let claim_b = MuxClaim {
+lT7S3P3gsYDsbl9tUeTeOQ addr_li: vec![cidr_b],
+j21ELDJqvPhU-Z9QJRU6Bg route_li: vec![Ipv6Route::new("2001:db8:b::/64".parse()?, Some(cidr_b.addr()), 10)],
+3A9j2SVIs2iHHaG8nTpUkw mtu: Some(1400),
+8_ZFoah_o32XqOV54Dvxww let mut table = ClaimTable::new();
+stWDHtLdZTzRYME_IgjYJw let delta_a = table.upsert(net_a, claim_a.clone())?;
+qj8zps1ITnjtIbIKTjCj_Q let delta_b = table.upsert(net_b, claim_b.clone())?;
+w6GTIAScVXgOIf5wn_ui1Q println!(
+e35FRwkneELVmsToBeb89g "net_a +{} endereços +{} rotas; net_b +{} endereços +{} rotas; MTU efetiva={:?}",
+cSUbi5Bq-F3RDgbzxTEYWQ delta_a.add_addr_li.len(),
+gTFeSSjzgLLihCimeHUw5w delta_a.add_route_li.len(),
+KwL4FUVmZTENuLX2mYsx-g delta_b.add_addr_li.len(),
+Igwlwa-Ipsb2hhrAilt_qw delta_b.add_route_li.len(),
+toiZNhrn-okwOUrsQZw5MA table.effective_mtu()
+9NId4L9QXtzr1BkHqNkATg // Um endereço ou rota só pode pertencer a uma rede; declarações sobrepostas são rejeitadas antes de serem aplicadas.
+TYwH-NCfXII_xElYfdtlXQ let conflict = table.upsert(
+oWwFdcr0oa6WrYLcdDEVJQ NetId(3),
+fqxWAN_9rHTjastF8J88LA MuxClaim {
+0OuPcNCBmXufD5Hzot9how addr_li: vec![cidr_a],
+PVvPG9b-szr_vUxgzLII4g ..MuxClaim::default()
+vts5hb54TRM7ICAkiPUwWQ assert!(conflict.is_err());
+m_j4uB-ScX6W3JMtPIW_Yg let mut router = MuxRouter::new();
+fxQZrlD-dKlzA6_8n4HPuQ router.upsert(net_a, &claim_a);
+Abyd31jOXKkt77nSwMOaeA router.upsert(net_b, &claim_b);
+wFKUOhnqFgXNoKF_EODtHg let mut rx = PktBatch::new(PktPool::new());
+bVcpN3J03v07C4qoaju8Yg for raw in [
+yy1qZd3oVJtZBTWJkreVMw udp_packet("2001:db8:a::2".parse()?, "2001:db8:a::9".parse()?, b"net-a"),
+wpvmsymqupIs5YwwZqjLzg udp_packet("2001:db8:b::2".parse()?, "2001:db8:b::9".parse()?, b"net-b"),
+sFrWxRa4FF8ctOLCm1t5gQ let mut pkt = rx.alloc_one(DEF_HEADROOM, DEF_TAILROOM, raw.len())?;
+5kayrodfnIG0rjdvVJ4hVg if !pkt.put_payload(&raw) {
+_tMufF2d8eWEwQgaJqueeQ return Err(TunError::NoSpace.into());
+eH4_KduGz4zzLm61dakAVQ rx.push(pkt);
+bJv6W-JlzgRcf-GCUEKU3Q router.dispatch_rx(&mut rx, &mut |net, pkt| {
+_oedjAYFlGLoUYDoIwUh4g println!("Roteado para {net:?}, carga útil de {} bytes", pkt.payload().len());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+VZDa_qNPtQsVa94-1hSXXQ Ao aplicar o delta ao dispositivo, use o handle síncrono:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+SOB2WgnGor9NooeQ95Ppqg use itun_mux::{ClaimTable, MuxClaim};
+F-QyBilJsfnb7sPhQ-ylMA use itun_trait::{TunCfg, TunCtl};
+NGtYM0ln9bxo6CBIODxt5g fn apply(ctl: &mut impl TunCtl, table: &mut ClaimTable, cfg: &TunCfg) -> itun_trait::Result<()> {
+CmzYt6crcxVSljKtVyl5JQ let delta = table.upsert(itun_trait::NetId(1), MuxClaim::default())?;
+8RDZGklEaiLlAguJgXNSIg // O terceiro parâmetro é a MTU usada na abertura do dispositivo; ela é restaurada quando a última rede que declarou MTU sai.
+cit35FtVN4O6F9i0mWKMbQ table.sync_ctl(ctl, &delta, cfg.mtu)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interface
+qVcRPdR79ghnqLthS1CDqg # `ClaimTable::upsert`
+ZwTD-mXhwGuaUo31CT-axg Substitui a declaração completa de uma rede e retorna o delta mínimo. Se a validação falhar, nem a tabela nem o dispositivo são alterados.
+TPsMbzLNiuOYZn-Lh-eEPg # `ClaimTable::add_addr` / `del_addr`
+FqF8fBASEBo9i7wLAHaSPw Adiciona ou remove um endereço de uma declaração existente e retorna o delta. Se o endereço já estiver na declaração ou já não existir, retorna um delta vazio, sem gerar chamadas de sistema.
+fQT_1ZzIMnW9hIPYUKMrcw # `ClaimTable::add_route` / `del_route`
+M2xZ5W73IHM7XRZYvrNPUw Adiciona ou remove uma rota de uma declaração existente e retorna o delta. A rota é primeiro normalizada com base nos endereços da rede e só depois participa da comparação.
+NDhN0T0ac53CwDPCSsex1Q # `ClaimTable::remove`
+4FTfSS5aV7yga9Ks0Mo0Cg Remove uma rede e retorna todos os endereços e rotas que ela liberou.
+R9g1SShXdZLqFvYbYAYdXw # `ClaimTable::claim` / `effective_mtu`
+UXDjGsmwqLEMm0PLFbnL-w Lê a declaração atual de uma rede e a MTU mínima entre as declarações de todas as redes anexadas.
+cSnbIziWIRsg0xlSJBCQ0Q # `ClaimTable::sync_ctl`
+8zZ8BDbGvWXuySNAuVT5rA Reproduz o delta em `TunCtl`. Verifica primeiro a atualidade e, em caso de falha, registra o estado de reparo pendente; a MTU é enviada por último.
+PfLxgzGSphDCeo5bBTvF9Q # `ClaimTable::submit`
+pvaJJt8jbpDXLPNQMgTeng Envia o delta de forma assíncrona por `CtlSink`, com as mesmas validações e contabilização de falhas de `sync_ctl`.
+dSCOCVN4Ks745blXu-ZwXA # `MuxDelta::is_empty`
+o2oZhdKiPNNs9Cw4p5dihQ Determina se o delta não contém nenhuma operação de dispositivo.
+YUKQELvddw0vG02gW6kYiw # `MuxDelta::submit`
+HPRGb5XHDPv82pEYqKbcBw Sem um `ClaimTable`, envia o delta diretamente: primeiro as remoções, depois as adições e, por último, a MTU. Não é possível validar a atualidade; envios repetidos dependem apenas da idempotência das operações do dispositivo para convergir.
+6J6ZLrJknnuGvNODBDZFcw # `MuxRouter::upsert`
+jSB5sgWgw5DW0emLtZ9nUw Instala ou substitui os prefixos de destino pertencentes a uma rede. A lista de prefixos é comparada após a normalização; os buckets só são reconstruídos e o cache de fluxos só é limpo quando a lista muda.
+QCoyTy2EWdFO42RXGJ1Lqg # `MuxRouter::remove`
+8NgOj0Cg0y5tBKcuQ4GW_g Remove a rede e limpa os fluxos fixados.
+qPZ-034RI3NPKky0jE1-0w # `MuxRouter::dispatch_rx`
+VLb53CuBlgBfkqIj8Ttcmg Faz a correspondência do prefixo mais longo pelo endereço de destino, valida a procedência do endereço de origem, grava `net_id` e entrega o pacote ao callback. Pacotes sem correspondência ou cuja origem não pertença à rede são descartados.
+GDql3ClqM6JdEkdD3D9Ovg # `MuxRouter::collect_tx`
+icL--nczbjQ7C0HdMgiJTw Acrescenta ao lote de saída da placa de rede os pacotes cujo endereço de destino pertence a `net` e grava `net_id`; os demais pacotes são descartados.
+lsl7dnWzyKOL-M2aOpyegg # `MuxRouter::flow_len`
+EbuUe0jxPHQ8o8RmGa6Irg Retorna o número atual de fluxos fixados, para monitorar a rotatividade do cache.
+w7H91vB_KCwE9lqxIEUPnA # `FlowCache::get` / `insert`
+41TszxIK2A8hh3IlVuNwCg Interfaces públicas de consulta e gravação do cache; o tipo da chave vem de `itun_pkt`:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+dusLJrhF_xxPgI9hE_35Ow use itun_mux::FlowCache;
+cpE4xykeEYp3La-oPi7LqA use itun_pkt::FlowKey;
+f7Zd0TIB3__tmlxdEdVXHA use itun_trait::NetId;
+sXoVHqIx0vGnaY1ncUxHlQ fn pin_flow(cache: &mut FlowCache, src: u128, dst: u128, now_sec: u64) -> Option<NetId> {
+flh8GO6rMllfDHe6uLV9dQ // Chave que contém apenas o par de endereços; os demais campos são detalhes internos de implementação de itun_pkt.
+SKNQ5vGbg-yne8Dmm1tOaw let key = FlowKey::new(src, dst);
+DardKd5QPSxypqB-05cHSQ cache.insert(key, NetId(1), now_sec);
+U8t3X5q5HPWQCbcwosw_Kg cache.get(key, now_sec)
+j9puHgaNvpb1sY_XsgqlVw ```
+GrYSDbv5Nyc8EJ38h1Rg8Q `get` não atualiza a marca de tempo; `insert`, quando o conjunto está cheio, sobrescreve uma entrada expirada ou a mais antiga.
+eOPSS9maUwgC3J5zno8eDA # `Mux`
+AYJMOZsFqQsRKGQrXmbL9A `new`、`upsert`、`remove`、`router_mut`. `upsert` atualiza simultaneamente a tabela de declarações e os prefixos de rota; se for rejeitado, nenhuma das duas metades é alterada.
+_pwGPvgBQIIMungOEneVFA # Dependências
+v-3qB32wwCbggCrIp-P_0w [itun_trait](https://crates.io/crates/itun_trait): endereços, rotas, `TunCtl`, `CtlSink` e `NetId`.
+HeW8hIUBkc7PY_94Jzh8fg [itun_pkt](https://crates.io/crates/itun_pkt): análise de IPv6, lotes de pacotes e a chave de cache de fluxos `FlowKey`.
+3IabZF1qmolOIO1nYp-IHg [ihash](https://crates.io/crates/ihash): hash para a tabela de prefixos e o cache de fluxos.
+INcVgrks9Os8V8F14k0sZg [coarsetime](https://crates.io/crates/coarsetime): relógio de baixa resolução para o cache de fluxos.
+GNakZMKWONZNsIWmoFjxLQ # Detalhes da avaliação de desempenho
+CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
+@README.md/gu/FAIyR-TAy3W361KfyFAy0A
+G-Zv8a0hDonPhONRWkq52w # itun_mux
+gNY2LJ3-juqaTqmlrgh4OQ બહુવિધ સ્વતંત્ર વર્ચ્યુઅલ નેટવર્ક્સ એક જ TUN ઉપકરણનો સંયુક્ત ઉપયોગ કરી શકે છે.
+8CTGFkC5yRceJhJuKBofQQ કંટ્રોલ પ્લેન પહેલા સાબિત કરે છે કે દરેક નેટવર્કના સરનામાં અને રૂટ પ્રીફિક્સ પરસ્પર ઓવરલેપ થતાં નથી, પછી દરેક ફેરફારને લઘુત્તમ ડેલ્ટામાં સંકુચિત કરે છે; ડેટા પ્લેન લક્ષ્ય સરનામાના સૌથી લાંબા પ્રીફિક્સ મેચ પ્રમાણે ટ્રાફિક વહેંચે છે અને મર્યાદિત ફ્લો કૅશ વડે ચકાસાયેલા ફ્લોને અનુરૂપ નેટવર્ક પર પિન કરે છે.
+jRIkhQqIecq5AVZ1CGXb1w એક જ હોસ્ટ પર બહુવિધ ઓવરલે નેટવર્ક્સ ચલાવવા હોય અને આખો ટ્રાફિક એક જ વર્ચ્યુઅલ NIC તથા એક જ કોર-પિન્ડ રિસીવ/ટ્રાન્સમિટ લૂપ શેર કરે તેવું જોઈએ હોય એવી પરિસ્થિતિઓ માટે યોગ્ય છે.
+hSPAURM6WzjoR7hZLeSyMA # પ્રદર્શન મૂલ્યાંકન
+Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
+DzzedLtQehuvlq8925quUQ # મુખ્ય ક્ષમતાઓ
+CDqRG9FWpKNfiUAwiY4ZgA # પરસ્પર અનન્ય ક્લેમ્સ
+EVrB1wEGaY4IE-pX_mZtvw `MuxClaim` કોઈ નેટવર્ક દ્વારા કબજે કરવાના સ્થાનિક સરનામાં, રૂટ્સ અને MTU નોંધે છે. બંને બાજુની યાદીઓને સેટ તરીકે ગણવામાં આવે છે: સૉર્ટ કરી, ડુપ્લિકેટ દૂર કર્યા પછી સરખામણી કરવામાં આવે છે; કૉલર આપેલો ક્રમ ડેલ્ટાને અસર કરતો નથી.
+m6rnCsjNrfyTsMSlBCJnEg એક જ ક્લેમમાં, એક જ સરનામા માટે ફક્ત સૌથી પહોળું પ્રીફિક્સ રાખવામાં આવે છે અને એક જ લક્ષ્ય પ્રીફિક્સ માટે ફક્ત સૌથી ઓછો metric રાખવામાં આવે છે; આ કર્નલ આખરે રાખે છે તે એન્ટ્રીઓ સાથે સુસંગત છે.
+DOoWmWuJsPybGpGGHTMM6Q `ClaimTable::upsert` પહેલા તમામ ચકાસણીઓ કરે છે અને પછી એક જ વારમાં કમિટ કરે છે:
+JdkQzFesegYKYkD_YV_3_g સરનામાં ક્લેમ કરી શકાય તેવાં હોવાં જોઈએ; લિંક-લોકલ, મલ્ટિકાસ્ટ, લૂપબૅક અને અનિર્દિષ્ટ સરનામાં `NotSupported` પરત આપે છે.
+hEUEfQXBCosK8czwAefVyw રૂટનો પસંદગીનો સ્ત્રોત આ નેટવર્કના સરનામાંમાંનો હોવો જોઈએ, નહીંતર `Conflict` પરત આપવામાં આવે છે. સરનામું અદૃશ્ય થાય ત્યારે કર્નલ રૂટનો પસંદગીનો સ્ત્રોત અલગ કરી દે છે; બીજું નેટવર્ક તે સરનામું દૂર કરે તો આ ક્લેમ ઉપકરણની સ્થિતિ કરતાં કાયમ માટે આગળ રહી જશે અને પછીનો કોઈ ડેલ્ટા તેને સુધારી શકશે નહીં.
+jPA9Zfj4I8osSL6qvhWk5g નવો ક્લેમ અન્ય નેટવર્ક્સના સરનામાં કે રૂટ પ્રીફિક્સ સાથે ઓવરલેપ થવો જોઈએ નહીં, નહીંતર `Conflict` પરત આપવામાં આવે છે; નકારાયેલ ક્લેમ અર્ધો લાગુ થતો નથી.
+ZxGE2d5lUVztIbcZAbMnfA સરનામાનું પ્રીફિક્સ બદલવાથી તેને પિન કરનારા રૂટ્સ પણ ફરી લખાય છે, જેથી સરનામું પાછું ઇન્સ્ટોલ થયા પછી પસંદગીનો સ્ત્રોત પુનઃસ્થાપિત થાય; સરનામું કાયમ માટે દૂર થાય ત્યારે, તે નેટવર્કના તેને પિન કરનારા રૂટ્સ પસંદગીનો સ્ત્રોત સાફ કરી દે છે.
+iS9ud2EKIUpbu-w5Wt1lqg # લઘુત્તમ ડેલ્ટા અને નિષ્ફળતા પછીનું સમારકામ
+IFPFgeN6VwY9AyYvw2yqFA `MuxDelta` ફક્ત ખરેખર બદલાયેલી એન્ટ્રીઓ લઈ જાય છે: સરનામાં ઉમેરવા કે કાઢી નાખવા, રૂટ્સ ઉમેરવા કે કાઢી નાખવા, નવો ન્યૂનતમ MTU, અથવા “MTU ક્લેમ કરનાર છેલ્લું નેટવર્ક છૂટી ગયું છે” એવો ફ્લૅગ.
+Y54elV-pmrsDDbelM6-bJg `ClaimTable::sync_ctl` ડેલ્ટાને સિંક્રનસ ઉપકરણ હૅન્ડલ પર રિપ્લે કરે છે; ત્રીજો પરિમાણ ઉપકરણ ખોલવામાં આવ્યું ત્યારેનો MTU છે: MTU ક્લેમ કરનાર છેલ્લું નેટવર્ક છૂટી જાય ત્યારે તેનો ઉપયોગ MTU પુનઃસ્થાપિત કરવા થાય છે.
+X23VWID5B6KC1sWCj8pkpA રિપ્લે પહેલાં, શેર કરેલા MTU સહિત, ડેલ્ટા હજુ વર્તમાન ટેબલને અનુરૂપ છે કે નહીં તે ચકાસવામાં આવે છે. તે દરમિયાન નવા ક્લેમથી બીજો ડેલ્ટા ઉત્પન્ન થયો હોય તો જૂનો ડેલ્ટા `Superseded` પરત આપે છે અને ઉપકરણને જૂની સ્થિતિમાં પાછું ધકેલતો નથી.
+HZGwOm5lZogmHYO8SOmfSQ સરનામાં અને રૂટ્સ પહેલા લાગુ થાય છે અને MTU છેલ્લે ઉપકરણને મોકલવામાં આવે છે; ઉપકરણ કોઈ MTU નકારે તો એ જ ડેલ્ટાના સરનામાં અને રૂટ્સ પણ સાથે અટકી જતા નથી.
+6xdG8bZnpQRCS-txkmERBQ કાઢી નાખવાની ક્રિયા ઉમેરવા કરતાં પહેલાં થાય છે, તેથી સરનામું ટૂંકા ગાળા માટે પણ બે વાર દેખાતું નથી; ઉપકરણ સાથે પહેલેથી મેચ થતી એન્ટ્રીઓ અવગણવામાં આવે છે, તેથી એક જ ડેલ્ટાનું પુનઃરિપ્લે આઇડેમ્પોટન્ટ છે.
+edNSD9A5eRkq2qonaWDrpQ સરનામું કાઢી નાખવાથી પિન કરેલા રૂટનો પસંદગીનો સ્ત્રોત સાફ થઈ જાય છે, તેથી રૂટ સ્નૅપશોટ સરનામાના તબક્કા પછી વાંચવામાં આવે છે, જેથી પછીનો ઉમેરો તે પંક્તિ ફરી લખી શકે.
+6B0zsHCquBEtPUGUqD8DDg કોઈપણ પગલું નિષ્ફળ જાય તો ટેબલને સમારકામ બાકી તરીકે ચિહ્નિત કરવામાં આવે છે. આગલો ક્લેમ ફેરફાર વર્તમાનની તમામ એન્ટ્રીઓ ફરી જણાવે છે અને નિષ્ફળ ડેલ્ટામાં અધૂરા રહેલા ડિલીશન પૂરા કરે છે; નહીંતર દૂર કરાયેલા નેટવર્કના સરનામાં કે રૂટ્સ ઉપકરણ પર કાયમ માટે રહી જશે.
+TEXNQ8n8_NQrq2OywVnxKA `ClaimTable::submit` એસિંક્રનસ `CtlSink` દ્વારા સબમિટ કરે છે અને એ જ નવીનતા ચકાસણી તથા નિષ્ફળતાના હિસાબનો પુનઃઉપયોગ કરે છે. `MuxDelta::submit` ટેબલ ઉપલબ્ધ ન હોય ત્યારેનો બેર સબમિટ એન્ટ્રી પોઈન્ટ છે: તે ઉપકરણ સ્નૅપશોટની સરખામણી કરી શકતું નથી કે ડેલ્ટા હજુ વર્તમાન છે કે નહીં તે ચકાસી શકતું નથી; તેનો ઉપયોગ ફક્ત જ્યાં `ClaimTable` મળી શકતું નથી ત્યાં જ યોગ્ય છે.
+p7zi1cajn1reAxXOO5zzGQ # લૉક-રહિત ડિસ્પૅચ
+mdudsDRxuwMZAF2pMIOmkQ `MuxRouter` પ્રીફિક્સ લંબાઈ મુજબ હૅશ બકેટ બનાવે છે અને સૌથી લાંબા પ્રીફિક્સથી સૌથી ટૂંકા તરફ શોધ કરે છે; એક જ ફ્લોનું સ્ત્રોત સરનામું લક્ષ્ય પ્રીફિક્સમાં ન હોય તો, તે મેચ થયેલા નેટવર્કનું પણ હોવું જોઈએ.
+H9xxzcq5IJb86kzidaclvQ રિસીવ અને ટ્રાન્સમિટ બંને પાથ કોઈ લૉક લેતા નથી, એટોમિક વેરિએબલ્સને સ્પર્શતા નથી, દરેક પેકેટ માટે હીપ ફાળવણી કરતા નથી અને મધ્યવર્તી સ્ટેજિંગ બૅચમાંથી પણ પસાર થતા નથી:
+RJ0JibVp2j-oqlOLEUPjNg `dispatch_rx` લક્ષ્ય સરનામા મુજબ નેટવર્ક પસંદ કરે છે, સ્ત્રોત સરનામાની માલિકી ચકાસે છે, `PktMeta::net_id` લખે છે અને પછી પેકેટ્સને મૂળ ક્રમમાં કૉલબૅકને સોંપે છે.
+HQad3Kf6vVupHB7PRZYSXg `collect_tx` ફક્ત એ ચકાસે છે કે લક્ષ્ય સરનામું મોકલનાર નેટવર્કનું છે. વર્ચ્યુઅલ નેટવર્ક એ ઉપકરણ હૅન્ડલ ધરાવતી એક જ પ્રક્રિયાની કોડ છે; સ્ત્રોત સરનામાની સ્પૂફિંગ આ સ્તરે સુરક્ષિત કરી શકાય એવી સીમા નથી; ફક્ત લક્ષ્ય ચકાસવાથી નેટવર્ક્સ લિંક-લોકલ સ્ત્રોત સરનામાંનો કાયદેસર ઉપયોગ પણ કરી શકે છે.
+j9jP_EhYl5MVjHOa2fQIog `FlowCache` `itun_pkt::FlowKey` ની સરનામાની જોડીને કી તરીકે વાપરે છે, `addr_hash` વડે સેટ પસંદ કરે છે અને 4-વે સેટ-એસોસિએટિવ છે. તેની નિશ્ચિત ઉપરી મર્યાદા `FLOW_CACHE_LIMIT` (4096 એન્ટ્રીઓ) છે અને `FLOW_TTL_SEC` (180 સેકન્ડ) સુધી વપરાયેલી ન હોય તેવી એન્ટ્રીઓ સમાપ્ત થાય છે. પ્રકારો `itun_pkt` દ્વારા વ્યાખ્યાયિત છે અને `itun_mux` હવે સમાન નામના પ્રકારો એક્સપોર્ટ કરતું નથી. આખું ટેબલ જનરેશન નંબર દ્વારા અચળ સમયમાં સાફ કરવામાં આવે છે અને હીપને સ્પર્શતું નથી.
+DH_6Q1rux5z3wP_LpVqsJw પ્રીફિક્સ યાદી ન બદલાતી હોટ અપડેટ્સ (દા.ત. માત્ર MTU બદલવો) ફ્લો કૅશ જાળવી રાખે છે; કોઈપણ પ્રીફિક્સ ફેરફાર કૅશ સાફ કરી દે છે, કારણ કે કૅશમાંનું નેટવર્ક હવે તેને પિન કરનારું લક્ષ્ય સરનામું ધરાવતું ન પણ હોય.
+cW3a6rVkSY3Y7bvLBqHnQg # ફસાડ
+01cy94c942u5GotsdiFVhA `Mux` એક સાથે `ClaimTable` અને `MuxRouter` ધરાવે છે. એક ક્લેમ ફેરફાર કંટ્રોલ ટેબલ, રૂટિંગ પ્રીફિક્સ અને ડેલ્ટા ત્રણેયને અપડેટ કરે છે, જેથી ફક્ત ટેબલ અપડેટ કરી રૂટિંગ ભૂલી જવાથી ટ્રાફિક દૂર કરાયેલા નેટવર્કને મોકલવાનું ચાલુ ન રહે.
+-o-6bk2f3SzxdF3mweLOTg બંને ઑબ્જેક્ટ્સ સ્વતંત્ર રીતે પણ વાપરી શકાય છે: જુદા કોરથી કંટ્રોલ પ્લેન અને ડેટા પ્લેન ચલાવવા હોય ત્યારે સીધા `ClaimTable` અને `MuxRouter`ને સંયોજિત કરવા પૂરતું છે.
+BToVobQvOJ2eIicmbQg8UA # ઉપયોગ
+NnwdmC6poJSjReJbh99EZA નીચેનો પ્રવાહ `examples/claim_router.rs` જેવો જ છે: બે ન ઓવરલેપ થતાં પ્રીફિક્સ ક્લેમ કરો, વિરોધાભાસી ક્લેમ નકારાય છે તે ચકાસો અને પછી પેકેટ્સને લક્ષ્ય પ્રીફિક્સ મુજબ અનુરૂપ નેટવર્કને સોંપો.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+yGVI8BzvRiO1PN3kefiUsg use core::error::Error;
+95gKMh_V9NWdhq4pdEamJA use std::net::Ipv6Addr;
+FJJeJKEM-StHfO64Zy2pcA use itun_mux::{ClaimTable, MuxClaim, MuxRouter};
+noKudZnxkOusjfP3oPAnDA use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, PROTO_UDP, PktBatch, PktPool};
+ZcNCTMjtmL9N1WuxlKd_lw use itun_trait::{Ipv6Cidr, Ipv6Route, NetId, TunBatch, TunError, TunPkt};
+FIaKMfuCu_sJFmkKooNYWQ /// IPv6/UDP પેકેટ બનાવે છે; ડિસ્પૅચ ફક્ત સરનામાં વાંચે છે અને ટ્રાન્સપોર્ટ-લેયર ચેકસમ ચકાસતું નથી.
+7wZjjsGjqKUHsjCQkcQOUA fn udp_packet(src: Ipv6Addr, dst: Ipv6Addr, payload: &[u8]) -> Vec<u8> {
+VhxFoBrTgpANvSv6-uc4JA let l4_len = 8 + payload.len();
+OjaD50nvH9NgzvPLqJWN8w let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];
+KJPQau2twvf2jNzJqDwwEg wire[0] = 0x60;
+zcLBQ1RpjrEaxtXRLkhpsg wire[4..6].copy_from_slice(&(l4_len as u16).to_be_bytes());
+FOFgMFZesnPvqWSsu9pX2g wire[6] = PROTO_UDP;
+DYkaIBuOHDDp3DWQWlyDaw wire[7] = 64;
+AawQg8XimBUFphRxKcBmVQ wire[8..24].copy_from_slice(&src.octets());
+2Kv-YNX81Mnbm16eq4PGmw wire[24..40].copy_from_slice(&dst.octets());
+RLJG1V0chs7BHDJM2NSqsA wire[40..42].copy_from_slice(&4000_u16.to_be_bytes());
+s93VcM9lNq4cO0kdR6Zu8A wire[42..44].copy_from_slice(&9_u16.to_be_bytes());
+o1BkZ8_ggunGOY7lN2J-9A wire[44..46].copy_from_slice(&(l4_len as u16).to_be_bytes());
+xcOXyH8uUpF_eBgKuvBXwQ wire[48..].copy_from_slice(payload);
+7J4ZHYjkC61uMu-Q2Ekzqw wire
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+6A83k0ZphZpWgLX4xPvvVQ let net_a = NetId(1);
+YhLyMFthDMIMd8rKio6tNw let net_b = NetId(2);
+r_P_XfxKUnSHbCC327a1cA let cidr_a: Ipv6Cidr = "2001:db8:a::1/64".parse()?;
+WQ7jxmIqXNx8EO4xzfjM3A let cidr_b: Ipv6Cidr = "2001:db8:b::1/64".parse()?;
+8Wk5LgNRq1pOHYEEiNQP2A let claim_a = MuxClaim {
+0OuPcNCBmXufD5Hzot9how addr_li: vec![cidr_a],
+SE-I3KXUufZ0ZTobe3sbcg route_li: vec![Ipv6Route::new("2001:db8:a::/64".parse()?, Some(cidr_a.addr()), 10)],
+oxhC4sJV2ygSdndWMXgvYQ mtu: Some(1500),
+bWHcYelh7Oiu9OkLMYoNlQ let claim_b = MuxClaim {
+lT7S3P3gsYDsbl9tUeTeOQ addr_li: vec![cidr_b],
+j21ELDJqvPhU-Z9QJRU6Bg route_li: vec![Ipv6Route::new("2001:db8:b::/64".parse()?, Some(cidr_b.addr()), 10)],
+3A9j2SVIs2iHHaG8nTpUkw mtu: Some(1400),
+8_ZFoah_o32XqOV54Dvxww let mut table = ClaimTable::new();
+stWDHtLdZTzRYME_IgjYJw let delta_a = table.upsert(net_a, claim_a.clone())?;
+qj8zps1ITnjtIbIKTjCj_Q let delta_b = table.upsert(net_b, claim_b.clone())?;
+w6GTIAScVXgOIf5wn_ui1Q println!(
+e35FRwkneELVmsToBeb89g "net_a +{} સરનામાં +{} રૂટ્સ; net_b +{} સરનામાં +{} રૂટ્સ; અમલમાં MTU={:?}",
+cSUbi5Bq-F3RDgbzxTEYWQ delta_a.add_addr_li.len(),
+gTFeSSjzgLLihCimeHUw5w delta_a.add_route_li.len(),
+KwL4FUVmZTENuLX2mYsx-g delta_b.add_addr_li.len(),
+Igwlwa-Ipsb2hhrAilt_qw delta_b.add_route_li.len(),
+toiZNhrn-okwOUrsQZw5MA table.effective_mtu()
+9NId4L9QXtzr1BkHqNkATg // સરનામું કે રૂટ ફક્ત એક જ નેટવર્કનું હોઈ શકે છે; ઓવરલેપ થતા ક્લેમ્સ લાગુ થાય તે પહેલાં જ નકારી દેવામાં આવે છે.
+TYwH-NCfXII_xElYfdtlXQ let conflict = table.upsert(
+oWwFdcr0oa6WrYLcdDEVJQ NetId(3),
+fqxWAN_9rHTjastF8J88LA MuxClaim {
+0OuPcNCBmXufD5Hzot9how addr_li: vec![cidr_a],
+PVvPG9b-szr_vUxgzLII4g ..MuxClaim::default()
+vts5hb54TRM7ICAkiPUwWQ assert!(conflict.is_err());
+m_j4uB-ScX6W3JMtPIW_Yg let mut router = MuxRouter::new();
+fxQZrlD-dKlzA6_8n4HPuQ router.upsert(net_a, &claim_a);
+Abyd31jOXKkt77nSwMOaeA router.upsert(net_b, &claim_b);
+wFKUOhnqFgXNoKF_EODtHg let mut rx = PktBatch::new(PktPool::new());
+bVcpN3J03v07C4qoaju8Yg for raw in [
+yy1qZd3oVJtZBTWJkreVMw udp_packet("2001:db8:a::2".parse()?, "2001:db8:a::9".parse()?, b"net-a"),
+wpvmsymqupIs5YwwZqjLzg udp_packet("2001:db8:b::2".parse()?, "2001:db8:b::9".parse()?, b"net-b"),
+sFrWxRa4FF8ctOLCm1t5gQ let mut pkt = rx.alloc_one(DEF_HEADROOM, DEF_TAILROOM, raw.len())?;
+5kayrodfnIG0rjdvVJ4hVg if !pkt.put_payload(&raw) {
+_tMufF2d8eWEwQgaJqueeQ return Err(TunError::NoSpace.into());
+eH4_KduGz4zzLm61dakAVQ rx.push(pkt);
+bJv6W-JlzgRcf-GCUEKU3Q router.dispatch_rx(&mut rx, &mut |net, pkt| {
+_oedjAYFlGLoUYDoIwUh4g println!("{net:?} પર રૂટ થયું, પેલોડ {} બાઇટ્સ", pkt.payload().len());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+VZDa_qNPtQsVa94-1hSXXQ ડેલ્ટાને ઉપકરણ પર લાગુ કરતી વખતે સિંક્રનસ હૅન્ડલ વાપરો:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+SOB2WgnGor9NooeQ95Ppqg use itun_mux::{ClaimTable, MuxClaim};
+F-QyBilJsfnb7sPhQ-ylMA use itun_trait::{TunCfg, TunCtl};
+NGtYM0ln9bxo6CBIODxt5g fn apply(ctl: &mut impl TunCtl, table: &mut ClaimTable, cfg: &TunCfg) -> itun_trait::Result<()> {
+CmzYt6crcxVSljKtVyl5JQ let delta = table.upsert(itun_trait::NetId(1), MuxClaim::default())?;
+8RDZGklEaiLlAguJgXNSIg // ત્રીજો પરિમાણ ઉપકરણ ખોલવામાં આવ્યું ત્યારેનો MTU છે; છેલ્લો MTU ક્લેમ છૂટી જાય ત્યારે તેનાથી MTU પુનઃસ્થાપિત કરવામાં આવે છે.
+cit35FtVN4O6F9i0mWKMbQ table.sync_ctl(ctl, &delta, cfg.mtu)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # ઇન્ટરફેસ
+qVcRPdR79ghnqLthS1CDqg # `ClaimTable::upsert`
+ZwTD-mXhwGuaUo31CT-axg નેટવર્કનો સંપૂર્ણ ક્લેમ બદલો અને લઘુત્તમ ડેલ્ટા પરત આપો. માન્યતા નિષ્ફળ થાય તો ટેબલ અને ઉપકરણ બંને અબદલાયેલા રહે છે.
+TPsMbzLNiuOYZn-Lh-eEPg # `ClaimTable::add_addr` / `del_addr`
+FqF8fBASEBo9i7wLAHaSPw હાલના ક્લેમમાં સરનામું ઉમેરો કે કાઢી નાખો અને ડેલ્ટા પરત આપો. સરનામું પહેલેથી ક્લેમમાં હોય કે પહેલેથી જ ગેરહાજર હોય તો ખાલી ડેલ્ટા પરત આપવામાં આવે છે અને કોઈ સિસ્ટમ કૉલ થતો નથી.
+fQT_1ZzIMnW9hIPYUKMrcw # `ClaimTable::add_route` / `del_route`
+M2xZ5W73IHM7XRZYvrNPUw હાલના ક્લેમમાં રૂટ ઉમેરો કે કાઢી નાખો અને ડેલ્ટા પરત આપો. રૂટ પહેલા નેટવર્ક સરનામાં મુજબ સામાન્યીકૃત કરવામાં આવે છે અને પછી સરખામણીમાં લેવાય છે.
+NDhN0T0ac53CwDPCSsex1Q # `ClaimTable::remove`
+4FTfSS5aV7yga9Ks0Mo0Cg નેટવર્ક દૂર કરો અને તે મુક્ત કરે છે એ તમામ સરનામાં અને રૂટ્સ પરત આપો.
+R9g1SShXdZLqFvYbYAYdXw # `ClaimTable::claim` / `effective_mtu`
+UXDjGsmwqLEMm0PLFbnL-w કોઈ નેટવર્કનો વર્તમાન ક્લેમ અને તમામ જોડાયેલા નેટવર્કના ક્લેમ્સનો ન્યૂનતમ MTU વાંચો.
+cSnbIziWIRsg0xlSJBCQ0Q # `ClaimTable::sync_ctl`
+8zZ8BDbGvWXuySNAuVT5rA ડેલ્ટાને `TunCtl` પર રિપ્લે કરે છે. પહેલા નવીનતા ચકાસે છે અને નિષ્ફળતા પર સમારકામ બાકી સ્થિતિ નોંધે છે; MTU છેલ્લે મોકલવામાં આવે છે.
+PfLxgzGSphDCeo5bBTvF9Q # `ClaimTable::submit`
+pvaJJt8jbpDXLPNQMgTeng ડેલ્ટાને `CtlSink` દ્વારા એસિંક્રનસ રીતે સબમિટ કરે છે; માન્યતા અને નિષ્ફળતાનો હિસાબ `sync_ctl` જેવો જ છે.
+dSCOCVN4Ks745blXu-ZwXA # `MuxDelta::is_empty`
+o2oZhdKiPNNs9Cw4p5dihQ ડેલ્ટામાં કોઈ ઉપકરણ ક્રિયા સામેલ નથી કે કેમ તે નક્કી કરે છે.
+YUKQELvddw0vG02gW6kYiw # `MuxDelta::submit`
+HPRGb5XHDPv82pEYqKbcBw `ClaimTable` ન હોય ત્યારે ડેલ્ટા સીધો સબમિટ કરે છે: પહેલા કાઢી નાખો, પછી ઉમેરો અને છેલ્લે MTU. નવીનતા ચકાસી શકાતી નથી; વારંવાર સબમિટ કરવું માત્ર ઉપકરણ ક્રિયાઓની આઇડેમ્પોટન્સી પર આધાર રાખીને અંતે એક જ સ્થિતિમાં પહોંચે છે.
+6J6ZLrJknnuGvNODBDZFcw # `MuxRouter::upsert`
+jSB5sgWgw5DW0emLtZ9nUw નેટવર્કની માલિકીના લક્ષ્ય પ્રીફિક્સ ઇન્સ્ટોલ કરો કે બદલો. પ્રીફિક્સ યાદી સામાન્યીકૃત થયા પછી સરખાવવામાં આવે છે; યાદી બદલાય તો જ બકેટ ફરી બનાવવામાં આવે છે અને ફ્લો કૅશ સાફ થાય છે.
+QCoyTy2EWdFO42RXGJ1Lqg # `MuxRouter::remove`
+8NgOj0Cg0y5tBKcuQ4GW_g નેટવર્ક દૂર કરો અને પિન કરેલા ફ્લો સાફ કરો.
+qPZ-034RI3NPKky0jE1-0w # `MuxRouter::dispatch_rx`
+VLb53CuBlgBfkqIj8Ttcmg લક્ષ્ય સરનામા પર સૌથી લાંબું પ્રીફિક્સ મેચ કરે છે, સ્ત્રોત સરનામાની માલિકી ચકાસે છે અને `net_id` લખ્યા પછી કૉલબૅકને સોંપે છે. મેચ ન થતા કે સ્ત્રોત તે નેટવર્કનો ન હોય એવા પેકેટ કાઢી નાખવામાં આવે છે.
+GDql3ClqM6JdEkdD3D9Ovg # `MuxRouter::collect_tx`
+icL--nczbjQ7C0HdMgiJTw લક્ષ્ય સરનામું `net`નું હોય એવા પેકેટ્સ NIC આઉટપુટ બૅચમાં મર્જ કરે છે અને `net_id` લખે છે; બાકીના પેકેટ કાઢી નાખવામાં આવે છે.
+lsl7dnWzyKOL-M2aOpyegg # `MuxRouter::flow_len`
+EbuUe0jxPHQ8o8RmGa6Irg હાલમાં પિન કરેલા ફ્લોની સંખ્યા પરત આપે છે, જે કૅશ થ્રૅશિંગ જોવા માટે ઉપયોગી છે.
+w7H91vB_KCwE9lqxIEUPnA # `FlowCache::get` / `insert`
+41TszxIK2A8hh3IlVuNwCg જાહેર કૅશ ક્વેરી અને લખાણ ઇન્ટરફેસ; કી પ્રકાર `itun_pkt`માંથી આવે છે:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+dusLJrhF_xxPgI9hE_35Ow use itun_mux::FlowCache;
+cpE4xykeEYp3La-oPi7LqA use itun_pkt::FlowKey;
+f7Zd0TIB3__tmlxdEdVXHA use itun_trait::NetId;
+sXoVHqIx0vGnaY1ncUxHlQ fn pin_flow(cache: &mut FlowCache, src: u128, dst: u128, now_sec: u64) -> Option<NetId> {
+flh8GO6rMllfDHe6uLV9dQ // ફક્ત સરનામાની જોડી ધરાવતી કી; બાકીના ફીલ્ડ્સ itun_pkt નો આંતરિક અમલ છે.
+SKNQ5vGbg-yne8Dmm1tOaw let key = FlowKey::new(src, dst);
+DardKd5QPSxypqB-05cHSQ cache.insert(key, NetId(1), now_sec);
+U8t3X5q5HPWQCbcwosw_Kg cache.get(key, now_sec)
+j9puHgaNvpb1sY_XsgqlVw ```
+GrYSDbv5Nyc8EJ38h1Rg8Q `get` ટાઇમસ્ટૅમ્પ તાજો કરતું નથી; સેટ ભરેલો હોય ત્યારે `insert` સમાપ્ત થયેલી અથવા સૌથી જૂની એન્ટ્રીને ઓવરરાઇટ કરે છે.
+eOPSS9maUwgC3J5zno8eDA # `Mux`
+AYJMOZsFqQsRKGQrXmbL9A `new`, `upsert`, `remove`, `router_mut`. `upsert` ક્લેમ ટેબલ અને રૂટિંગ પ્રીફિક્સ બંનેને એકસાથે અપડેટ કરે છે; નકારાય ત્યારે બંને ભાગ અછૂતા રહે છે.
+_pwGPvgBQIIMungOEneVFA # નિર્ભરતાઓ
+v-3qB32wwCbggCrIp-P_0w [itun_trait](https://crates.io/crates/itun_trait): સરનામાં, રૂટ્સ, `TunCtl`, `CtlSink` અને `NetId`.
+HeW8hIUBkc7PY_94Jzh8fg [itun_pkt](https://crates.io/crates/itun_pkt): IPv6 પાર્સિંગ, પેકેટ બૅચ્સ અને ફ્લો કૅશ કી `FlowKey`.
+3IabZF1qmolOIO1nYp-IHg [ihash](https://crates.io/crates/ihash): પ્રીફિક્સ ટેબલ અને ફ્લો કૅશ માટે હૅશિંગ.
+INcVgrks9Os8V8F14k0sZg [coarsetime](https://crates.io/crates/coarsetime): ફ્લો કૅશ માટે કોર્સ-ગ્રેન્ડ ક્લૉક.
+GNakZMKWONZNsIWmoFjxLQ # પ્રદર્શન મૂલ્યાંકનની વિગતો
+CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }

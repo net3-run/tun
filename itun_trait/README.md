@@ -139,7 +139,7 @@ The asynchronous control submission endpoint. `submit` submits one command and c
 
 ### `CtlCache`
 
-Shared address and route snapshots for the backend. `addr_li` / `route_li` return sorted, deduplicated read-only lists; `replace_addr_li` / `replace_route_li` overwrite the entire table at the kernel level; `record_addr` / `forget_addr` maintain one prefix per address identity, `addr` returns the first shape of that address, and `contains_addr` checks whether an exact shape exists; `record_route` / `forget_route` maintain one route per destination prefix, while `record_route_at` / `forget_route_at` let Linux maintain entries by destination prefix plus metric; `route_other_metric` looks up stale entries with the same destination but a different metric; `clear_pref_src` clears the preferred source of pinned routes after an address is removed. System calls and errno handling are outside the scope of this type.
+Shared address and route snapshot used by backends. `addr_li` / `route_li` return a sorted, deduplicated read-only list; `replace_addr_li` / `replace_route_li` replace the entire table from the kernel; `record_addr` / `forget_addr` maintain a prefix by address identity, `addr` retrieves the first shape of that address, and `contains_addr` checks whether the exact shape exists; `record_route` / `forget_route` maintain a route by destination prefix, while `record_route_at` / `forget_route_at` let Linux maintain entries by destination prefix plus metric; `route_other_metric` looks up the stale row with the same destination but a different metric; `clear_pref_src` clears the preferred source of a pinned route after the address is removed. System calls and errno handling are outside the scope of this type.
 
 ### `CtlCmd`
 
