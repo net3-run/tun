@@ -18122,3 +18122,70 @@ d_4qvicVJiedZd_iX4yGQA | winyx | 45.8 | 44.8 |
 dMVk--fuySbHW1NEXLpsAw | Domaćin | GSO TCP | GSO UDP |
 zcOJC0YCeLTplzSa_pJ-bw | warm | 12.2 | 17.4 |
 F8Hu_kiqpB0tvi2FvVK7XA | winyx | 98.8 | 99.6 |
+@bench/detail.md/el/ES1y10qJO8Q8aEN4l1O6Og
+fclSUDT4eRlbtuOvjjcKDg Αρχικά δεδομένα: [itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data), μία αναφορά JSON ανά μηχάνημα, που περιλαμβάνει όλα τα σενάρια και τα καθοριστικά αποτυπώματα.
+jqnQTXUFzJ-Sav-aTpFtfw # Linux
+BFMtKU0w54o2xMCKSuvZWQ Μονάδα: Gbps.
+QanKFzvXgh_e81qRFKqSUw Οι πίνακες αφορούν, κατά σειρά: ανάλυση, έλεγχο αθροίσματος, συλλογή λήψης και διατομή αποστολής.
+lOfZzVfcePw_Lzjh7COdwg | Μηχάνημα | Ανάλυση |
+OpKbYfpDny6w-galJT4jfQ | 6t | 51.4 |
+omff1pS3OPnAzgnh2S4HWQ | c1 | 126.5 |
+xbUGxmlUn6kPQFxQXYbL8g | c2 | 270.8 |
+Eo1MKoNu6BObTkJ3t5nTNw | c3 | 131 |
+FDosV3S_VRBMIwbpDuFUKw | n1 | 307 |
+7kk5lh1Msm9Rbsy0sp_ZXg | s1 | 139.7 |
+3cFEDYqLbWkTruN2ZT4dqA | sea | 297 |
+SApKSHtHtbQH_cKM3k6gJA | Μηχάνημα | Έλεγχος TCP | Έλεγχος UDP |
+nXYAJi-uoIrl2XyZn36_hA | 6t | 41.1 | 39.5 |
+57wtHCxOuCSaHsLblmWt-Q | c1 | 150.3 | 150 |
+8eDj2-4YkNKOXeR4LFJ5Kw | c2 | 143.4 | 120.2 |
+GGY-1P7wdWlphUgCTQihlA | c3 | 162.1 | 153.2 |
+9ItbvySwOtEYs1qSkEGq4w | n1 | 193.9 | 199.3 |
+HUCdMYO1228s1UfGrKic9Q | s1 | 189.9 | 182 |
+FogssdmWsOceovxxKHW1wg | sea | 133.5 | 114.1 |
+zGAdcvfvHeLwG1EsgbTx0w | Μηχάνημα | GRO TCP | GRO UDP |
+AfnSKsIj17yX3JYqCBWnjg | 6t | 7 | 7.6 |
+bOaiRQpAgLivxgyRhzmU-w | c1 | 26.3 | 25.7 |
+1wuqx8VKrvpksd97ep5JMQ | c2 | 38.5 | 42.1 |
+dOS9yuFJ9AFBCNwfS3zkNQ | c3 | 24.2 | 26.7 |
+eCisaHvEtOLrxjHUqju_Qw | n1 | 33.9 | 35.8 |
+rd7FrJgKIr_Sz3lSQV9EqQ | s1 | 32.9 | 36.1 |
+jw4SH1x9AzcHnr9JcvEBCg | sea | 31.2 | 21 |
+dMVk--fuySbHW1NEXLpsAw | Μηχάνημα | GSO TCP | GSO UDP |
+WbtOwZEs0ZLLVnj_brOVJg | 6t | 16.9 | 19.2 |
+L1CpNl7aQEeNqXHqYNoFcg | c1 | 75 | 72.7 |
+mfWcZZC8DPr0wYffLG37wA | c2 | 61.5 | 53.6 |
+of7vkWUtm9hiO9cqKyP2Vg | c3 | 59.1 | 65.8 |
+3ZskjeB-95pUETti9IHWfw | n1 | 72.5 | 80.2 |
+IkUF62rc_ubrBDbo942GCA | s1 | 71.2 | 76.3 |
+k-frItA4w1xTjyKKqSe3Mw | sea | 68.4 | 71.7 |
+0Yb_7qoJSD970xf-fUDuoQ # macOS
+BFMtKU0w54o2xMCKSuvZWQ Μονάδα: Gbps.
+QanKFzvXgh_e81qRFKqSUw Οι πίνακες αφορούν, κατά σειρά: ανάλυση, έλεγχο αθροίσματος, συλλογή λήψης και διατομή αποστολής.
+lOfZzVfcePw_Lzjh7COdwg | Μηχάνημα | Ανάλυση |
+P8DZzOsIuK9VHpJTkhoaWg | local | 736 |
+JRDF3CvKcmzU-gH9GxCBgA | m2 | 660.5 |
+SApKSHtHtbQH_cKM3k6gJA | Μηχάνημα | Έλεγχος TCP | Έλεγχος UDP |
+AFUoukBy8p-vJxuSq0shjg | local | 478.1 | 466.8 |
+DgSl2vSBinq7vfaU7dOU7Q | m2 | 560.2 | 520.6 |
+zGAdcvfvHeLwG1EsgbTx0w | Μηχάνημα | GRO TCP | GRO UDP |
+3iv-gJPacu33XvZ3MmNOJA | local | 79.8 | 85.9 |
+xNRSM1IxVvG_-G-NHElmEA | m2 | 79.9 | 85.9 |
+dMVk--fuySbHW1NEXLpsAw | Μηχάνημα | GSO TCP | GSO UDP |
+fhyxcuBqMKhLyouQGyborA | local | 124.4 | 125.4 |
+TXg9KzM3320Swyf2_NNXTA | m2 | 170.8 | 174.7 |
+SbjKwnZxS1V8ZGINGQ9CXA # Windows
+BFMtKU0w54o2xMCKSuvZWQ Μονάδα: Gbps.
+QanKFzvXgh_e81qRFKqSUw Οι πίνακες αφορούν, κατά σειρά: ανάλυση, έλεγχο αθροίσματος, συλλογή λήψης και διατομή αποστολής.
+lOfZzVfcePw_Lzjh7COdwg | Μηχάνημα | Ανάλυση |
+EhT3BwZI7qBgM8EKLji4Hg | warm | 295.2 |
+vvacYcGR8Tt-8Eh7K9c-Ww | winyx | 508.4 |
+SApKSHtHtbQH_cKM3k6gJA | Μηχάνημα | Έλεγχος TCP | Έλεγχος UDP |
+ix0b1GSxl6tG3SXX_lLd6A | warm | 213.7 | 38.9 |
+sQu1fVlvXUy_8Os1xVUbcA | winyx | 198.8 | 199 |
+zGAdcvfvHeLwG1EsgbTx0w | Μηχάνημα | GRO TCP | GRO UDP |
+j7YcITtcHyRrAQtzl6nKZg | warm | 6.1 | 7.2 |
+d_4qvicVJiedZd_iX4yGQA | winyx | 45.8 | 44.8 |
+dMVk--fuySbHW1NEXLpsAw | Μηχάνημα | GSO TCP | GSO UDP |
+zcOJC0YCeLTplzSa_pJ-bw | warm | 12.2 | 17.4 |
+F8Hu_kiqpB0tvi2FvVK7XA | winyx | 98.8 | 99.6 |
