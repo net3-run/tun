@@ -18189,3 +18189,293 @@ d_4qvicVJiedZd_iX4yGQA | winyx | 45.8 | 44.8 |
 dMVk--fuySbHW1NEXLpsAw | Μηχάνημα | GSO TCP | GSO UDP |
 zcOJC0YCeLTplzSa_pJ-bw | warm | 12.2 | 17.4 |
 F8Hu_kiqpB0tvi2FvVK7XA | winyx | 98.8 | 99.6 |
+@README.md/nn/Dm0d--vnUIhE1saGc6QOiQ
+Ojq0kQDchBj0zD20XpUnwA # itun_pkt
+_6MCIc6IH2Oka93JM7Z5DQ Pakkepool, parsing av pakkehovud, støyfiltrering, sjekksummar og GRO/GSO-motor for virtuelle nettverkskort som berre bruker IPv6.
+bFYLSRP65-hz9JnoyHa59A Plattformbackendane bruker det til å ta imot og sende pakkar, og det virtuelle nettverket bruker det til innkapsling og segmentering. Begge sidene deler same buffergeometri, slik at nyttelast ikkje blir flytta eller nullstilt i den varme stien.
+pjggN53dYBoPQpZtSwO-7g Einkjerneminnepool basert på [hio_buf](https://crates.io/crates/hio_buf), som tildeler sidejusterte blokker i storleiksklassar.
+hSPAURM6WzjoR7hZLeSyMA # Ytelsesmålingar
+Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
+DzzedLtQehuvlq8925quUQ # Kjernefunksjonar
+HKxJn9lHFw9oWCbQ9DmqZg # Bufar utan nullstilling
+HzVQtKFvTglddubwoDtKkw `PktPool` avgrensar `hio_buf::BufPool` til dei fire storleiksklassane pakkane treng, og éin `alloc_one` gjer heile tildelinga.
+zStOcoTFBOenF3wixzfwNg `PktBuf` held orden på starten og lengda til nyttelasta samt det initialiserte intervallet `init_lo..init_hi`. Nye blokker blir ikkje nullstilte. Berre når API-et må eksponere uinitialiserte byte som `&[u8]`, blir dei naudsynte grenseområda nullstilte, så mottaksstien kan vere heilt utan nullstillingstrafikk.
+kgZROfac2xgHQ2vHMFNSaw Reservat i hovud og hale er berre peikaroffset: Endringane til `push_head` / `pull_head` og `push_tail` / `pull_tail` flyttar ikkje nyttelasta, og `spare_head_mut` og `spare_tail_mut` skriv direkte i reservata før stadfesting.
+b3VOD_cmge3ca4fNTB-g-w Som standard er hovudreservatet 128 byte og halereservatet 32 byte, og ein batch førehandstildeler 64 plassar. `block_byte` returnerer storleiken på poolblokka som ei gjeven geometri havnar i, `block_cap` returnerer nyttelastkapasiteten i same blokk etter frådrag av hovud- og halereservat, `cfg_fits_block` avgjer om mottaksgeometrien får plass i den største poolblokka (inkludert det faste IPv6-hovudet), og `max_block_byte` gir den øvre poolblokkgrensa.
+NfPNcyIToi40u8XhCmnIpw # Parsing og filtrering
+SBoBx3OG94MAje8AxRHQ6A `Ipv6View::parse` kontrollerer grensene til det faste IPv6-hovudet éin gong og klipper visninga til den nyttelastlengda som er oppgjeven i hovudet. Han returnerer `None` når versjonen ikkje er 6, eller når den oppgjevne lengda går ut over bufferen.
+dGAfqgqEUIidqfXf5B406A `flow_hash` hashar berre felt som ikkje endrar seg frå pakke til pakke: flytmerke, kjelde-/destinasjonsadresse, neste hovud og TCP/UDP/SCTP-portane like etter det faste hovudet. Nyttelastlengd, trafikklasse og hopptal er ikkje med, så pakkar av ulik storleik i same flyt havnar i same kø.
+kSuJ-Q-X6XKiTXb1YeM6kw Portlesing krev at transportlagshovudet ligg like etter det faste hovudet. Med utvidingshovud returnerer `src_port` og `dst_port` `None`, og det blir ikkje gjort nokon vandring gjennom hovuda.
+MW4vN9CDxarIHGFYNbQF-Q `should_keep` filtrerer berre på destinasjonsadresse, fordi ho avgjer om pakken er meint for denne maskina. `FilterCfg::strict` kasserer både `fe80::/10` og `ff00::/8`; pakkar som ikkje er IPv6, blir alltid kasserte.
+-clF1Wnlanld-whAUlrdEA # Flytidentitet
+E0Rqms0ZPge1TRyRK0NQNA `FlowKey` er flytidentiteten som GRO og mux deler. `FlowKey::new(src, dst)` bygger ein nøkkel som berre inneheld adresseparet, ut frå to `u128`-adresser, og `addr_hash` returnerer hashen til adresseparet, som mux-flythurtigbufferet bruker til å velje gruppe. Felta er ein del av den interne implementasjonen og kjem ikkje inn i det offentlege grensesnittet.
+596ugjGylC0di3GMqXE92A # Sjekksum
+Tu_yfUbfP9dFJpfCjde8dA Sjekksumimplementasjonen summarer etter RFC 1071 32-bits ord i plattformens byteorden på åtte parallelle `u64`-akkumuleringskanalar, og foldar deretter summen til 16 bit. Dette unngår lange avhengnadskjeder og gjer automatisk vektorisering enklare.
+Unqpz5d9YOLMoWpNQLrz9g `inet_csum` akkumulerer ein bytesekvens inn i startsummen som oppkallaren gir.
+poUi2vtIVxymbsYatE9OrA `ipv6_pseudo_sum` akkumulerer IPv6-pseudohovudet; `compute_partial_csum` returnerer ein partsum som avlastingeininga direkte kan rekne vidare frå.
+Z8405hkjMqjslKvjUp9z4Q `fill_l4_csum` godtek TCP/UDP-pakkar med fast IPv6-hovud, nuller sjekksumfeltet på staden og skriv inn den fullstendige verdien. Han returnerer `false` utan å endre pakken når hovudet er avkorta, lengdefelta motsei kvarandre, eller protokollen ikkje er støtta.
+V08PY7LU-Vz8Yc1KVpojHQ Når resultatet er 0, blir `0xffff` skrive, slik at motparten ikkje tolkar eit nullfelt som “sjekksum ikkje aktivert”.
+kAFOJJflc4_65h9eH1Z6bA # Mottaksaggregering
+tHz5SRWuzSV_devw5wuj0w `GroTable::coalesce` slår lineært saman segment i same flyt innan ein batch etter sekstupelen (inkludert `NetId`), bevarer den opphavlege rekkjefølgja til pakkane som står att, og returnerer talet på pakkar som blei fjerna ved sammenslåing.
+q4awabNBDmH2DMyALHKFJA Berre TCP ACK-segment med data blir slått saman; handtrykk, nedriving av tilkopling og segment med andre flagg deltek ikkje. UDP blir som standard ikkje slått saman. Det blir først aktivert med `coalesce_with(batch, true)`, til bruk i sendestiar som har forhandla fram UDP-segmenteringsavlasting.
+gLJVl7qtxB1XiMN3H0dVSA Aggregeringa respekterer både IPv6-grensa for 16-bits nyttelastlengd og poolblokkgrensa: Når ei grense blir overskriden, avsluttast det gjeldande aggregatet, og seinare segment blir eit nytt aggregeringshovud. Kvart aggregat som er endra, får transportlagssjekksumen rekna ut på nytt berre éin gong på slutten av batchen; pakkar som ikkje er endra, beheld den opphavlege sjekksummen.
+zo3cw1gTQFdCdB3XbaUVcQ `UDP_GSO_SEG_MAX` er den øvre grensa for kor mange segment kjernen godtek i éin UDP GSO-superpakke (64 i eldre kjernar); aggregering på sendesida bør ikkje gå ut over ho.
+UoJK5hqJsnuRMuDrIwDOHQ # Segmentering ved sending
+_8GYz-aPC4qgrzSeGfEUiw `gso_split` deler ein TCP/UDP-superpakke etter `PktMeta::gso_size` og legg segmenta til i utdatabatchen; det siste segmentet får dei attverande byta. Kvart segment arvar `net_id` og `flow_hash` frå kjeldepakken, og GSO-deskriptoren blir tømd. `gso_split_with` lèt deg oppgje hovud- og halereservat for kvart segment, slik at køen kan innfri dei geometriske løfta sine.
+EMkg6BesFpPEnkeHAl3nGQ `GSO_SEG_MAX` avgrensar talet på segment i éi utviding, slik at ein ekstremt liten `gso_size` ikkje blåser éin pakke opp til titusenvis av tildelingar. Superpakkar utan nyttelast gir likevel éin vanleg pakke. TCP-segmentering aukar sekvensnummeret, og `FIN`/`PSH` blir berre behalde i siste segment; `CWR` blir behalde i første.
+-XbeoemW6kA_q3bjrglchw Ved segmenteringsfeil finst dei føregåande segmenta som alt er lagt til i utdatabatchen, framleis. Oppkallaren må rulle tilbake eller kassere batchen og kan ikkje setje halvferdige resultat på nettet.
+SeWm92Eh934B_9VcUJIQnw `wire_ready` skriv om heile batchen til ei form som einingar utan avlasting kan sende direkte: Superpakkar blir i opphavleg rekkjefølgje erstatta av segment, og sjekksummar som manglar, blir ferdigstilte på staden. Pakkar som ikkje kan skrivast om, blir fjerna frå batchen i staden for at heile runden skal mislukkast, for alle gjenverande pakkar må kunne setjast på nettet slik dei er. Når batchen ikkje har avlastingspakkar, blir det berre gjort éi deskriptorkontroll, og dataa blir ikkje rørt.
+z3zqudsaRPhvIdJMgImMtQ # Testverktøy
+pJsymcKuiPff20-9qkXHvw `test-util`-featuren gir pakkebyggjarane `udp6`, `udp6_flow` og `tcp6` med korrekte sjekksummar, samt `echo_swap`, som byter adresser og portar og reknar ut sjekksummen på nytt. Dei er delte mellom testar, døme og benchmark-suiten.
+BToVobQvOJ2eIicmbQg8UA # Bruk
+-2Gb-NaJKPncc3cA5FSz9A Flyten under er den same som i `examples/pkt_pool.rs`: Tildel ein pakke frå poolen, skriv IPv6/UDP-nyttelast, pars hovuda, og fyll deretter ut sjekksummen.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+SwwovKK_SfEmrRhkTqO5OQ use itun_pkt::{
+5RBfG_XReYD-Bo2XoVTnpw DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, Ipv6View, PROTO_UDP, PktPool, fill_l4_csum,
+9gASdRPEr2JP44Cfko9k2w use itun_trait::{TunError, TunPkt};
+DfOiI3rhv493eEtOp5x0Iw const SRC: [u8; 16] = [0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2];
+AOK_D6U5FMxVq4nlBmCECg const DST: [u8; 16] = [0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+lVZkN40oupyls7FhAu6_dw fn udp_packet(payload: &[u8]) -> Vec<u8> {
+VhxFoBrTgpANvSv6-uc4JA let l4_len = 8 + payload.len();
+OjaD50nvH9NgzvPLqJWN8w let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];
+KJPQau2twvf2jNzJqDwwEg wire[0] = 0x60;
+zcLBQ1RpjrEaxtXRLkhpsg wire[4..6].copy_from_slice(&(l4_len as u16).to_be_bytes());
+FOFgMFZesnPvqWSsu9pX2g wire[6] = PROTO_UDP;
+DYkaIBuOHDDp3DWQWlyDaw wire[7] = 64;
+b5rsRSB_UzhP4_ZdWF_QKQ wire[8..24].copy_from_slice(&SRC);
+kvtN_-QJryMQt7ldhqcHYg wire[24..40].copy_from_slice(&DST);
+aJedfkImY0_tahuVrOxCXg wire[40..42].copy_from_slice(&5000_u16.to_be_bytes());
+9JsBCVITNOvaMcgazHaIOw wire[42..44].copy_from_slice(&5001_u16.to_be_bytes());
+o1BkZ8_ggunGOY7lN2J-9A wire[44..46].copy_from_slice(&(l4_len as u16).to_be_bytes());
+xcOXyH8uUpF_eBgKuvBXwQ wire[48..].copy_from_slice(payload);
+7J4ZHYjkC61uMu-Q2Ekzqw wire
+vPioh5yaiaRlMakN6CzISg fn main() -> Result<(), Box<dyn std::error::Error>> {
+UlK0hZz-W91uQhMVCN0twA let raw = udp_packet(b"hello itun");
+vhe8PGVVvxM4mgFSyYvRog let pool = PktPool::new();
+lAGqSLDE57ZdrwS3wyVysw let mut pkt = pool.alloc_one(DEF_HEADROOM, DEF_TAILROOM, raw.len())?;
+5kayrodfnIG0rjdvVJ4hVg if !pkt.put_payload(&raw) {
+_tMufF2d8eWEwQgaJqueeQ return Err(TunError::NoSpace.into());
+5zcbho6e4AtvTdTstX78cA let (flow_hash, payload_len, dst_port) = {
+-xbJA3x0kEqpxcS5f0ck1Q let view = Ipv6View::parse(pkt.payload()).ok_or("ikkje ein IPv6-pakke")?;
+m8LJsyqfdVeXucQJnjCHzA (view.flow_hash(), view.payload_len(), view.dst_port())
+Dg5rQZjpZCOno-MznaIkWg // Sjekksumfeltet var opphavleg null, og fill_l4_csum fyller det ut på staden.
+SqNNYahLmG8LjVn9IVxACw if !fill_l4_csum(pkt.payload_mut()) {
+stcZTW5uUznOP3FITEOjCw return Err("Sjekksumberekninga feila".into());
+w6GTIAScVXgOIf5wn_ui1Q println!(
+dUG3yJuVHZGuXbs73srF7Q "flow_hash={flow_hash:#x}, payload_len={payload_len}, dst_port={dst_port:?}, headroom={}, tailroom={}",
+VAb2MhxQn4rsamnQrBQBmg pkt.headroom(),
+sNhBKUWauhB1O5iRN5DaQw pkt.tailroom()
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Grensesnitt
+_w7Hc8sjouP9H9uWvn3vxQ # `PktPool::alloc_one`
+oXmMXlHcc9ngSh4IYwBrHg Vel den minste tilgjengelege storleiksklassen ut frå `headroom + tailroom + cap` og tildel ein tom pakke. Returnerer `NoSpace` når alle tre er null, addisjonen får overløp, eller ingen klasse har plass. Storleiksklassen kan vere større enn førespurnaden, og overskotet blir lagt til halereservatet.
+C0QILPE-3gKD9w8G-U10wg # `PktBuf::rx_buf_mut`
+npGQxYnjs2iMG6SalxaWWw Returnerer det skrivbare vindauget frå `head - prefix` til slutten av blokka, der byta framleis er “kanskje uinitialiserte”. Backenden plasserer lesepeikaren til kjernen direkte i dette vindauget utan å nullstille først.
+PhUZAf-jYzdIlB-Ot82njg # `PktBuf::commit_rx`
+No2xoVJoE7a7anUgzyT1gA Når mottakskallet returnerer, blir dei `total` byta som faktisk er skrivne, stadfesta som nyttelast, og startpunktet blir flytta `prefix` framover. Dette er ein `unsafe`-metode: Når `true` blir returnert, må kjernen allereie ha initialisert dei første `total` byta i vindauget.
+8EOJ4MTKtcdSYuyaOszN0g # `PktBuf::put_payload`
+6CnzrmhcThQ1vXAGB1zuTg Legg ein bytesekvens til i enden av nyttelasta og skriv direkte til målområdet utan førehandsnullstilling. Returnerer `false` når det ikkje er plass, og pakken blir ikkje endra.
+0f9LESaFwCyDIzLfSKvpgw # `PktBatch`
+PLOTdZ1CTBcsHsE08Ks9Cg `new` førehandstildeler ein batch med plassar, medan `with_capacity` gir tilpassa kapasitet; `drain` og `drain_prefix` beheld den underliggande vektoren og tømmer elementa; `retain` beheld på staden pakkane som oppfyller vilkåret. Batchen implementerer òg `TunBatch`, så `alloc_one` kan tildele direkte frå poolen han høyrer til.
+pl1pKTOKoLZ8KyfgEi-FYA # `Ipv6View::parse`
+EAIKn-sa9gqkbRcPSU8UHQ Parser det faste IPv6-hovudet og kontrollerer den oppgjevne nyttelastlengda. Den returnerte visninga lånar prefikset til pakken, og seinare lesing og skriving bør avslutte lånet så snart som råd.
+CJrT247LWSpUB-AWkTB-ew # `Ipv6View::should_keep`
+gs2AXf_IvFvpoF39H-WgJg Avgjer om pakken skal behaldast ut frå destinasjonsadressa. Tilsvarar den frittståande `should_keep(pkt, cfg)`, som berre er ei kombinasjon av parsing og avgjerd.
+9Ks80WNLcu2lC5ntzcswgA # `Ipv6View::flow_hash`
+GyyUZ6S9DpkBBvsLdUzbGA Returnerer flythashen til køval og for å halde på flytaffiniteten. Utvidingshovud gir ikkje feil; portedelen blir berre handsama som uleseleg.
+FzivSNzGs1ev9UxcYWgMtg # `FlowKey`
+9LTtxurPDOW_aVw7uE-QjA Felles flytidentitet for GRO og mux. `FlowKey::new(src, dst)` bygger ein nøkkel som berre inneheld adresseparet, frå to `u128`-adresser, og `addr_hash` returnerer hashen til adresseparet, som mux-flythurtigbufferet bruker til å fordele i bøtter. Felta er intern implementasjon og ikkje del av det offentlege grensesnittet.
+WnYwvmoYfxD1PCMEYlW32Q # `fill_l4_csum`
+AFw9DAKA5kFA6WXlj9ZomQ Fyller ut sjekksummen for TCP/UDP-pakkar med fast IPv6-hovud. Godtek berre transportlagshovud som denne craten kan dekode fullstendig; andre protokollar eller misforma pakkar returnerer `false`.
+ZQ6FKRcwt6Rje3Pwjzc9TA # `GroTable::coalesce`
+H4xbNXeQCxqdP2ABn69IEw Aggregerer på staden og returnerer talet på sammenslåingar. `coalesce_with(batch, udp)` styrer om UDP skal slåast saman; sendestiar som ikkje har forhandla fram UDP-segmenteringsavlasting, bør sende `false`.
+I78_2CR0_uxTArClgzL_kQ # `gso_split` / `gso_split_with`
+j3UPTVJ8lyrfqSZkzzXubA Deler superpakkar etter deskriptoren og legg segmenta til i utdatabatchen. Som standard er reservata 128/32 byte; bruk `gso_split_with` når køen har lova ein annan geometri.
+hFcOREnjzYCFODBMJCoDhQ # `GSO_SEG_MAX`
+gASU0Xm1bYe-8K7nmGEvQA Øvre grense for talet på segment frå éi utviding med `gso_split`, fastsett til 2048.
+r4IX7OpMRIb-7TLaEZClgg # `wire_ready`
+Ff5XEmFlK_V-k4xDkoVPfA Skriv om alle pakkar i batchen med GSO eller sjekksummar som må fyllast ut, til vanlege pakkar som kan setjast direkte på nettet. Når det ikkje finst avlastingspakkar, er kostnaden berre éi deskriptorkontroll per pakke.
+XD2D5MOgaFdoEU6m4AW5EQ # Hjelpefunksjonar for sjekksummar
+vkgCmZpX5cLuQTPLktN3FA `inet_csum(data, initial)`: Akkumulerer ein bytesekvens inn i den 64-bits startsummen til oppkallaren etter RFC 1071.
+7MSimENElTHgFjKnovgB8g `csum_fold(acc)`: Foldar 64-bits akkumulatoren til ein 16-bitars einarskomplementsum.
+lhsRP10IevcJYMPaj081Cg `ipv6_pseudo_sum(src, dst, l4_len, proto)`: Partsum for IPv6-pseudohovudet.
+QLYF3Xaf3YZ2UuapkZv-fQ `compute_partial_csum(...)`: Returnerer eit sjekksumfrø som avlastingeininga direkte kan rekne vidare frå.
+JahKxy2Ly7mCFb7Wjb0iZA # Protokollkonstantar
+rgJXqO5pfQPeHijYDKgEMg `IPV6_HDR_LEN` er 40; `PROTO_TCP`, `PROTO_UDP` og `PROTO_ICMPV6` er høvesvis 6, 17 og 58, til bruk ved pakkebygging og vurderingar under parsing.
+qe20ITGT3y7yuCiLGnstKg # Hjelpefunksjonar for geometri og filtrering
+ZMH7EJ2X4ExYGGcywxGpcg `block_byte(headroom, tailroom, mtu)`: Returnerer talet på byte i poolblokka som denne geometrien havnar i, eller `None` når det ikkje er plass.
+ha1-tKm9LR6wXHEgmsBeCw `block_cap(headroom, tailroom, mtu)`: Returnerer nyttelastkapasiteten i poolblokka etter frådrag av hovud- og halereservat, eller `None` når det ikkje er plass.
+8l6xVRmjgfLhClidBjIsPQ `cfg_fits_block(headroom, tailroom, mtu)`: Avgjer om mottaksgeometrien får plass i den største poolblokka; det faste IPv6-hovudet er alt rekna med.
+lMUjpv34h08_ONwfUC1SAA `max_block_byte()`: Øvre grense for poolblokker.
+_QwWL4LkpFVggWDC8bRn3Q `should_keep(pkt, cfg)`: Parser og avgjer om ein pakke skal behaldast; `FilterCfg::strict()` kasserer lenkjelokale destinasjonsadresser og multikast-destinasjonsadresser.
+6_gM7DTtOOVoDDeuPelaoQ # Pakkebyggjarar for testar
+O5QJwmRQbuaU0jkPBrydsQ `test-util`-featuren eksporterer `udp6`, `udp6_flow`, `tcp6` og `echo_swap`. Dei lagar pakkar med korrekt sjekksum som testar, døme og benchmark-suiten kan bruke om att, og kjem ikkje med i release-bygg.
+_pwGPvgBQIIMungOEneVFA # Avhengnader
+5idw78h39po5JUoYC2dFcQ [itun_trait](https://crates.io/crates/itun_trait): Kontrakten for pakkar og batchar, samt `PktMeta` og `TunError`.
+KaSOUh_dIuLyeG0mlN5eNA [hio_buf](https://crates.io/crates/hio_buf): Sidejustert blokkpool og storleiksklassar.
+LQjyJmxbVdy4NuBi5q6ZCw [ihash](https://crates.io/crates/ihash): Flythashing.
+GNakZMKWONZNsIWmoFjxLQ # Detaljar om ytelsesmålingane
+CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
+@bench/detail.md/bg/ES1y10qJO8Q8aEN4l1O6Og
+fclSUDT4eRlbtuOvjjcKDg Необработени данни: [itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data), по един JSON отчет за всеки хост, съдържащ всички сценарии и детерминистични отпечатъци.
+jqnQTXUFzJ-Sav-aTpFtfw # Linux
+BFMtKU0w54o2xMCKSuvZWQ Мерна единица: Gbps.
+QanKFzvXgh_e81qRFKqSUw Таблиците представят последователно разбор, контролни суми, агрегиране при получаване и сегментиране при изпращане.
+lOfZzVfcePw_Lzjh7COdwg | Хост | Разбор |
+OpKbYfpDny6w-galJT4jfQ | 6t | 51.4 |
+omff1pS3OPnAzgnh2S4HWQ | c1 | 126.5 |
+xbUGxmlUn6kPQFxQXYbL8g | c2 | 270.8 |
+Eo1MKoNu6BObTkJ3t5nTNw | c3 | 131 |
+FDosV3S_VRBMIwbpDuFUKw | n1 | 307 |
+7kk5lh1Msm9Rbsy0sp_ZXg | s1 | 139.7 |
+3cFEDYqLbWkTruN2ZT4dqA | sea | 297 |
+SApKSHtHtbQH_cKM3k6gJA | Хост | TCP контролна сума | UDP контролна сума |
+nXYAJi-uoIrl2XyZn36_hA | 6t | 41.1 | 39.5 |
+57wtHCxOuCSaHsLblmWt-Q | c1 | 150.3 | 150 |
+8eDj2-4YkNKOXeR4LFJ5Kw | c2 | 143.4 | 120.2 |
+GGY-1P7wdWlphUgCTQihlA | c3 | 162.1 | 153.2 |
+9ItbvySwOtEYs1qSkEGq4w | n1 | 193.9 | 199.3 |
+HUCdMYO1228s1UfGrKic9Q | s1 | 189.9 | 182 |
+FogssdmWsOceovxxKHW1wg | sea | 133.5 | 114.1 |
+zGAdcvfvHeLwG1EsgbTx0w | Хост | GRO TCP | GRO UDP |
+AfnSKsIj17yX3JYqCBWnjg | 6t | 7 | 7.6 |
+bOaiRQpAgLivxgyRhzmU-w | c1 | 26.3 | 25.7 |
+1wuqx8VKrvpksd97ep5JMQ | c2 | 38.5 | 42.1 |
+dOS9yuFJ9AFBCNwfS3zkNQ | c3 | 24.2 | 26.7 |
+eCisaHvEtOLrxjHUqju_Qw | n1 | 33.9 | 35.8 |
+rd7FrJgKIr_Sz3lSQV9EqQ | s1 | 32.9 | 36.1 |
+jw4SH1x9AzcHnr9JcvEBCg | sea | 31.2 | 21 |
+dMVk--fuySbHW1NEXLpsAw | Хост | GSO TCP | GSO UDP |
+WbtOwZEs0ZLLVnj_brOVJg | 6t | 16.9 | 19.2 |
+L1CpNl7aQEeNqXHqYNoFcg | c1 | 75 | 72.7 |
+mfWcZZC8DPr0wYffLG37wA | c2 | 61.5 | 53.6 |
+of7vkWUtm9hiO9cqKyP2Vg | c3 | 59.1 | 65.8 |
+3ZskjeB-95pUETti9IHWfw | n1 | 72.5 | 80.2 |
+IkUF62rc_ubrBDbo942GCA | s1 | 71.2 | 76.3 |
+k-frItA4w1xTjyKKqSe3Mw | sea | 68.4 | 71.7 |
+0Yb_7qoJSD970xf-fUDuoQ # macOS
+BFMtKU0w54o2xMCKSuvZWQ Мерна единица: Gbps.
+QanKFzvXgh_e81qRFKqSUw Таблиците представят последователно разбор, контролни суми, агрегиране при получаване и сегментиране при изпращане.
+lOfZzVfcePw_Lzjh7COdwg | Хост | Разбор |
+P8DZzOsIuK9VHpJTkhoaWg | local | 736 |
+JRDF3CvKcmzU-gH9GxCBgA | m2 | 660.5 |
+SApKSHtHtbQH_cKM3k6gJA | Хост | TCP контролна сума | UDP контролна сума |
+AFUoukBy8p-vJxuSq0shjg | local | 478.1 | 466.8 |
+DgSl2vSBinq7vfaU7dOU7Q | m2 | 560.2 | 520.6 |
+zGAdcvfvHeLwG1EsgbTx0w | Хост | GRO TCP | GRO UDP |
+3iv-gJPacu33XvZ3MmNOJA | local | 79.8 | 85.9 |
+xNRSM1IxVvG_-G-NHElmEA | m2 | 79.9 | 85.9 |
+dMVk--fuySbHW1NEXLpsAw | Хост | GSO TCP | GSO UDP |
+fhyxcuBqMKhLyouQGyborA | local | 124.4 | 125.4 |
+TXg9KzM3320Swyf2_NNXTA | m2 | 170.8 | 174.7 |
+SbjKwnZxS1V8ZGINGQ9CXA # Windows
+BFMtKU0w54o2xMCKSuvZWQ Мерна единица: Gbps.
+QanKFzvXgh_e81qRFKqSUw Таблиците представят последователно разбор, контролни суми, агрегиране при получаване и сегментиране при изпращане.
+lOfZzVfcePw_Lzjh7COdwg | Хост | Разбор |
+EhT3BwZI7qBgM8EKLji4Hg | warm | 295.2 |
+vvacYcGR8Tt-8Eh7K9c-Ww | winyx | 508.4 |
+SApKSHtHtbQH_cKM3k6gJA | Хост | TCP контролна сума | UDP контролна сума |
+ix0b1GSxl6tG3SXX_lLd6A | warm | 213.7 | 38.9 |
+sQu1fVlvXUy_8Os1xVUbcA | winyx | 198.8 | 199 |
+zGAdcvfvHeLwG1EsgbTx0w | Хост | GRO TCP | GRO UDP |
+j7YcITtcHyRrAQtzl6nKZg | warm | 6.1 | 7.2 |
+d_4qvicVJiedZd_iX4yGQA | winyx | 45.8 | 44.8 |
+dMVk--fuySbHW1NEXLpsAw | Хост | GSO TCP | GSO UDP |
+zcOJC0YCeLTplzSa_pJ-bw | warm | 12.2 | 17.4 |
+F8Hu_kiqpB0tvi2FvVK7XA | winyx | 98.8 | 99.6 |
+@bench/detail.md/az/ES1y10qJO8Q8aEN4l1O6Og
+fclSUDT4eRlbtuOvjjcKDg Xam məlumatlar: [itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data), hər host üçün bütün ssenariləri və deterministik barmaq izini əhatə edən bir JSON hesabatı。
+jqnQTXUFzJ-Sav-aTpFtfw # Linux
+BFMtKU0w54o2xMCKSuvZWQ Vahid: Gbps。
+QanKFzvXgh_e81qRFKqSUw Cədvəllər sıra ilə təhlil, yoxlama cəmi, qəbul aqreqasiyası və göndərmə seqmentasiyasını təqdim edir。
+lOfZzVfcePw_Lzjh7COdwg | Host | Təhlil |
+OpKbYfpDny6w-galJT4jfQ | 6t | 51.4 |
+omff1pS3OPnAzgnh2S4HWQ | c1 | 126.5 |
+xbUGxmlUn6kPQFxQXYbL8g | c2 | 270.8 |
+Eo1MKoNu6BObTkJ3t5nTNw | c3 | 131 |
+FDosV3S_VRBMIwbpDuFUKw | n1 | 307 |
+7kk5lh1Msm9Rbsy0sp_ZXg | s1 | 139.7 |
+3cFEDYqLbWkTruN2ZT4dqA | sea | 297 |
+SApKSHtHtbQH_cKM3k6gJA | Host | TCP yoxlama cəmi | UDP yoxlama cəmi |
+nXYAJi-uoIrl2XyZn36_hA | 6t | 41.1 | 39.5 |
+57wtHCxOuCSaHsLblmWt-Q | c1 | 150.3 | 150 |
+8eDj2-4YkNKOXeR4LFJ5Kw | c2 | 143.4 | 120.2 |
+GGY-1P7wdWlphUgCTQihlA | c3 | 162.1 | 153.2 |
+9ItbvySwOtEYs1qSkEGq4w | n1 | 193.9 | 199.3 |
+HUCdMYO1228s1UfGrKic9Q | s1 | 189.9 | 182 |
+FogssdmWsOceovxxKHW1wg | sea | 133.5 | 114.1 |
+zGAdcvfvHeLwG1EsgbTx0w | Host | GRO TCP | GRO UDP |
+AfnSKsIj17yX3JYqCBWnjg | 6t | 7 | 7.6 |
+bOaiRQpAgLivxgyRhzmU-w | c1 | 26.3 | 25.7 |
+1wuqx8VKrvpksd97ep5JMQ | c2 | 38.5 | 42.1 |
+dOS9yuFJ9AFBCNwfS3zkNQ | c3 | 24.2 | 26.7 |
+eCisaHvEtOLrxjHUqju_Qw | n1 | 33.9 | 35.8 |
+rd7FrJgKIr_Sz3lSQV9EqQ | s1 | 32.9 | 36.1 |
+jw4SH1x9AzcHnr9JcvEBCg | sea | 31.2 | 21 |
+dMVk--fuySbHW1NEXLpsAw | Host | GSO TCP | GSO UDP |
+WbtOwZEs0ZLLVnj_brOVJg | 6t | 16.9 | 19.2 |
+L1CpNl7aQEeNqXHqYNoFcg | c1 | 75 | 72.7 |
+mfWcZZC8DPr0wYffLG37wA | c2 | 61.5 | 53.6 |
+of7vkWUtm9hiO9cqKyP2Vg | c3 | 59.1 | 65.8 |
+3ZskjeB-95pUETti9IHWfw | n1 | 72.5 | 80.2 |
+IkUF62rc_ubrBDbo942GCA | s1 | 71.2 | 76.3 |
+k-frItA4w1xTjyKKqSe3Mw | sea | 68.4 | 71.7 |
+0Yb_7qoJSD970xf-fUDuoQ # macOS
+BFMtKU0w54o2xMCKSuvZWQ Vahid: Gbps。
+QanKFzvXgh_e81qRFKqSUw Cədvəllər sıra ilə təhlil, yoxlama cəmi, qəbul aqreqasiyası və göndərmə seqmentasiyasını təqdim edir。
+lOfZzVfcePw_Lzjh7COdwg | Host | Təhlil |
+P8DZzOsIuK9VHpJTkhoaWg | local | 736 |
+JRDF3CvKcmzU-gH9GxCBgA | m2 | 660.5 |
+SApKSHtHtbQH_cKM3k6gJA | Host | TCP yoxlama cəmi | UDP yoxlama cəmi |
+AFUoukBy8p-vJxuSq0shjg | local | 478.1 | 466.8 |
+DgSl2vSBinq7vfaU7dOU7Q | m2 | 560.2 | 520.6 |
+zGAdcvfvHeLwG1EsgbTx0w | Host | GRO TCP | GRO UDP |
+3iv-gJPacu33XvZ3MmNOJA | local | 79.8 | 85.9 |
+xNRSM1IxVvG_-G-NHElmEA | m2 | 79.9 | 85.9 |
+dMVk--fuySbHW1NEXLpsAw | Host | GSO TCP | GSO UDP |
+fhyxcuBqMKhLyouQGyborA | local | 124.4 | 125.4 |
+TXg9KzM3320Swyf2_NNXTA | m2 | 170.8 | 174.7 |
+SbjKwnZxS1V8ZGINGQ9CXA # Windows
+BFMtKU0w54o2xMCKSuvZWQ Vahid: Gbps。
+QanKFzvXgh_e81qRFKqSUw Cədvəllər sıra ilə təhlil, yoxlama cəmi, qəbul aqreqasiyası və göndərmə seqmentasiyasını təqdim edir。
+lOfZzVfcePw_Lzjh7COdwg | Host | Təhlil |
+EhT3BwZI7qBgM8EKLji4Hg | warm | 295.2 |
+vvacYcGR8Tt-8Eh7K9c-Ww | winyx | 508.4 |
+SApKSHtHtbQH_cKM3k6gJA | Host | TCP yoxlama cəmi | UDP yoxlama cəmi |
+ix0b1GSxl6tG3SXX_lLd6A | warm | 213.7 | 38.9 |
+sQu1fVlvXUy_8Os1xVUbcA | winyx | 198.8 | 199 |
+zGAdcvfvHeLwG1EsgbTx0w | Host | GRO TCP | GRO UDP |
+j7YcITtcHyRrAQtzl6nKZg | warm | 6.1 | 7.2 |
+d_4qvicVJiedZd_iX4yGQA | winyx | 45.8 | 44.8 |
+dMVk--fuySbHW1NEXLpsAw | Host | GSO TCP | GSO UDP |
+zcOJC0YCeLTplzSa_pJ-bw | warm | 12.2 | 17.4 |
+F8Hu_kiqpB0tvi2FvVK7XA | winyx | 98.8 | 99.6 |
+@bench.md/es/71KMEq9Qlcdi1utALm4jnQ
+kazuJIkhtJcWyeSX8fJmBA Cubre 11 hosts; la media geométrica del rendimiento en los escenarios de procesamiento de paquetes es de 80.82 Gbps.
+uzxrwlSBM7_AkYlI2BdiZA ![Comparación del rendimiento de procesamiento de paquetes de itun_pkt entre los distintos hosts](https://x-0.kdns.fr/dliDANq0uQI0fK28SPwm2k7V2gg0hlNjWSplzzOTJ0I)
+dEy3_TwcBLgECKgfwEhYTQ Unidad: Gbps; para la suma de comprobación, la agregación de recepción y la segmentación de envío, se toma en cada caso la media geométrica de los dos valores correspondientes a TCP y UDP.
+tpsLU2OIeK5pDdk4f82hhg | Host | Plataforma | Análisis | Suma de comprobación |
+-YciArR2qzlHuxOLK-_e2A | 6t | linux/aarch64 | 51.4 | 40.3 |
+8ST6pSYBxEkNqUGEGAc-tg | c1 | linux/x86_64 | 126.5 | 150.2 |
+4GbvO6C7wDOyKzGKcItrmg | c2 | linux/x86_64 | 270.8 | 131.3 |
+u3qqpuulPO8-MPV7G0_KPw | c3 | linux/x86_64 | 131 | 157.6 |
+zNIInNCh7EEJHK80FBHtDw | local | macos/aarch64 | 736 | 472.4 |
+ZNncbm_dO0xrAwKd7_7k0Q | m2 | macos/aarch64 | 660.5 | 540 |
+PDT_9l3Y_MhW088U6s88FA | n1 | linux/aarch64 | 307 | 196.6 |
+tFXGwmUDPjO_EGM7n6Sbnw | s1 | linux/x86_64 | 139.7 | 185.9 |
+LKQdGKdmu6SQNaifqTgNKw | sea | linux/x86_64 | 297 | 123.5 |
+Bc8Zru20wONUL4akQy0QyQ | warm | windows/aarch64 | 295.2 | 91.2 |
+Om51h84vYL1K2jaygZMIdQ | winyx | windows/x86_64 | 508.4 | 198.9 |
+xklUTqza09k7Vtzp0WAv9Q | Host | Plataforma | Agregación de recepción | Segmentación de envío |
+Y0-c8gLwuM6kqetXQz0D-Q | 6t | linux/aarch64 | 7.3 | 18 |
+O5cqeCt45272B6_Y7i9YTw | c1 | linux/x86_64 | 26 | 73.8 |
+eAJ5mtUTP2Lhd8H_t0ByAA | c2 | linux/x86_64 | 40.3 | 57.4 |
+XJINW5-MI6kv8vdPToRfHw | c3 | linux/x86_64 | 25.4 | 62.3 |
+jFbKujSLXwL0CyfTUn3-cA | local | macos/aarch64 | 82.8 | 124.9 |
+t4FJRKLdaZHO_FpR9Qp78A | m2 | macos/aarch64 | 82.9 | 172.7 |
+7suM-MIKdRBayO9SFWIXaw | n1 | linux/aarch64 | 34.9 | 76.2 |
+wO_dXVygb54jKAYzbt9fJg | s1 | linux/x86_64 | 34.5 | 73.7 |
+CSzCwUaTkVidpzDRYUvWaQ | sea | linux/x86_64 | 25.6 | 70 |
+HNLaXePsn89dOW_miMqPHQ | warm | windows/aarch64 | 6.6 | 14.6 |
+KPpF8CiV98GbkS1_1rcbrg | winyx | windows/x86_64 | 45.3 | 99.2 |

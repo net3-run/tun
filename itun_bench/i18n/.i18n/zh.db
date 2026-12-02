@@ -27635,3 +27635,122 @@ AJ2sM1y-4rYOKEdQawXqhA | n1 | linux/aarch64 | 2.15 | 2.66 | 0.81 |
 9AGZTyNlMxXzeIQjPxExLA | sea | linux/x86_64 | 2.37 | 1.86 | 1.27 |
 bZFTvbfmJGvbT3sG5EL8dA | winyx | windows/x86_64 | 1.93 | 3.14 | 0.62 |
 dIx_S_ynwctyRPZKpRfr0Q | Geometrisk gjennomsnitt | - | - | - | 1.00 |
+@README.md/lo/Sb-jM2rXPYJzCLeEnVGhcA
+IivvqmZplgqky_5Fhku70Q # itun_bench
+S_sV-Z0YD7V11OjjdNXz6g ຊຸດ benchmark ສຳລັບການປະມວນຜົນແພັກເກັດ ແລະ ປະສິດທິພາບແບບ end-to-end ຂອງ `itun`。
+d70Z74b3YnmTwyxk4ZmtEA ເກັບຂໍ້ມູນ throughput, latency P50/P99 ຕໍ່ໜ່ວຍ, RSS, ຈຳນວນການສະຫຼັບ context ແລະ fingerprint ຜົນລັບແບບ deterministic ຢ່າງເປັນເອກະພາບ ໂດຍສາມາດແລ່ນໄດ້ທັງໃນອຸປະກອນຫນ່ວຍຄວາມຈຳທີ່ບໍ່ຕ້ອງການສິດພິເສດ ແລະ ປຽບທຽບກັບ implementation ອື່ນໃນອຸປະກອນ TUN ຈິງ。
+sVLleSgqR83isuk1IB07RA ນີ້ແມ່ນເຄື່ອງມືທີ່ໃຊ້ພາຍໃນ workspace ແລະ ບໍ່ເຜີຍແຜ່ສາທາລະນະ ໂດຍມີຈຸດເຂົ້າແມ່ນ `examples/bench.rs` ແລະ `[[bench]]` ສອງລາຍການທີ່ມີ `harness = false`。
+hSPAURM6WzjoR7hZLeSyMA # ການປະເມີນປະສິດທິພາບ
+Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
+TYO8cHCdy-zMF1xrlvlcHQ # ການນຳໃຊ້ພື້ນຖານ
+IvYB-8GN3Em4pXgppeN0-w ```sh
+rqU8kdQuDF3F_S5dqpVxQw # ແລ່ນສອງຊຸດ ແລະ ສົ່ງອອກເປັນ JSON
+HJSPAZb7IkqQEF7-rFhBLQ cargo run --profile bench --example bench -p itun_bench -- --json all
+0e3HPT39nwIOgoFkXgHm5Q # ວັດແທກສະເພາະການປະມວນຜົນແພັກເກັດ
+itj-MJlbPjJcU698-PvYJA cargo run --profile bench --example bench -p itun_bench -- pkt --json
+gbdXBc8FgJcc0nPi2GMPqA # ເພີ່ມ loopback TUN ຈິງ; ຕ້ອງການສິດໃນການເປີດ /dev/net/tun, utun ຫຼື Wintun
+v3BKJ9pZjiotc6Ni9qilOQ cargo run --profile bench --example bench -p itun_bench --features cmp -- tun --real-tun --json
+j9puHgaNvpb1sY_XsgqlVw ```
+18QfLzgAeE8G28y7PI2U7A ນອກຈາກນີ້ ຍັງສາມາດແລ່ນ harness ດຽວໂດຍກົງໄດ້:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+_HuHzU6SouqD4f1xrWhZRA cargo bench -p itun_bench --bench pkt_bench
+LdL9IJ2zblkUFt9vHjP-ug cargo bench -p itun_bench --bench tun_bench -- --real-tun
+j9puHgaNvpb1sY_XsgqlVw ```
+GI3SR4Rlzyti0n_QiAN9vg # ຊຸດ
+vmi5Fng6dBwHCW6mFvNgrw # ຊຸດການປະມວນຜົນແພັກເກັດ
+Y9QLfH29Q2xM_o_bjV9gHg ວັດ hot path ຂອງ `itun_pkt` ແລະ `itun_mux` ໂດຍກົງ ໂດຍບໍ່ເປີດອຸປະກອນ。
+SlN-rtYXQE1zajzbYlBVqg | ສະຖານະກາດ | ເນື້ອຫາ | ໜ່ວຍ |
+CdqmZZyWvnmRIygWz7lMRQ | `ipv6_parse` | ວິເຄາະ header IPv6 ທີ່ມີຄວາມຍາວຄົງທີ່ ແລະ ກັ່ນຕອງຕາມທີ່ຢູ່ປາຍທາງ ໂດຍປະສົມແພັກເກັດ routable, link-local ແລະ multicast | `pkt` |
+4NXiS-av1gupdso13Oh07A | `l4_csum_tcp` / `l4_csum_udp` | ຄຳນວນ checksum TCP/UDP ໃໝ່ | `pkt` |
+M5MMUc4MLJwrf_cJrt-Gpg | `gro_tcp` / `gro_udp` | ການລວມການຮັບເປັນ batch ສຳລັບ segment ຫຼາຍອັນໃນ flow ດຽວກັນ | `batch` |
+KauUUAwlDky-IxhdvmxhmA | `gso_tcp` / `gso_udp` | ການແຍກ superpacket ດຽວເປັນ segment ເພື່ອສົ່ງ | `split` |
+0YEerlZ44jNqBqeDBKvJQQ | `mux_cache_hit` | ການແຍກສະຕຣີມຫຼັງຈາກ flow cache hit | `batch` |
+bS14DOIROfLCeXa5S2i-6Q | `mux_lpm_miss` | ໃຊ້ longest prefix match ຫຼັງຈາກລ້າງ cache | `batch` |
+a7vO14Dhq61iYJLpBLaaEw # ຊຸດ end-to-end
+ewucC0uMUZPfyJ8OlcQO1A ສະຖານະກາດເລີ່ມຕົ້ນ `serve_local` ແລ່ນ loopback ຄົບຮອບໃນ `MockTunPair`: ຝັ່ງ peer ສົ່ງ request ເຂົ້າ, ເຄືອຂ່າຍ virtual ສະຫຼັບທີ່ຢູ່ກັບ port ແລ້ວສົ່ງກັບຄືນ, ແລະ ຝັ່ງ peer ຮັບປະມວນຜົນ reply. ການໄປ-ກັບໜຶ່ງຮອບຄອບຄຸມການຮັບແພັກເກັດຂອງອຸປະກອນ, ການກັ່ນຕອງ, ການຈັດສັນ pool, ການກະຈາຍໃນເຄືອຂ່າຍ ແລະ ການສົ່ງຂອງອຸປະກອນ。
+5h_y-_IxKaREABP0L0AO7g `--real-tun` ເພີ່ມສະຖານະກາດ `real_tun` ເພື່ອແລ່ນ loopback ແບບດຽວກັນໃນອຸປະກອນຈິງ:
+-bh1l8PXiwDdLRAQJKur1g Linux: ສອງການຕັ້ງຄ່າແມ່ນ `itun+vnet_hdr` ແລະ `itun`。
+6yRepH134Cln9RCW-EqmDQ macOS: `itun` ໃນ `utun`。
+YoAvO3BvKMjVrcfJq66zYQ Windows: `itun` ໃນ Wintun。
+fv5ViwVkoRlCeCXRsH5nJg ເມື່ອເປີດໃຊ້ feature `cmp`, ສະຖານະກາດຈິງຍັງຈະແລ່ນແຖວປຽບທຽບ `tun-rs` ດ້ວຍ。
+pgSQ-WhKhUL85p8eIRUcbw # ວິທີການວັດ
+rDFTksa-MLzSgCfsca8tLw ແຕ່ລະສະຖານະກາດຈະປັບສະເມີປະລິມານວຽກຂອງ batch ກ່ອນ ເພື່ອໃຫ້ໜຶ່ງຕົວຢ່າງໃກ້ຄຽງກັບ window ເປົ້າໝາຍ ແລ້ວຈຶ່ງເກັບ 31 ຕົວຢ່າງ。
+OwiL2oqmdkOYqSiqlQzz7w ທັງສອງຊຸດນັບຕາມຈຳນວນ byte ຂອງ payload ທີ່ອຸປະກອນໂອນຍ້າຍຈິງ ສະນັ້ນແຖວຈາກ platform ຕ່າງກັນຈຶ່ງສາມາດປຽບທຽບກັນໄດ້ໂດຍກົງ。
+IDpAK48JzrO2aOdArkzrvg ແຕ່ລະແຖວລາຍງານ:
+OFMvZr2jrCPcRHjOpFWS9w `p50_ns` / `p99_ns`: ເວລາທີ່ໃຊ້ລະດັບ median ແລະ percentile ທີ 99 ຕໍ່ໜ່ວຍວຽກ。
+ejv_6BxouMLDBhr5R6nf0w `mpps` / `throughput_gbps`: ຄຳນວນຈາກຈຳນວນແພັກເກັດ ແລະ ຈຳນວນ byte ຂອງຕົວຢ່າງ median。
+alL7EpM9LZOIIuovi7t86A `rss_kib`: ຫນ່ວຍຄວາມຈຳ resident ສູງສຸດຂອງ process。
+SJVlsmvpqpbChwYDjMKstA `sys_cnt` / `ctx_sw`: ການສະຫຼັບ context ແບບສະໝັກໃຈ ແລະ ບໍ່ສະໝັກໃຈ; Windows ບໍ່ມີຕົວນັບທີ່ສອດຄ້ອງ ສະນັ້ນສອງຖັນນີ້ຈະເປັນສູນສະເໝີ。
+t3d3rNQOaZuXoaIfhrvZzg `parity`: fingerprint ແບບ deterministic ຂອງຜົນລັບໃນສະຖານະກາດນັ້ນ。
+E4xLPwFmPXyLIP29Nx3Ryw fingerprint ຂອງທັງສອງສະຖານະກາດ end-to-end ມາຈາກ byte ທີ່ອຸປະກອນສົ່ງກັບຄືນຈິງ ສະນັ້ນການສົ່ງແພັກເກັດຜິດກັບຄືນຈະປ່ຽນ fingerprint ສ່ວນການບໍ່ສົ່ງແພັກເກັດກັບຄືນຈະເຮັດໃຫ້ແຖວນັ້ນຖືກຂ້າມ。
+DPB2GGTAdf_3P-9pFTO7kw ແຖວທີ່ບໍ່ບັນລຸຈຳນວນການໄປ-ກັບເປົ້າໝາຍ, ເປີດອຸປະກອນບໍ່ສຳເລັດ ຫຼື ເກີດຂໍ້ຜິດພາດລະຫວ່າງການວັດ ຈະຖືກໝາຍວ່າຂ້າມທັງແຖວ ແລະ ບໍ່ເຂົ້າຮ່ວມການປຽບທຽບ fingerprint ຂອງລາຍງານ。
+85w3nHWVsuIW9sanIqthRg # ອາກິວເມັນ command line
+OuCbOjt9NAT-3GH06BlCnw ອາກິວເມັນໃນຕອນແລ່ນຈະຢູ່ຫຼັງ `--`:
+FvaRcy7OqCEIItDvwI2IRg ອາກິວເມັນແບບຕຳແໜ່ງ `pkt`, `tun`, `all`: ເລືອກຊຸດ ໂດຍຄ່າເລີ່ມຕົ້ນແມ່ນ `all`。
+UGHtzeT_sCzYheEavWjmTg `--json`: ພິມລາຍງານ JSON ໜຶ່ງສະບັບໄປຍັງ standard output ເພື່ອໃຫ້ script ເກັບຂໍ້ມູນຈາກຫຼາຍ host ວິເຄາະ。
+DzmnkOHAIlmB192xOHzpfQ `--real-tun`: ເພີ່ມສະຖານະກາດອຸປະກອນຈິງທີ່ຕ້ອງການສິດພິເສດ。
+0094rJH2028N6O6sATL2Tw `--sec <ວິນາທີ>`: window ເປົ້າໝາຍຂອງແຕ່ລະຕົວຢ່າງ ມີຂອບເຂດຕັ້ງແຕ່ `0.001` ຫາ `1.0` ແລະ ຄ່າເລີ່ມຕົ້ນແມ່ນ `0.05`。
+RohpgOJJZFrORuhYfgAjmg `--filter <ຂໍ້ຄວາມຍ່ອຍ>`: ຮັກສາສະເພາະແຖວທີ່ຊື່ສະຖານະກາດ ຫຼື ຊື່ implementation ມີຂໍ້ຄວາມຍ່ອຍນັ້ນ。
+W126uSm65L6tjHXKwTkIyg `--bench`: ທຸງທີ່ Cargo ສົ່ງໃຫ້ target ທີ່ມີ `harness = false` ໂດຍໂປຣແກຣມຈະບໍ່ສົນໃຈ。
+TC-HdzxNpwl2o8JRbvy8ZA `--features cmp` ແມ່ນ feature ໃນຕອນຄອມໄພລ໌ຂອງ Cargo ບໍ່ແມ່ນອາກິວເມັນໃນຕອນແລ່ນ; ມັນຈະຄອມໄພລ໌ implementation ປຽບທຽບ `tun-rs` ເຂົ້າໄປໃນ binary。
+0rFAjfP-XlGQGcey25r77Q ອາກິວເມັນທີ່ບໍ່ຮູ້ຈັກຈະຖືກພິມໄປຍັງ standard error ແລ້ວບໍ່ສົນໃຈ ສະນັ້ນ wrapper script ສາມາດຕື່ມອາກິວເມັນຂອງຕົນເອງໄດ້ໂດຍບໍ່ຢຸດການເກັບຂໍ້ມູນທີ່ໃຊ້ເວລາດົນ。
+pRfthZA7BQfF9_pfzx7AHw # ລາຍງານ JSON
+BEYDAW6FWVLhjOE1TKaQ3A ```json
+9EwNk6Gf97TkF8D_jSw0eg "parity": "0123456789abcdef",
+dttwbqiEZqQKBaNSFhfs4g "meta": {
+TKeUJqS_CEpEYEtccZctjg "os": "linux",
+yQ_MHfmX9ekLNLLgZNJCTg "arch": "x86_64",
+P2DL1KR6jxA6H-PXWQdjwA "cpu": 8,
+SpHi4x230mDrTbF2vCHrNw "model": "ລຸ້ນ CPU"
+XBmlFn5w5mvEBz44U9ZZZg "row_li": [
+vaFKVgP-gwEHG4Z-rzHddw "scene": "ipv6_parse",
+CH3vxIsKAihjgETAcvfEow "imp": "itun",
+xh6ctFl19n-CkKlmeYnVjg "unit": "pkt",
+D4MKIf7hOzaafKK6E4kk4A "iter": 0,
+oQbBop0qE6ruTTVE8oTbWg "p50_ns": 0.0,
+5lPJIdxqJbsYpipdBqkVZQ "p99_ns": 0.0,
+Ai4OQU8Rf1Uwkm3-yAi9bQ "mpps": 0.0,
+bCrRXZeCCUx--ykf-wyqTg "throughput_gbps": 0.0,
+WhcbDpxKh1aVTJSPtqnXfg "rss_kib": 0,
+vMHRLM4CETC6qo0d3UzjFg "sys_cnt": 0,
+UpcNfuoagZuNuTtf5fOYow "ctx_sw": 0,
+8f3Q9hXyoMsy8Voc8A17YQ "parity": "fedcba9876543210",
+jrmPspe4HdCWF_tCwRBKDg "skip": ""
+j9puHgaNvpb1sY_XsgqlVw ```
+MN_-xXB8lsqY8jVpUAZjEw ຟິວຕົວເລກສະແດງໃຫ້ເຫັນສະເພາະຕຳແໜ່ງເທົ່ານັ້ນ ບໍ່ແມ່ນຜົນການວັດ。
+7IVL8hNNrc4RI_jj-Vo_hQ ຄຳອະທິບາຍຟິວ:
+9LuqDkr4zxsv5iKsWxKszQ `parity`: ຄອບຄຸມສະເພາະ `ສະຖານະກາດ/ການປະຕິບັດ:ລາຍນິ້ວມືຜົນລັບ` ຂອງແຖວທີ່ບໍ່ໄດ້ຂ້າມ ໂດຍຈັດລຳດັບແລ້ວຈຶ່ງ hash ບໍ່ຂຶ້ນກັບເວລາທີ່ໃຊ້ ສະນັ້ນ host ຫຼື build ທີ່ຕ່າງກັນຈະໄດ້ຄ່າດຽວກັນຕາບໃດທີ່ຜົນລັບຄືກັນ。
+RxAz3Iqxc6F9tf4AuOcW5w `meta`: ລະບົບປະຕິບັດການ, ສະຖາປັດຕະຍະກຳ, ລະດັບຄວາມຂນານທີ່ໃຊ້ໄດ້ ແລະ ລຸ້ນ CPU ທີ່ກວດພົບໄດ້ຕາມຄວາມສາມາດ。
+qjBTiZIzKSV8bMYLodQCAQ `unit`: ຈຳນວນຄົ້ງທີ່ປະຕິບັດໃນໜຶ່ງໜ່ວຍທີ່ຈັບເວລາ ເຊັ່ນ ໜຶ່ງແພັກເກັດ, ໜຶ່ງ batch ຫຼື ການແຍກໜຶ່ງຄັ້ງ。
+g7NOKaB1AfO70eidoiYBjQ `iter`: ຈຳນວນໜ່ວຍທີ່ມີໃນໜຶ່ງຕົວຢ່າງ。
+JrBY8lC8jLn7bDhgqujWeg `skip`: ຖ້າບໍ່ຫວ່າງ ໝາຍຄວາມວ່າແຖວນັ້ນບໍ່ໄດ້ຖືກວັດ ແລະ ຟິວຕົວເລກອື່ນໆຈະເປັນສູນ。
+AbPXIFDkfG0vI7-mjg6ddg ແຖວທີ່ຂ້າມຈະບໍ່ຖືກນຳເຂົ້າໃນ fingerprint ຂອງລາຍງານ: ການສິດບໍ່ຜ່ານຫຼືອຸປະກອນໜຶ່ງບໍ່ຫວ່າງບໍ່ໄດ້ໝາຍຄວາມວ່າຜົນລັບບໍ່ deterministic ໂດຍ script ເກັບຂໍ້ມູນຈະປຽບທຽບແຍກຕ່າງຫາກວ່າສະຖານະກາດໃດຖືກຂ້າມ ແລະ ເຫດຜົນແມ່ນຫຍັງ。
+bF-i29cC-kHoKlmUkAIaxA # ການເກັບຂໍ້ມູນຈາກຫຼາຍ host
+mecn5ySRdcHCJxq5l6t4wA `bench/bench.js` ຄອມໄພລ໌ແບບ native ແລະ ເກັບຂໍ້ມູນທີລະ host ຕາມລາຍຊື່ host ໃນ `~/.config/action/bench.js` ຂຽນລາຍງານດິບໄປຍັງ `bench/data/<ໂຮສ>.json` ກວດສອບ fingerprint ລະຫວ່າງ host ແລ້ວອັບໂຫລດຕາຕະລາງຮູບພາບ ແລະ render ບົດສະຫຼຸບກັບລາຍລະອຽດໃນ `i18n/zh/bench.md` ແລະ `bench/detail.md` ຂອງແຕ່ລະ crate ທີ່ຖືກປະເມີນ ໄດ້ແກ່ `itun`, `itun_pkt`, `itun_mux`, `itun_bench` ລວມທັງ `itun_linux`, `itun_mac`, `itun_win` ທີ່ສອດຄ້ອງກັບແຖວ NIC ຈິງ。
+IvYB-8GN3Em4pXgppeN0-w ```sh
+AvCwaIKrn0GSZfrrzCy5cw ./itun_bench/bench/bench.js                 # ໂຮສທັງໝົດໃນລາຍຊື່
+RR9-MO1cXy6Xe8F1YYEseA ./itun_bench/bench/bench.js --local         # ສະເພາະເຄື່ອງນີ້
+5OJHemcZh-tdFQtEDMFgGw ./itun_bench/bench/bench.js --host n1,winyx # ລະບຸໂຮສ
+dqkqYuAUd5CGESneBPQYzw ./itun_bench/bench/bench.js --real-tun      # ເພີ່ມແຖວອຸປະກອນຈິງ ແລະ ໃຊ້ --features cmp
+68yNmB6PSLfQFxRGQzZANw ./itun_bench/bench/bench.js --render        # ບໍ່ເກັບຂໍ້ມູນ, render ໃໝ່ຈາກ cache
+LPeboBYx7qneaT6E9Z0eHg ./itun_bench/bench/bench.js --offline       # ຮັກສາລິ້ງ SVG ທີ່ມີຢູ່, ບໍ່ອັບໂຫລດ
+tSgmQO9V73oSfMilc2LUhQ ./itun_bench/bench/bench.js --timeout 1800  # ຂີດຈຳກັດເວລາຈິງຕໍ່ໂຮສ, ຄ່າເລີ່ມຕົ້ນ 1800 ວິນາທີ
+j9puHgaNvpb1sY_XsgqlVw ```
+xoDjJE4cU43b4Mw00Qi12w ການເກັບຂໍ້ມູນຂຽນຜ່ານ staging directory ສະນັ້ນເມື່ອ host ລົ້ມເຫຼວຫຼືໝົດເວລາ ຜົນລັບທີ່ດີຂອງຮອບກ່ອນຈະຖືກຮັກສາໄວ້ ແລະ ໄຟລ໌ທີ່ຂຽນຍັງບໍ່ສົມບູນຈະບໍ່ປົນເຂົ້າມາໃນຮອບນີ້。
+bEiWLjt8KMyxz9rbPp_3HA host ທີ່ລົ້ມເຫຼວຈະຖືກຕັດອອກຈາກການລວມຂໍ້ມູນຂອງຮອບນີ້ ສ່ວນ host ທີ່ເຫຼືອຈະສືບຕໍ່ກວດສອບແລະ render; ການເກັບຂໍ້ມູນທັງຮອບຈະຢຸດກໍຕໍ່ເມື່ອບໍ່ເຫຼືອ host ເລີຍ。
+PjO3plZchg-wCt5A_NIS7Q ປຽບທຽບຊຸດລາຍການທີ່ຂ້າມ, fingerprint ຂອງລາຍງານ, fingerprint ຂອງແຖວທີ່ໃຊ້ຮ່ວມກັນລະຫວ່າງກຸ່ມ loopback ກັບກຸ່ມອຸປະກອນຈິງ ລວມທັງ fingerprint ພາຍໃນແຖວອຸປະກອນຈິງ。
+bPT76ip7-myt19r-AsIozg `--render --offline` ອ່ານສະເພາະ cache ເພື່ອສ້າງຕາຕະລາງແລະຕາຕະລາງຮູບພາບໃໝ່。
+WOSHryoWYX9zYuQih06FGQ # ອຸປະກອນຈິງແລະການປຽບທຽບ
+EbYgcM5lWsA6oEBnDZcp7g ສະຖານະກາດຈິງຕ້ອງການສິດໃນການເປີດ `/dev/net/tun` (Linux), `utun` (macOS) ຫຼື Wintun (Windows) ແລະ ຈະປ່ຽນແປງທີ່ຢູ່ກັບຕາຕະລາງເສັ້ນທາງຂອງ host. ແນະນຳໃຫ້ແລ່ນໃນ host ສະເພາະວຽກ ຫຼື namespace ທີ່ແຍກອອກມາ。
+kUBpj0kjdBiq-C4tnzKliQ Linux ໂດຍປົກກະຕິຕ້ອງການ `CAP_NET_ADMIN`, macOS ຕ້ອງການ root ສ່ວນ Windows ຕ້ອງການສິດຜູ້ດູແລລະບົບ。
+KL8GhP1sj_qiwPvQ6xbFWw host ທີ່ບໍ່ໄດ້ຮັບອະນຸຍາດຈະໝາຍແຖວອຸປະກອນຈິງວ່າຂ້າມ ແທນທີ່ຈະຢຸດການເກັບຂໍ້ມູນທັງຮອບ。
+7RUbjR6nwLP0oYlzhTbyjg implementation ທັງສອງຝັ່ງໃນ Windows ຈະຊອກຫາ `wintun.dll` ດ້ວຍຕົນເອງ; ຖ້າຕ້ອງການໃຊ້ຕຳແໜ່ງທີ່ບໍ່ແມ່ນຄ່າເລີ່ມຕົ້ນ ໃຫ້ຕັ້ງ `ITUN_WINTUN_DLL` ແລະ script ເກັບຂໍ້ມູນຈະສົ່ງຕໍ່ມັນໄປຍັງສະພາບແວດລ້ອມການແລ່ນທາງໄກ。
+JzMuGd0AlXheOoK3_3MBWw ການປຽບທຽບ `tun-rs` ຈະມີພຽງເມື່ອເປີດໃຊ້ feature `cmp` ເທົ່ານັ້ນ. ມັນໃຊ້ທີ່ຢູ່ IPv6, MTU ແລະ ທราฟฟิก loopback UDP ແບບດຽວກັນ ພ້ອມວິທີວັດທີ່ສອດຄ້ອງກັບແຖວ `itun` ສະນັ້ນແຖວໃນ host ດຽວກັນຈຶ່ງສາມາດປຽບທຽບກັນໄດ້ໂດຍກົງ。
+mAKG-dHj351dlDatu_itxQ ພາບລວມຂອງຊຸດນີ້ຢູ່ທີ່「ການປະເມີນປະສິດທິພາບ」ຕອນຕົ້ນເອກະສານ ສ່ວນສະຖານະກາດທັງໝົດແລະລາຍລະອຽດ NIC ຈິງຢູ່ທີ່「ລາຍລະອຽດການປະເມີນປະສິດທິພາບ」ຕອນທ້າຍເອກະສານ; ໜ່ວຍທີ່ສອດຄ້ອງຂອງແຕ່ລະ crate ຖືກສ້າງຈາກຂໍ້ມູນຮອບດຽວກັນ。
+-HuqRz9hpjSPBXRYoDRO-Q # ການທົດສອບ
+iqc6CMaTdZYhQY7qpDlBvw `tests/` ຄອບຄຸມການຄຳນວນໃນລາຍງານທີ່ເກີດຂໍ້ຜິດພາດແບບງຽບໆໄດ້ງ່າຍທີ່ສຸດ: ການ interpolate P50/P99, ການແປງອັດຕາ ແລະ ການທີ່ແຖວທີ່ຂ້າມບໍ່ເຂົ້າຮ່ວມໃນ fingerprint ຂອງລາຍງານ. ເປີດໃຊ້ feature `test-util` ແລ້ວແລ່ນ:
+IvYB-8GN3Em4pXgppeN0-w ```sh
+9NbiZEknu3iJ7EdTsmU0gA cargo test -p itun_bench --features test-util
+j9puHgaNvpb1sY_XsgqlVw ```
+GNakZMKWONZNsIWmoFjxLQ # ລາຍລະອຽດການປະເມີນປະສິດທິພາບ
+CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }

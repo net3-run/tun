@@ -3643,3 +3643,732 @@ zpAWbk8EHfORry5LjlXHWw # `NetId`
 CjbqTTBlXijXKMZiraUvVw Virtuelle-Netz-Identifikator, der mit dem Paket in `PktMeta` gelangt und dem Dispatcher erlaubt, Netze zu unterscheiden, ohne die Nutzlast erneut zu parsen.
 agP618pAYnc2qsq9oMMKSA # `TunError`
 oZv2g0nAKgpQbY1WBAhG0w Vereinheitlichter Fehler des Vertrags. Backends mappen OS-Fehler auf semantische Varianten wie `PermissionDenied`, `AlreadyExists`, `NotFound`, `NotSupported`, `Closed`; nicht zuordenbare Fehler bleiben als `Io`.
+@README.md/id/eC7NA72sWffEuUI7zXhqIQ
+xji51bYFNmwTu-ZWc6-VJw # itun_trait
+3Xhn02TWDOvA2aCRns5w1g Lapisan kontrak data plane dan control plane untuk NIC virtual IPv6 murni.
+Dxjj1UQRUo_KHxoTjez3zw Backend platform, mesin pemrosesan paket, dan jaringan virtual lapisan atas semuanya hanya bergantung pada tipe dan trait yang didefinisikan di sini, sehingga setiap lapisan cukup diimplementasikan sekali tanpa perlu mengetahui apakah lapisan dasarnya Linux TUN, macOS `utun`, Wintun, atau perangkat simulasi memori.
+tll2PszhJsTDkZlC4dvHgQ Crate ini tidak memiliki perangkat, buffer, atau runtime, dan tidak menentukan bagaimana jaringan virtual melakukan pengalamatan peer.
+Avft9UAgg1OMHhFrEuJTcw Semua metode asinkron mengembalikan `impl Future` polos dengan daftar tangkapan `use<..>` eksplisit, tanpa `dyn`, future ter-box, atau konstrain `Send`: runtime mengunci core per thread secara eksklusif, sehingga future dapat memegang pinjaman `!Send` sepanjang segmen.
+DzzedLtQehuvlq8925quUQ # Kemampuan Inti
+V_i6rnxlgJ3Q2PpoD1vruQ # Paket dan Batch Tanpa Salinan
+b1X3lXwQRNfXZK8BuBoyPA `TunPkt` mengalokasikan ruang dapat-tulis sebelum dan sesudah payload: header enkapsulasi, nonce AEAD, dan tag autentikasi semua dibaca/ditulis in-place, byte payload tidak dipindahkan.
+czashI_iT0y5TC6h2U21FQ `TunBatch` membawa paket sesuai urutan kedatangan dan menggunakan ulang vektor dasarnya; jalur pengiriman memanggil `alloc_one` secara langsung untuk mengalokasikan dari pool milik batch, tanpa menyentuh pool itu sendiri.
+5cX0p_XYRj7cLmbFEMBrWA # Antrean Asinkron
+xIYXXX5qiN1MU7RR4V2HfQ `TunQueue` menyediakan pengiriman dan penerimaan batch. Penerimaan menambahkan ke batch yang dilewatkan oleh pemanggil dan mengembalikan jumlah item baru; `Ok(0)` berarti tidak ada paket saat ini; pembatalan future penerima harus menjaga batch tetap utuh, karena runtime akan bersaing dengannya terhadap sinyal shutdown.
+eTKyA4pHQGLIcTz9V4qXzQ Pengiriman mengembalikan jumlah entri leading yang benar-benar dikonsumsi oleh perangkat; entri sisanya ditunda untuk putaran berikutnya. Backend dapat menggabungkan paket dari stream yang sama, sehingga jumlah ini mungkin lebih kecil dari jumlah paket yang dilewatkan. Kegagalan pengiriman mungkin sudah sebagian dikonsumsi; pemanggil hanya dapat membuang seluruh batch dan tidak boleh mengulang, untuk menghindari duplikasi di jaringan.
+dR0XsTpCSpqhJPsRrMiP7Q # Control Plane
+hY0cG2C1HE6HEZItrCWBPw `TunCtl` adalah handle sinkron pada core perangkat, `CtlSink` adalah port submit asinkron yang dapat dipegang oleh core apa pun, dan `CtlCmd` adalah kumpulan perintah bersama: tambah/hapus alamat, tambah/hapus rute, sinkronisasi tabel penuh, dan penyesuaian MTU.
+COhzlOK5Z1yqWy0jqi7vdw Satu alamat hanya mempertahankan satu prefix; penghapusan berlaku berdasarkan identitas alamat, dan jika entri tidak ada lagi dianggap berhasil.
+NRHt_lCqAK29Nby4-Wp2nQ Satu prefix tujuan terkelola hanya mempertahankan satu rute; penghapusan berlaku berdasarkan identitas, dan jika tidak ada lagi dianggap berhasil.
+Uu-enp5Xsat8KhcwNXoqPA Baris yang dibuat oleh sistem sendiri tidak akan dihapus oleh penghapusan turunan snapshot; operasi tambah/hapus biasa juga tidak mengubah baris sistem.
+oY7sYeScD7cPGOjMjjpeMQ `sync_addr_li` dan `sync_route_li` adalah rekonsiliasi perangkat penuh: membandingkan berdasarkan alamat atau prefix tujuan, hanya mengirim selisih. Jika alamat yang sama muncul berulang, penulisan terakhir yang berlaku; mengubah prefix adalah satu hapus plus satu tambah.
+omajMImSi9d_n_Yt0cFaVQ Perbandingan rute di kedua sisi melewati `norm_route`. Implementasi default memask prefix tujuan ke alamat jaringan dan melipat sumber unggulan yang tidak ditentukan menjadi `None`; Linux ayrıca melipat metric `0` menjadi prioritas default kernel `1024`, sehingga `metric: 0` di Linux berarti prioritas default, bukan wildcard. Implementasi harus idempotent dan memastikan `add_route`, `del_route`, `route_li` menggunakan bentuk yang sama.
+quZ91vHVCdtKrceCj-MpLQ # Snapshot Control Plane
+NIRUvE8B59KiCQIUYwjZJw `CtlCache` menyimpan alamat dan rute yang terpasang pada perangkat, sehingga `TunCtl::addr_li` dan `TunCtl::route_li` tidak perlu membaca kernel setiap kali.
+XBsuW3cGXeQgHp9UJZXgzA Ia hanya memelihara snapshot dan aturan identitas; pemanggilan sistem, idempoten si errno, dan bentuk normalisasi per platform ditinggalkan di backend:
+DoOMO0zhpQrlMXa9kz9iLw Satu alamat hanya mempertahankan satu prefix; penghapusan berlaku berdasarkan identitas alamat, menghapus semua bentuk prefix untuk alamat tersebut.
+L4dOWT7S84r0GrXfeQ0Wrg Sekara default satu prefix tujuan hanya mempertahankan satu rute; rute terkelola Linux dibedakan berdasarkan prefix tujuan plus metric, sedangkan macOS, Windows, dan perangkat simulasi deduplikasi berdasarkan prefix tujuan.
+duwKuHnHqrkAnsdz_KDhwg Saat menimpa dengan tabel penuh kernel, hanya item duplikat penuh yang dihapus, sehingga rute multi-metric untuk tujuan yang sama di kernel masih terlihat sampai backend menghapus baris lama.
+Y9UOcfDgpV3Za9Ua_Vne3A Setelah alamat dihapus, rute yang mengikatnya hanya mengosongkan sumber unggulan; barisnya tetap dipertahankan.
+Hwc5yiRZ1z5AlRCPT6KZVg # Siklus Hidup Jaringan Virtual
+BoBdOb1dvggVyt2xg679Ew `Vnet` menetapkan empat tahap: attach, penerimaan paket, polling pengiriman, dan detach. Handle kontrol dilewatkan per panggilan, bukan disimpan di dalam jaringan, sehingga jaringan tidak dapat memegang handle yang melampaui masa hidup perangkat.
+TlaDu1IjIFtZJlo1Gw2RZA Reserved header, reserved tail, dan MTU yang dideklarasikan `VnetSpec` hanya boleh kurang dari atau sama dengan nilai konfigurasi `TunCfg`. Geometri buffer penerimaan ditentukan oleh perangkat; `run_pinned` akan menolak deklarasi yang lebih lebar sebelum membuka perangkat, `serve_local` tidak memiliki `TunCfg` untuk dibandingkan, sehingga menjadi tanggung jawab pemanggil.
+1WUqGHIjfp2bnjGYM5leeg # Deskripsi Paket dan Tipe Alamat
+bhMysmuOyLYvYN_Xwhy1Jg `PktMeta` tetap tidak melebihi 16 byte, membawa hash stream, `NetId`, ukuran segmen GSO, posisi checksum, dan status. Paket GSO memiliki tiga status: tanpa offload dan checksum lengkap, tanpa offload tetapi checksum belum diisi, dan dengan offload segmentasi; saat ada offload, slot checksum diturunkan dari tipe offload, `needs_csum` tidak lagi menjadi otoritatif.
+3O-_sfuMW2RH_-0qlyZZDg `Ipv6Cidr` mempertahankan bit host saat konstruksi karena deklarasi alamat harus dikirim apa adanya ke kernel; hanya `network` dan `Ipv6Route::masked` yang menggunakan jaringan ter-mask sebagai identitas. `is_claimable` hanya memeriksa alamat, menolak alamat link-local, multicast, loopback, dan tidak ditentukan; panjang prefix diputuskan oleh pemanggil, backend secara seragam mengembalikan `NotSupported` untuk deklarasi tersebut.
+nMAlxycVqNffo6oUN5UxiQ `pref_src` dari `Ipv6Route` berlaku di Linux dan macOS; baris forward di Windows tidak memiliki field ini, hanya berpartisipasi dalam selisih cache; `metric` berlaku di Linux dan Windows, pesan rute macOS tidak memiliki field ini, juga hanya berpartisipasi dalam selisih cache.
+aDkwn_DA6GeDZ-6CgbIzpQ Nilai default `TunCfg` sudah cukup untuk membuka NIC IPv6 single-queue: MTU 1500, reserved header 128 byte, reserved tail 32 byte, filter noise link-local dan multicast, `vnet_hdr` diaktifkan. Nama dibatasi maksimal 15 byte, karakter alfanumerik, `_`, `-`, `.`, dan tidak boleh diakhiri titik atau spasi.
+Uh2_tnD7xREykYicpJzVtQ # Implementasi Minimal
+9p3kNXez3wQpLhWFolm-Og Implementasikan jaringan yang hanya mengosongkan batch penerimaan, dan deklarasikan satu alamat saat attach:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+7ipX5UvBF5y2pDkGmNw1ow use itun_trait::{CtlSink, Result, TunBatch, Vnet};
+_2vhMuWesdW-LYsp0K500g struct Drop;
+mh902_bH23dLDeHYxETJQA impl<B: TunBatch, C: CtlSink> Vnet<B, C> for Drop {
+Iyc93UBGuI7fbndF4GJ_gw async fn on_attach(&mut self, ctl: &C) -> Result<()> {
+I_I_-cCE8TeSs7SLT9VP_Q // Tulis alamat IPv6 virtual saat attach; kegagalan akan mengakhiri eksekusi ini.
+o0VzHw6fJqCpm6DHeoHg0w ctl.add_addr("2001:db8::1/64".parse()?).await
+hrONHkjS59myQDcL32MdMA async fn on_tun_rx(&mut self, batch: &mut B, _ctl: &C) -> Result<()> {
+rlGpOWXXnPyPHzbGyA9bBQ // Batch akan di-reuse; jika jaringan ingin menyimpan paket, salinlah sendiri ke luar.
+FUsFfHbAIxlsF34PIvdFLQ batch.clear();
+IiaUsE3iirBwE11e74ZaEA Ok(())
+Dz9IgGwkiaNKDd-KhgSNyQ async fn poll_tun_tx(&mut self, _batch: &mut B, _ctl: &C) -> Result<usize> {
+2rqxGDyhF2zhgsfuuuyHwQ // Return 0 jika tidak ada paket untuk dikirim; jalur pengiriman menunggu event perangkat berikutnya untuk polling.
+4L-HVAwjjjdlaPLrnS3rSg Ok(0)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Antarmuka
+7_fUeMCwVTQMJcrADNs2cg # `Vnet`
+tHaH0n6v1KJPOon3v2HO9g Satu-satunya pintu masuk siklus hidup jaringan. `on_attach` dan `on_detach` default berhasil; `on_tun_rx` dan `poll_tun_tx` wajib diimplementasikan. Runtime akan mem-polling penerimaan paket dan `poll_tun_tx` secara konkuren; jika penerimaan selesai lebih dulu, future pengiriman dibuang, sehingga jaringan dapat meletakkan paket ke batch lebih awal, tetapi setiap paket yang sudah masuk batch harus bisa dikirim sendiri-sendiri.
+8gKlK-7e3mcIlrWeO4_pBw # `VnetSpec`
+qUEH4mi1tE2jeLfRJE_4uw Deklarasikan reserved header, reserved tail, dan panjang paket maksimum yang dibutuhkan jaringan. Nilai default sama dengan `TunCfg`.
+fkNlLpf3oZYxAbZylJdWDg # `TunQueue`
+f2nzBYgwrStsq6NyNZlqqw Antrean perangkat. `recv_batch` hanya boleh dibatalkan pada fase menunggu paket; `send_batch` tidak menjamin cancellation-safe, hanya dibuang saat perangkat dihapus.
+El5peuxwRitQxvpFrSVYrw # `TunCtl`
+yw2Fe-r7r3_liIkZqflUzA Handle kontrol sinkron. `apply_cmd` mendistribusikan `CtlCmd` ke metode spesifik; `sync_addr_li` dan `sync_route_li` menyediakan rekonsiliasi selisih minimal; `norm_route` mendefinisikan bentuk rute yang disimpan perangkat.
+qBPLXOgWXwCYp88ErEl20A # `CtlSink`
+n4-SNsNa_IVI69W5Y_OLCg Port submit kontrol asinkron. `submit` mengirim satu perintah dan selesai setelah perangkat menerapkannya; metode lainnya adalah pembungkus cepat untuk operasi `TunCtl` dengan nama sama. Sinkronisasi tabel penuh juga merekonsiliasi seluruh perangkat; saat banyak jaringan berbagi satu perangkat, gunakan tambah/hapus per entri.
+v4R26x2j6U7s7ZrRhdnIHQ # `CtlCache`
+BPVpArCfnOq34sbkAnWgtw Snapshot alamat dan rute bersama backend. `addr_li` / `route_li` mengembalikan daftar read-only yang terurut dan deduplikasi; `replace_addr_li` / `replace_route_li` menimpa dengan tabel penuh kernel; `record_addr` / `forget_addr` memelihara satu prefix berdasarkan identitas alamat, `addr` mengambil bentuk pertama untuk alamat tersebut, `contains_addr` memeriksa apakah bentuk eksak ada; `record_route` / `forget_route` memelihara satu rute berdasarkan prefix tujuan, `record_route_at` / `forget_route_at` untuk Linux memelihara berdasarkan prefix tujuan plus metric; `route_other_metric` mencari baris lama dengan tujuan sama tetapi metric berbeda; `clear_pref_src` mengosongkan sumber unggulan rute terikat setelah alamat dihapus. Pemanggilan sistem dan penanganan errno tidak termasuk dalam tipe ini.
+_Txdza-HoQb3afgM6gdm1A # `CtlCmd`
+DkyRsykDlHKcDPwSx5P28A Enum perintah kontrol: `SetMtu`, `AddAddr`, `DelAddr`, `SyncAddrList`, `AddRoute`, `DelRoute`, `SyncRouteList`.
+maC6NzArjlfk2CfNvbqYwg # `TunPkt`
+bKb29b09mTaKalVRNvJggw Antarmuka edit in-place untuk header dan tail paket tunggal. Setiap operasi berhasil atau paket tetap utuh: saat reserved tidak cukup, kembalikan `false` atau `None`, payload tidak akan dipotong.
+5aAMWGBXU9naOP-LJH2MEQ # `TunBatch`
+xA9wlnrQjWzZXfUYiJ1isQ Kontainer batch terurut: `push`, `pop`, `slice`, `slice_mut`, `drop_front`, `clear`, `alloc_one`. `drop_front` digunakan untuk menghapus paket leading yang sudah diterima perangkat.
+IrCPajr9A9pJkUvlKeA10w # `TunCfg`
+bINJPwdhY43zi7gDi4XeJQ Konfigurasi perangkat. `validate` memeriksa MTU minimum, jumlah antrean tidak nol, dan legalitas nama antarmuka sebelum membuka; platform tetap mungkin menolak nilai yang diterima tipe ini, dilaporkan oleh backend spesifik.
+1srVLS2jJz3q3BF1qPUpLg # `Ipv6Cidr`
+Uy_Qduqa4wPapcKkexG2_Q Alamat plus panjang prefix. Mendukung `FromStr`: alamat polos diparsing sebagai `/128`, `addr/prefix` diparsing sebagai prefix yang sesuai; prefix melebihi 128 mengembalikan `InvalidCidr`. `is_claimable` menentukan apakah alamat dapat dideklarasikan.
+8XLfjpunHcdhYxVb0eKsvg # `Ipv6Route`
+7o8M5WYmP5ewSsDO6Ke9wQ Prefix tujuan, sumber unggulan, dan metric. `masked` memask tujuan ke alamat jaringan dan melipat sumber unggulan yang tidak ditentukan menjadi `None`.
+zpAWbk8EHfORry5LjlXHWw # `NetId`
+CjbqTTBlXijXKMZiraUvVw Identitas jaringan virtual, masuk ke `PktMeta` bersama paket, memungkinkan demultiplexer membedakan jaringan tanpa parsing ulang payload.
+agP618pAYnc2qsq9oMMKSA # `TunError`
+oZv2g0nAKgpQbY1WBAhG0w Kesalahan kontrak terpadu. Backend memetakan kegagalan sistem operasi ke varian semantik seperti `PermissionDenied`, `AlreadyExists`, `NotFound`, `NotSupported`, `Closed`; kesalahan yang tidak dapat diklasifikasikan tetap `Io`.
+@README.md/sv/eC7NA72sWffEuUI7zXhqIQ
+xji51bYFNmwTu-ZWc6-VJw # itun_trait
+3Xhn02TWDOvA2aCRns5w1g Kontraktslager för dataplan och kontrollplan för en ren IPv6-virtuell nätverksadapter.
+Dxjj1UQRUo_KHxoTjez3zw Plattformsbackendar, paketbehandlingsmotorer och överliggande virtuella nätverk beror endast på de typer och egenskaper som definieras här, varför varje lager behöver implementeras en gång och behöver inte veta om underlaget är Linux TUN, macOS `utun`, Wintun eller ett minnessimulerat enhet.
+tll2PszhJsTDkZlC4dvHgQ Den här crate:n innehar inte enheter, buffertar eller körningstider, och föreskriver inte heller hur virtuella nätverk adresserar motparten.
+Avft9UAgg1OMHhFrEuJTcw Alla asynkrona metoder returnerar rå `impl Future` med explicit `use<..>`-fångstlista, utan `dyn`, inpackade futures eller `Send`-begränsningar: körningstiden äger en kärna per tråd exklusivt, och en future kan hålla en `!Send`-lån över sin helhet.
+DzzedLtQehuvlq8925quUQ # Kärnfunktioner
+V_i6rnxlgJ3Q2PpoD1vruQ # Nollkopieringspaket och -batcher
+b1X3lXwQRNfXZK8BuBoyPA `TunPkt` reserverar skrivbart utrymme före och efter lasten: inkapslingshuvud, AEAD-nonce och autenticitetsetikett läses och skrivs på plats, och lastbyte flyttas inte.
+czashI_iT0y5TC6h2U21FQ `TunBatch` bär paket i ankomstordning och återanvänder den underliggande vektorn; sändningsvägen anropar `alloc_one` direkt för att allokera från poolen som batchen tillhör, utan att röra poolen själv.
+5cX0p_XYRj7cLmbFEMBrWA # Asynkrona köer
+xIYXXX5qiN1MU7RR4V2HfQ `TunQueue` tillhandahåller batchvis sändning och mottagning. Mottagning appenderar till den batch anroparen skickar in och returnerar antalet nyinkomna; `Ok(0)` innebär att inga paket finns just nu; att avbryta mottagnings-futuren måste låta batchen vara oförändrad, eftersom körningstiden tävlar den mot ett avstängningssignal.
+eTKyA4pHQGLIcTz9V4qXzQ Sändning returnerar antalet inledande poster enheten faktiskt konsumerat; återstående poster sparas till nästa runda. Backend kan slå ihop paket ur samma ström, så antalet kan vara mindre än inskickade paket. En misslyckad sändning kan ha konsumerat delvis; anroparen får bara kasta hela batchen, inte försöka igen, för att undvika dubbel publicering.
+dR0XsTpCSpqhJPsRrMiP7Q # Kontrollplan
+hY0cG2C1HE6HEZItrCWBPw `TunCtl` är ett synkront handtag på enhetskärnan, `CtlSink` är en asynkron inmatningsport som vilken kärna som helst kan hålla, och `CtlCmd` är det delade kommanduset mellan de två: lägga till/ta bort adresser, lägga till/ta bort rutter, synchronisera hela tabellen och justera MTU.
+COhzlOK5Z1yqWy0jqi7vdw En adress behåller endast ett prefix; borttagning verkar per adresses identitet, och en post som inte längre finns anses lyckad.
+NRHt_lCqAK29Nby4-Wp2nQ Ett hanterat destinationsprefix behåller endast en ruta; borttagning verkar per identitet, och om den inte längre finns anses den lyckad.
+Uu-enp5Xsat8KhcwNXoqPA Rader som systemet självt skapat tas inte med av snapshotderiverad borttagning; vanliga tillägg och borttagningar ändrar inte systemrader.
+oY7sYeScD7cPGOjMjjpeMQ `sync_addr_li` och `sync_route_li` är en komplett enhetsreconciliation: jämför per adress eller destinationsprefix och skickar endast skillnaden. Om samma adress förekommer flera gånger vinner den sista stavningen; att byta prefix är en borttagning plus ett tillägg.
+omajMImSi9d_n_Yt0cFaVQ Ruttnj jämförelse: bägge sidor går igenom `norm_route`. Standardimplementationen maskerar destinationsprefixet till nätverksadressen och viker en ej angiven primärkälla till `None`; Linux viker dessutom metric `0` till kärnans standardprioritet `1024`, så `metric: 0` på Linux betydar standardprioritet, inte ett jokertecken. Implementationen måste vara idempotent och låta `add_route`, `del_route` och `route_li` använda samma form.
+quZ91vHVCdtKrceCj-MpLQ # Kontrollplansnabbbild
+NIRUvE8B59KiCQIUYwjZJw `CtlCache` sparat de adresser och rutter som är installerade på en enhet, så att `TunCtl::addr_li` och `TunCtl::route_li` inte behöver läsa kärnan varje gång.
+XBsuW3cGXeQgHp9UJZXgzA Den underhåller endast snabbbilden och identitetsreglerna; systemanrop, errno-idempotens och normaliserade former per plattform lämnas kvar i backenden:
+DoOMO0zhpQrlMXa9kz9iLw En adress behåller endast ett prefix; borttagning verkar per adresses identitet och rensar alla prefixformer för den adressen.
+L4dOWT7S84r0GrXfeQ0Wrg Som standard behåller ett destinationsprefix endast en ruta; på Linux distingueras hanterade rutter per destinationsprefix plus metric, medan macOS, Windows och simulerade enheter deduplicerar per destinationsprefix.
+duwKuHnHqrkAnsdz_KDhwg Vid fullständig kärntabellöverskrivning tas endast exakta dubbletter bort, så rutter med samma destination och flera metrics i kärnan förblir synliga tills backenden tar bort de gamla raderna.
+Y9UOcfDgpV3Za9Ua_Vne3A Efter att en adress tagits bort rensas endast primärkällan på rutter som är förankrade till den; raden själv bevaras.
+Hwc5yiRZ1z5AlRCPT6KZVg # Virtuella nätverkens livscykel
+BoBdOb1dvggVyt2xg679Ew `Vnet` definierar fyra faser: montering, paketmottagning, sändningspollning och avmontering. Kontrollhandtaget skickas in per anrop sparas inte i nätverket, så nätverket kan inte hålla ett handtag längre än enhetens livslängd.
+TlaDu1IjIFtZJlo1Gw2RZA Huvudreserv, svansreserv och MTU som deklarerar i `VnetSpec` får endast vara mindre än eller lika med `TunCfg`-värdet. Geometrin för mottagningsbufferten bestäms av enheten; `run_pinned` avvisar bredare deklarationer innan enheten öppnas, medan `serve_local` inte har en `TunCfg` att jämföra med – anroparen är ansvarig.
+1WUqGHIjfp2bnjGYM5leeg # Paketbeskrivning och adresstyper
+bhMysmuOyLYvYN_Xwhy1Jg `PktMeta` är fastslagen till högst 16 byte och bär strömhash, `NetId`, GSO-segmentsstorlek, summa-checkposition och -status. GSO-paket har tre tillstånd: utan offload med komplett summa-check, utan offload men summa-check att komplettera, med segmenterings-offload; vid offload härleds summa-checkfältet från offloadtypen, `needs_csum` är inte längre auktoritativ.
+3O-_sfuMW2RH_-0qlyZZDg `Ipv6Cidr` bevarar värdet bitar vid konstruktion, eftersom adressdeklarationen skickas som den är till kärnan; endast `network` och `Ipv6Route::masked` behandlar den maskerade nätverksenheten som identitet. `is_claimable` kontrollerar endast adressen, avvisar länkslokala, multicast, loopback och ospecificerade adresser; prefixlängd avgörs av anroparen, och backenden returnerar enhetligt `NotSupported` för sådana deklarationer.
+nMAlxycVqNffo6oUN5UxiQ `Ipv6Route:s` `pref_src` är giltig på Linux och macOS; Windows framledningspostar saknar fältet, vilket endast deltar i cacheläggningsskillnader; `metric` är giltig på Linux och Windows, medan macOS ruttmeddelanden saknar fältet, vilket på samma sätt endast deltar i cacheläggningsskillnader.
+aDkwn_DA6GeDZ-6CgbIzpQ `TunCfg:s` standardvärden gör att man direkt kan öppna en enkolkök IPv6-nätverksadapter: MTU 1500, 128 bytes huvudreserv, 32 bytes svansreserv, filtrering av länkslokalt och multicastbrus, aktiverad `vnet_hdr`. Namnet är begränsat till bokstäver, siffror, `_`, `-`, `.` upp till 15 byte, och får inte sluta med punkt eller mellanslag.
+Uh2_tnD7xREykYicpJzVtQ # Minimal implementation
+9p3kNXez3wQpLhWFolm-Og Implementera ett nätverk som enbart rensar mottagningsbatchen och deklarerar en adress vid montering:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+7ipX5UvBF5y2pDkGmNw1ow use itun_trait::{CtlSink, Result, TunBatch, Vnet};
+_2vhMuWesdW-LYsp0K500g struct Drop;
+mh902_bH23dLDeHYxETJQA impl<B: TunBatch, C: CtlSink> Vnet<B, C> for Drop {
+Iyc93UBGuI7fbndF4GJ_gw async fn on_attach(&mut self, ctl: &C) -> Result<()> {
+I_I_-cCE8TeSs7SLT9VP_Q // Skriv den virtuella IPv6-adressen vid montering; misslyckande avslutar körningen.
+o0VzHw6fJqCpm6DHeoHg0w ctl.add_addr("2001:db8::1/64".parse()?).await
+hrONHkjS59myQDcL32MdMA async fn on_tun_rx(&mut self, batch: &mut B, _ctl: &C) -> Result<()> {
+rlGpOWXXnPyPHzbGyA9bBQ // Batchen återanvänds; om nätverket ska bevara paket måste det kopiera dem själv.
+FUsFfHbAIxlsF34PIvdFLQ batch.clear();
+IiaUsE3iirBwE11e74ZaEA Ok(())
+Dz9IgGwkiaNKDd-KhgSNyQ async fn poll_tun_tx(&mut self, _batch: &mut B, _ctl: &C) -> Result<usize> {
+2rqxGDyhF2zhgsfuuuyHwQ // Returnerar 0 vid inga paket att skicka; sändningsvägen väntar till nästa enhetsbefinnelse för pollning.
+4L-HVAwjjjdlaPLrnS3rSg Ok(0)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Gränssnitt
+7_fUeMCwVTQMJcrADNs2cg # `Vnet`
+tHaH0n6v1KJPOon3v2HO9g Entrépén för nätverkets livscykel. `on_attach` och `on_detach` lyckas som standard; `on_tun_rx` och `poll_tun_tx` måste implementeras. Körningstiden pollar mottagning och `poll_tun_tx` parallellt; när mottagning slutförs först skärs sändnings-futuren, så nätverket kan lägga paket i batchen i förväg, men varje paket i batchen måste kunna skickas ensamt.
+8gKlK-7e3mcIlrWeO4_pBw # `VnetSpec`
+qUEH4mi1tE2jeLfRJE_4uw Deklarera den huvudreserv, svansreserv och maximala paketlängd som nätverket behöver. Standardvärdena är identiska med `TunCfg`.
+fkNlLpf3oZYxAbZylJdWDg # `TunQueue`
+f2nzBYgwrStsq6NyNZlqqw Enhetens kö. `recv_batch` får endast avbrytas i väntefasen för paket; `send_batch` har ingen garanti för avbrottsäkerhet, utan kastas bara vid enhetsnedbrytning.
+El5peuxwRitQxvpFrSVYrw # `TunCtl`
+yw2Fe-r7r3_liIkZqflUzA Synkront kontrollhandtag. `apply_cmd` dispatchar `CtlCmd` till specifika metoder; `sync_addr_li` och `sync_route_li` tillhandahåller minimal differensreconciliation; `norm_route` definierar formen som enheten lagrar rutter i.
+qBPLXOgWXwCYp88ErEl20A # `CtlSink`
+n4-SNsNa_IVI69W5Y_OLCg Asynkron kontrollinmatningsport. `submit` skickar in ett kommando och fullbordas när enheten har tillämpat det; övriga metoder är kortvägsinläpp för motsvarande operationer i `TunCtl`. Heltabellssynkronisering är också en reconciliation av hela enheten; när flera nätverk delar en enhet bör tillägg och borttagningar göras per post.
+v4R26x2j6U7s7ZrRhdnIHQ # `CtlCache`
+BPVpArCfnOq34sbkAnWgtw Gemensam adress- och rutt-snabbbild för backendar. `addr_li` / `route_li` returnerar sorterade och deduplicerade skrivskyddade listor; `replace_addr_li` / `replace_route_li` överskrivs med kärnans fullständiga tabell; `record_addr` / `forget_addr` underhåller ett prefix per adresses identitet, `addr` hämtar den adressens första form, `contains_addr` avgör om exakt form finns; `record_route` / `forget_route` underhåller en ruta per destinationsprefix, `record_route_at` / `forget_route_at` för Linux att underhålla per destinationsprefix plus metric; `route_other_metric` söker gamla rader med samma destination och annan metric; `clear_pref_src` rensar primärkällan på förankrade rutter efter adressborttagning. Systemanrop och errno-hantering ingår inte i denna typ.
+_Txdza-HoQb3afgM6gdm1A # `CtlCmd`
+DkyRsykDlHKcDPwSx5P28A Kontrollkommandoenum: `SetMtu`, `AddAddr`, `DelAddr`, `SyncAddrList`, `AddRoute`, `DelRoute`, `SyncRouteList`.
+maC6NzArjlfk2CfNvbqYwg # `TunPkt`
+bKb29b09mTaKalVRNvJggw In-plats-redigeringsgränssnitt för en pakets huvud och svans. Varje operation lyckas eller lämnar paketet oförändrat: vid otillräcklig reserv returneras `false` eller `None`, lasten skärs aldrig.
+5aAMWGBXU9naOP-LJH2MEQ # `TunBatch`
+xA9wlnrQjWzZXfUYiJ1isQ Ordnad batchbehållare: `push`, `pop`, `slice`, `slice_mut`, `drop_front`, `clear`, `alloc_one`. `drop_front` används för att ta bort de inledande paket som enheten redan mottagit.
+IrCPajr9A9pJkUvlKeA10w # `TunCfg`
+bINJPwdhY43zi7gDi4XeJQ Enhetsskonfiguration. `validate` kontrollerar minsta MTU, icke-noll köantal och gränssnittsnamnets giltighet innan öppning; plattformen kan fortfarande avvisa värden som typen accepterar, rapporterat av respektive backend.
+1srVLS2jJz3q3BF1qPUpLg # `Ipv6Cidr`
+Uy_Qduqa4wPapcKkexG2_Q Adress med prefixlängd. Stödjer `FromStr`: en bar adress parsas som `/128`, `addr/prefix` parsas som det motsvarande prefixet; prefix över 128 returnerar `InvalidCidr`. `is_claimable` avgör om adressen kan deklarerat.
+8XLfjpunHcdhYxVb0eKsvg # `Ipv6Route`
+7o8M5WYmP5ewSsDO6Ke9wQ Destinationsprefix, primärkälla och metric. `masked` maskerar destinationen till nätverksadressen och viker en ej angiven primärkälla till `None`.
+zpAWbk8EHfORry5LjlXHWw # `NetId`
+CjbqTTBlXijXKMZiraUvVw Virtuellt nätverks-id som följer med paketet in i `PktMeta`, så att en trafiksplittare kan skilja nätverk åt utan att parsa lasten på nytt.
+agP618pAYnc2qsq9oMMKSA # `TunError`
+oZv2g0nAKgpQbY1WBAhG0w Kontraktsenhetlig feltyp. Backend mappar operativsystemfel till semantiska varianter som `PermissionDenied`, `AlreadyExists`, `NotFound`, `NotSupported`, `Closed` m.fl.; fel som inte kan kategoriseras behålls som `Io`.
+@README.md/ca/eC7NA72sWffEuUI7zXhqIQ
+xji51bYFNmwTu-ZWc6-VJw # itun_trait
+3Xhn02TWDOvA2aCRns5w1g Capa de contractes del pla de dades i del pla de control per a targetes de xarxa virtuals purament IPv6.
+Dxjj1UQRUo_KHxoTjez3zw Els backends de plataforma, els motors de processament de paquets i les xarxes virtuals superiors només depenen dels tipus i traïts definits aquí, de manera que cada capa només cal realitzar un cop, sense haver de saber si la base és Linux TUN, macOS `utun`, Wintun o un dispositiu simulat en memòria.
+tll2PszhJsTDkZlC4dvHgQ Aquest *crate* no reté dispositius, memòries intermèdies ni temps d'execució, i tampoc prescriu com les xarxes virtuals admissen els parics.
+Avft9UAgg1OMHhFrEuJTcw Tots els mètodes asíncrons retornen un `impl Future` nu, amb una llista de captura explícita `use<..>`, sense `dyn`, futures empaquetats ni restriccions de `Send`: el temps d'execució atorga a cada fil un nucli en exclusiva, i un future pot mantenir préstecs `!Send` durant tot el seu abast.
+DzzedLtQehuvlq8925quUQ # Capacitats principals
+V_i6rnxlgJ3Q2PpoD1vruQ # Paquets i lots sense còpia
+b1X3lXwQRNfXZK8BuBoyPA `TunPkt` reserva un segment escripturable abans i després de la càrrega: les capçaleres d'encapsulament, el nonce AEAD i l'etiqueta d'autenticació es llegeixen i s'escriuen in situ, i els bytes de la càrrega no es traslladen.
+czashI_iT0y5TC6h2U21FQ `TunBatch` transporta paquets en ordre d'arribada i reutilitza el vector subjacent; la via d'enviament crida directament `alloc_one` per asignar des del pool del lot, sense tocar el pool mateix.
+5cX0p_XYRj7cLmbFEMBrWA # Files asíncrones
+xIYXXX5qiN1MU7RR4V2HfQ `TunQueue` proporciona enviament i rebuda per lots. La rebuda s'afegeix al lot que passa el cridador i retorna la quantitat de nous elements; `Ok(0)` indica que actualment no hi ha paquets. Cancel·lar el future de rebuda ha de deixar el lot inalterat, perquè el temps d'execució el fa córrer en cursa amb un senyal d'aturada.
+eTKyA4pHQGLIcTz9V4qXzQ L'enviament retorna el nombre d'entrades inicials realment consumides pel dispositiu; les entrades restants queden per a la propera volta. Els backends poden fusionar paquets del mateix flux, de manera que aquest nombre pot ser inferior al de paquets traslladats. Un enviament fallit pot haver consumit parcialment el lot; el cridador només pot descartar el lot sencer, no pot reintentar-ho, per evitar submissons duplicades.
+dR0XsTpCSpqhJPsRrMiP7Q # Pla de control
+hY0cG2C1HE6HEZItrCWBPw `TunCtl` és un manipulat síncron sobre el nucli del dispositiu; `CtlSink` és un port de submissió asíncron que qualsevol nucli pot retenir; `CtlCmd` és el conjunt d'instruccions compartit entre ambdós: afegir/suprimir adreces, afegir/suprimir rutes, sincronització de taula completa i ajust del MTU.
+COhzlOK5Z1yqWy0jqi7vdw Una adreça només reté un prefix; la supressió pren efecte per identitat d'adreça, i una entrada ja inexistente es considera èxit.
+NRHt_lCqAK29Nby4-Wp2nQ Un prefix de destinació gestionat només reté una ruta; la supressió pren efecte per identitat, i una entrada ja inexistente es considera igualment èxit.
+Uu-enp5Xsat8KhcwNXoqPA Les files establertes pel propi sistema no es retiran amb supressions derivades de la instància; les operacions habituals d'addició i supressió tampoc no modifiquen les files de sistema.
+oY7sYeScD7cPGOjMjjpeMQ `sync_addr_li` i `sync_route_li` realitzen una conciliació de la màquina completa: comparen per adreça o prefix de destinació i només transmeten les diferències. Quan una mateixa adreça apareix repetida, l'última grafia guanya; canviar el prefix suposa una supressió més una addició.
+omajMImSi9d_n_Yt0cFaVQ Ambdós costats de la comparació de rutes passen per `norm_route`. La implementació per defecte mascara el prefix de destinació fins a l'adreça de xarxa i redueix la font preferida no especificada a `None`; Linux a més redueix la mètrica `0` a la prioritat per defecte del nucli `1024`, de manera que `metric: 0` a Linux indica la prioritat per defecte, no un comodí. La implementació ha de ser idempotent i fer que `add_route`, `del_route` i `route_li` utilitzin la mateixa forma.
+quZ91vHVCdtKrceCj-MpLQ # Instància del pla de control
+NIRUvE8B59KiCQIUYwjZJw `CtlCache` emmagatzema les adreces i rutes instal·lades en un dispositiu, de manera que `TunCtl::addr_li` i `TunCtl::route_li` no han de llegir el nucli cada vegada.
+XBsuW3cGXeQgHp9UJZXgzA Només manté la instància i les regles d'identitat; les crides de sistema, la idempotència de *errno* i les formes de normalització de cada plataforma queden al backend:
+DoOMO0zhpQrlMXa9kz9iLw Una adreça només reté un prefix; la supressió pren efecte per identitat d'adreça i elimina totes les formes de prefix d'aquesta adreça.
+L4dOWT7S84r0GrXfeQ0Wrg Per defecte, un prefix de destinació només reté una ruta; les rutes gestionades de Linux es distingeixen per prefix de destinació més mètrica, mentre que macOS, Windows i els dispositius simulats descarten duplicats per prefix de destinació.
+duwKuHnHqrkAnsdz_KDhwg En substituir per la taula completa del nucli, només s'eliminen els ítems completament duplicats, de manera que les rutes del nucli amb el mateix prefix de destinació però diverses mètriques continuen sent visibles fins que el backend supimeixi les files vells.
+Y9UOcfDgpV3Za9Ua_Vne3A Després de suprimir una adreça, les rutes que la fixen només es buiden la font preferida; la pròpia fila es manté.
+Hwc5yiRZ1z5AlRCPT6KZVg # Cicle de vida de la xarxa virtual
+BoBdOb1dvggVyt2xg679Ew `Vnet` estableix quatre etapes: muntatge, rebuda de paquets, sondeig d'enviament i desmuntatge. El manipulat de control es passa per crida i no es desa a la xarxa, de manera que la xarxa no pot retenir manipuls que superin la vida del dispositiu.
+TlaDu1IjIFtZJlo1Gw2RZA La reserva de capçalera, la reserva de cua i el MTU declarats per `VnetSpec` només poden ser inferiors o iguals als valors configurats de `TunCfg`. La geometria del buffer de rebuda la determina el dispositiu; `run_pinned` rebutja declaracions més amples abans d'obrir el dispositiu, i `serve_local` no té un `TunCfg` amb què comparar, de manera que la responsabilitat recau sobre el cridador.
+1WUqGHIjfp2bnjGYM5leeg # Descripció de paquets i tipus d'adreces
+bhMysmuOyLYvYN_Xwhy1Jg `PktMeta` té una mida fixa de no més de 16 bytes i porta el hash de flux, `NetId`, la mida de segment GSO, la posició i l'estat de la suma de verificació. Els paquets GSO tenen tres estats: sense descarrega i suma completa, sense descarrega però suma pendent de calcular, i amb descarrega de segmentació; quan hi ha descarrega, l'espai de la suma de verificació es dedueix del tipus de descarrega, i `needs_csum` ja no és autoritatiu.
+3O-_sfuMW2RH_-0qlyZZDg `Ipv6Cidr` conserva els bits de host del moment de la construcció, perquè les declaracions d'adreça s'han d'enviar al nucli tal com són; només `network` i `Ipv6Route::masked` prenen la xarxa emaskada com a identitat. `is_claimable` només comprova l'adreça i rebutja adreces de localització de llanç, multicast, bucle i no especificades; la longitud del prefix la determina el cridador, i els backends retornen uniformement `NotSupported` per a aquestes declaracions.
+nMAlxycVqNffo6oUN5UxiQ `pref_src` d'`Ipv6Route` pren efecte a Linux i macOS; les files de reenviament de Windows no tenen aquest camp i només participa en les diferències de la memòria cau; `metric` pren efecte a Linux i Windows, mentre que els missatges de ruteig de macOS no tenen aquest camp, i tampoc només participa en les diferències de la memòria cau.
+aDkwn_DA6GeDZ-6CgbIzpQ Els valors per defecte de `TunCfg` ja permeten obrir directament una targeta de xarxa IPv6 de cua única: MTU 1500, reserva de capçalera de 128 bytes, reserva de cua de 32 bytes, filtratge de soroll de localització de llanç i multicast, i activació de `vnet_hdr`. El nom està limitat a màxim 15 bytes de lletres, xifres, `_`, `-`, `.`, i no pot acabar en punt ni espai.
+Uh2_tnD7xREykYicpJzVtQ # Implementació mínima
+9p3kNXez3wQpLhWFolm-Og Implementar una xarxa que només buidi el lot de rebuda i que declari una adreça en muntar:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+7ipX5UvBF5y2pDkGmNw1ow use itun_trait::{CtlSink, Result, TunBatch, Vnet};
+_2vhMuWesdW-LYsp0K500g struct Drop;
+mh902_bH23dLDeHYxETJQA impl<B: TunBatch, C: CtlSink> Vnet<B, C> for Drop {
+Iyc93UBGuI7fbndF4GJ_gw async fn on_attach(&mut self, ctl: &C) -> Result<()> {
+I_I_-cCE8TeSs7SLT9VP_Q // En muntar, s'escriu l'adreça IPv6 virtual; un fracàs atura l'execució actual.
+o0VzHw6fJqCpm6DHeoHg0w ctl.add_addr("2001:db8::1/64".parse()?).await
+hrONHkjS59myQDcL32MdMA async fn on_tun_rx(&mut self, batch: &mut B, _ctl: &C) -> Result<()> {
+rlGpOWXXnPyPHzbGyA9bBQ // El lot es reutilitza; si la xarxa vol conservar paquets, ha de fer-ne còpies fora del lot.
+FUsFfHbAIxlsF34PIvdFLQ batch.clear();
+IiaUsE3iirBwE11e74ZaEA Ok(())
+Dz9IgGwkiaNKDd-KhgSNyQ async fn poll_tun_tx(&mut self, _batch: &mut B, _ctl: &C) -> Result<usize> {
+2rqxGDyhF2zhgsfuuuyHwQ // Retorna 0 quan no hi ha paquets pendents d'enviament; la via d'enviament espera el proper esdeveniment del dispositiu per tornar a sondejar.
+4L-HVAwjjjdlaPLrnS3rSg Ok(0)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interfícies
+7_fUeMCwVTQMJcrADNs2cg # `Vnet`
+tHaH0n6v1KJPOon3v2HO9g L'únic punt d'entrada del cicle de vida de la xarxa. `on_attach` i `on_detach` tenen èxit per defecte; `on_tun_rx` i `poll_tun_tx` cal implementar-los. El temps d'execució sondeja en paral·lel la rebuda de paquets i `poll_tun_tx`; si la rebuda es compleix abans, es descarta el future d'enviament, de manera que la xarxa pot introduir paquets al lot amb antelació, però cada paquet ja al lot ha de poder enviar-se de manera individual.
+8gKlK-7e3mcIlrWeO4_pBw # `VnetSpec`
+qUEH4mi1tE2jeLfRJE_4uw Declara la reserva de capçalera, la reserva de cua i la longitud màxima de paquet necessàries per a la xarxa. Els valors per defecte coincideixen amb `TunCfg`.
+fkNlLpf3oZYxAbZylJdWDg # `TunQueue`
+f2nzBYgwrStsq6NyNZlqqw Cua del dispositiu. `recv_batch` només es pot cancel·lar durant l'etapa d'espera de paquets; `send_batch` no garanteix seguretat en cancel·lar, i només es descarta en desmuntar el dispositiu.
+El5peuxwRitQxvpFrSVYrw # `TunCtl`
+yw2Fe-r7r3_liIkZqflUzA Manipulat de control síncron. `apply_cmd` despatxa `CtlCmd` cap als mètodes concrets; `sync_addr_li` i `sync_route_li` proporcionen una conciliació mínima de diferències; `norm_route` defineix la forma en què el dispositiu desa les rutes.
+qBPLXOgWXwCYp88ErEl20A # `CtlSink`
+n4-SNsNa_IVI69W5Y_OLCg Port de submissió de control asíncron. `submit` submet una instrucció i es completa quan el dispositiu l'ha aplicat; la resta de mètodes són envoltors ràpids de les operacions homòniques de `TunCtl`. La sincronització de taula completa també és una conciliació de tot el dispositiu; quan diverses xarxes comparteixen un dispositiu, cal fer les addicions i supressions una a una.
+v4R26x2j6U7s7ZrRhdnIHQ # `CtlCache`
+BPVpArCfnOq34sbkAnWgtw Instància compartida pels backends per a adreces i rutes. `addr_li` / `route_li` retornen llistes només lectura ordenades i desduplicades; `replace_addr_li` / `replace_route_li` substitueixen per la taula completa del nucli; `record_addr` / `forget_addr` mantenen un prefix per identitat d'adreça, `addr` agafa la primera forma d'aquesta adreça, `contains_addr` determina si existeix la forma exacta; `record_route` / `forget_route` mantenen una ruta per prefix de destinació, `record_route_at` / `forget_route_at` per a Linux per prefix de destinació més mètrica; `route_other_metric` busca files antigues del mateix destí amb una altra mètrica; `clear_pref_src` buida la font preferida de les rutes fixades després d'una supressió d'adreça. El tractament de crides de sistema i *errno* no forma part d'aquest tipus.
+_Txdza-HoQb3afgM6gdm1A # `CtlCmd`
+DkyRsykDlHKcDPwSx5P28A Enumeració d'instruccions de control: `SetMtu`, `AddAddr`, `DelAddr`, `SyncAddrList`, `AddRoute`, `DelRoute`, `SyncRouteList`.
+maC6NzArjlfk2CfNvbqYwg # `TunPkt`
+bKb29b09mTaKalVRNvJggw Interfície d'edició in situ de la capçalera i la cua d'un paquet. Cada operació o bé té èxit o bé manté el paquet inalterat: si la reserva és insuficient, retorna `false` o `None`, sense truncar la càrrega.
+5aAMWGBXU9naOP-LJH2MEQ # `TunBatch`
+xA9wlnrQjWzZXfUYiJ1isQ Contenidor de lots ordenat: `push`, `pop`, `slice`, `slice_mut`, `drop_front`, `clear`, `alloc_one`. `drop_front` serveix per eliminar els paquets inicials ja rebuts pel dispositiu.
+IrCPajr9A9pJkUvlKeA10w # `TunCfg`
+bINJPwdhY43zi7gDi4XeJQ Configuració del dispositiu. `validate` comprova abans d'obrir el MTU mínim, que el nombre de cues sigui no nul·l i la validesa del nom de la interfície; la plataforma pot rebutjar valors acceptats per aquest tipus, i ho reporta el backend concret.
+1srVLS2jJz3q3BF1qPUpLg # `Ipv6Cidr`
+Uy_Qduqa4wPapcKkexG2_Q Adreça amb longitud de prefix. Admet `FromStr`: una adreça nuesa es interpreta com a `/128`, `addr/prefix` es interpreta com el prefix corresponent; un prefix superior a 128 retorna `InvalidCidr`. `is_claimable` determina si l'adreça és declarable.
+8XLfjpunHcdhYxVb0eKsvg # `Ipv6Route`
+7o8M5WYmP5ewSsDO6Ke9wQ Prefix de destinació, font preferida i mètrica. `masked` mascara el destí fins a l'adreça de xarxa i redueix la font preferida no especificada a `None`.
+zpAWbk8EHfORry5LjlXHWw # `NetId`
+CjbqTTBlXijXKMZiraUvVw Identificador de xarxa virtual que entra amb el paquet a `PktMeta`, perquè el distribuidor de flux pugui distingir xarxes sense tornar a analitzar la càrrega.
+agP618pAYnc2qsq9oMMKSA # `TunError`
+oZv2g0nAKgpQbY1WBAhG0w Error uniform del contracte. Els backends mapegen els fracassos del sistema operatiu cap a variants semàntiques com `PermissionDenied`, `AlreadyExists`, `NotFound`, `NotSupported`, `Closed`; els errors que no s'hi poden classificar es conserven com a `Io`.
+@README.md/fr/eC7NA72sWffEuUI7zXhqIQ
+xji51bYFNmwTu-ZWc6-VJw # itun_trait
+3Xhn02TWDOvA2aCRns5w1g Couche de contrat du plan de données et du plan de contrôle pour une carte réseau virtuelle purement IPv6.
+Dxjj1UQRUo_KHxoTjez3zw Les back-ends de plateforme, les moteurs de traitement de paquets et les réseaux virtuels de niveau supérieur ne dépendent que des types et traits définis ici, chaque couche n'ayant donc qu'à les implémenter une seule fois, sans savoir si le support est Linux TUN, macOS `utun`, Wintun ou un périphérique simulé en mémoire.
+tll2PszhJsTDkZlC4dvHgQ Ce crate ne détient ni périphérique, ni buffer, ni exécuteur, et n'impose pas non plus la manière dont un réseau virtuel adresse ses pairs.
+Avft9UAgg1OMHhFrEuJTcw Toutes les méthodes asynchrones renvoient un `impl Future` nu, avec une liste de capture explicite `use<..>`, sans `dyn`, future boîte ou contrainte `Send` : l'exécuteur occupe un cœur par thread, et un future peut détenir un emprunt `!Send` sur toute sa durée.
+DzzedLtQehuvlq8925quUQ # Capacités principales
+V_i6rnxlgJ3Q2PpoD1vruQ # Paquets et lots sans copie
+b1X3lXwQRNfXZK8BuBoyPA `TunPkt` réserve un espace écriture avant et après la charge utile : les en-têtes d'encapsulation, le nonce AEAD et l'étiquette d'authentification sont lus/écrits in situ, les octets de charge utile ne sont jamais déplacés.
+czashI_iT0y5TC6h2U21FQ `TunBatch` porte les paquets dans l'ordre d'arrivée et réutilise le vecteur sous-jacent ; le chemin d'envoi appelle directement `alloc_one` pour allouer depuis le pool auquel le lot appartient, sans toucher au pool lui-même.
+5cX0p_XYRj7cLmbFEMBrWA # File asynchrone
+xIYXXX5qiN1MU7RR4V2HfQ `TunQueue` offre une communication par lots. La réception s'ajoute au lot fourni par l'appelant et renvoie le nombre d'ajouts ; `Ok(0)` signifie qu'aucun paquet n'est disponible. L'annulation du future de réception doit laisser le lot inchangé, car l'exécuteur le met en concurrence avec le signal d'arrêt.
+eTKyA4pHQGLIcTz9V4qXzQ L'envoi renvoie le nombre d'entrées réellement consommées par le périphérique, les entrées restantes étant reportées au tour suivant. Le back-end peut fusionner les paquets d'un même flux, le renvoyé peut donc être inférieur au nombre de paquets transmis. Un échec d'envoi peut signifier une consommation partielle ; l'appelant ne peut que jeter le lot entier, sans réessai, pour éviter une remise en ligne en double.
+dR0XsTpCSpqhJPsRrMiP7Q # Plan de contrôle
+hY0cG2C1HE6HEZItrCWBPw `TunCtl` est un gestionnaire synchrone sur le cœur du périphérique, `CtlSink` est une soumission asynchrone tenable sur n'importe quel cœur, et `CtlCmd` est le jeu d'instructions commun : ajout/suppression d'adresses, ajout/suppression de routes, synchronisation du tableau complet et ajustement du MTU.
+COhzlOK5Z1yqWy0jqi7vdw Une adresse ne conserve qu'un seul préfixe ; la suppression agit par identité d'adresse, une entrée déjà inexistante étant considérée comme un succès.
+NRHt_lCqAK29Nby4-Wp2nQ Un préfixe de destination géré ne conserve qu'une seule route ; la suppression agit par identité, une entrée déjà absente étant également considérée comme un succès.
+Uu-enp5Xsat8KhcwNXoqPA Les lignes créées par le système lui-même ne sont pas supprimées par les suppressions dérivées du snapshot ; les ajouts/suppressions ordinaires ne modifient pas non plus les lignes système.
+oY7sYeScD7cPGOjMjjpeMQ `sync_addr_li` et `sync_route_li` réalisent une réconciliation machine entière : comparaison par adresse ou préfixe de destination, seuls les deltas sont transmis. En cas de répétition d'une même adresse, la dernière occurrence l'emporte ; changer de préfixe équivaut à une suppression plus un ajout.
+omajMImSi9d_n_Yt0cFaVQ La comparaison des routes passe par `norm_route` des deux côtés. L'implémentation par défaut masque le préfixe de destination sur l'adresse réseau et réduit une source préférée non spécifiée à `None` ; Linux réduit en outre le metric `0` à la priorité par défaut du noyau `1024`, de sorte que `metric: 0` sur Linux signifie priorité par défaut, et non joker. L'implémentation doit être idempotente, et `add_route`, `del_route`, `route_li` doivent utiliser la même forme.
+quZ91vHVCdtKrceCj-MpLQ # Snapshot du plan de contrôle
+NIRUvE8B59KiCQIUYwjZJw `CtlCache` conserve les adresses et routes installées sur un périphérique, permettant à `TunCtl::addr_li` et `TunCtl::route_li` de ne pas relire le noyau à chaque appel.
+XBsuW3cGXeQgHp9UJZXgzA Il ne maintient que le snapshot et les règles d'identité ; les appels système, l'idempotence errno et les formes normalisées par plateforme restent côté back-end :
+DoOMO0zhpQrlMXa9kz9iLw Une adresse ne conserve qu'un seul préfixe ; la suppression agit par identité d'adresse et efface toutes les formes de préfixe de cette adresse.
+L4dOWT7S84r0GrXfeQ0Wrg Par défaut, un préfixe de destination ne conserve qu'une route ; sur Linux, les routes gérées sont distinguées par préfixe de destination plus metric, tandis que macOS, Windows et les périphériques simulés dédoublonnent par préfixe de destination.
+duwKuHnHqrkAnsdz_KDhwg Lors d'un remplacement par le tableau complet du noyau, seuls les doublons exacts sont éliminés ; les routes multiples de même destination mais de metric différent restent donc visibles dans le noyau jusqu'à ce que le back-end supprime les lignes obsolètes.
+Y9UOcfDgpV3Za9Ua_Vne3A Après suppression d'une adresse, les routes qui s'y rattachent n'ont que leur source préférée vidée ; la ligne elle-même est conservée.
+Hwc5yiRZ1z5AlRCPT6KZVg # Cycle de vie du réseau virtuel
+BoBdOb1dvggVyt2xg679Ew `Vnet` définit quatre phases : montage, réception, poll d'envoi et démontage. Le gestionnaire de contrôle est passé par appel et non stocké dans le réseau, ce dernier ne pouvant donc détenir de gestionnaire dont la durée de vie excèderait celle du périphérique.
+TlaDu1IjIFtZJlo1Gw2RZA Les réservations d'en-tête, de queue et le MTU déclarés dans `VnetSpec` ne peuvent excéder les valeurs configurées de `TunCfg`. La géométrie du buffer de réception est déterminée par le périphérique ; `run_pinned` refuse une déclaration plus large avant l'ouverture du périphérique, tandis que `serve_local` n'ayant pas de `TunCfg` à comparer, la responsabilité incombe à l'appelant.
+1WUqGHIjfp2bnjGYM5leeg # Description de paquet et types d'adresse
+bhMysmuOyLYvYN_Xwhy1Jg `PktMeta` est fixe et ne dépasse pas 16 octets ; il porte le hash de flux, le `NetId`, la taille de segment GSO, la position de la somme de contrôle et son état. Les paquets GSO se répartissent en trois états : sans offload et somme de contrôle complète, sans offload mais somme de contrôle à compléter, avec offload de segmentation ; lorsqu'un offload est présent, le créneau de somme de contrôle est déduit du type d'offload, `needs_csum` n'étant plus l'autorité de référence.
+3O-_sfuMW2RH_-0qlyZZDg `Ipv6Cidr` conserve les bits hôtes au moment de la construction, car la déclaration d'adresse doit être transmise telle quelle au noyau ; seuls `network` et `Ipv6Route::masked` traitent le réseau masqué comme identité. `is_claimable` ne vérifie que l'adresse, refusant les adresses de liaison locale, multicast, de boucle et non spécifiées ; la longueur du préfixe est jugée par l'appelant, le back-end renvoyant uniformément `NotSupported` pour ces déclarations.
+nMAlxycVqNffo6oUN5UxiQ Le champ `pref_src` de `Ipv6Route` est effectif sur Linux et macOS ; la ligne de transfert avant de Windows ne possède pas ce champ, qui ne participe qu'aux deltas de cache ; le `metric` est effectif sur Linux et Windows, le message de routage macOS ne le portant pas, il ne participe également qu'aux deltas de cache.
+aDkwn_DA6GeDZ-6CgbIzpQ Les valeurs par défaut de `TunCfg` suffisent à ouvrir directement une carte IPv6 monofile : MTU 1500, réservation d'en-tête de 128 octets, réservation de queue de 32 octets, filtrage du bruit de liaison locale et multicast, `vnet_hdr` activé. Le nom est limité à 15 octets de lettres, chiffres, `_`, `-`, `.`, sans pouvoir se terminer par un point ou un espace.
+Uh2_tnD7xREykYicpJzVtQ # Implémentation minimale
+9p3kNXez3wQpLhWFolm-Og Implémenter un réseau qui ne fait que vider le lot de réception et qui déclare une adresse au montage :
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+7ipX5UvBF5y2pDkGmNw1ow use itun_trait::{CtlSink, Result, TunBatch, Vnet};
+_2vhMuWesdW-LYsp0K500g struct Drop;
+mh902_bH23dLDeHYxETJQA impl<B: TunBatch, C: CtlSink> Vnet<B, C> for Drop {
+Iyc93UBGuI7fbndF4GJ_gw async fn on_attach(&mut self, ctl: &C) -> Result<()> {
+I_I_-cCE8TeSs7SLT9VP_Q // Écriture de l'adresse IPv6 virtuelle au montage ; en cas d'échec, l'exécution est interrompue.
+o0VzHw6fJqCpm6DHeoHg0w ctl.add_addr("2001:db8::1/64".parse()?).await
+hrONHkjS59myQDcL32MdMA async fn on_tun_rx(&mut self, batch: &mut B, _ctl: &C) -> Result<()> {
+rlGpOWXXnPyPHzbGyA9bBQ // Le lot est réutilisé ; si le réseau doit conserver un paquet, il doit le copier lui-même.
+FUsFfHbAIxlsF34PIvdFLQ batch.clear();
+IiaUsE3iirBwE11e74ZaEA Ok(())
+Dz9IgGwkiaNKDd-KhgSNyQ async fn poll_tun_tx(&mut self, _batch: &mut B, _ctl: &C) -> Result<usize> {
+2rqxGDyhF2zhgsfuuuyHwQ // Renvoie 0 s'il n'y a pas de paquets à envoyer ; le chemin d'envoi attend le prochain événement du périphérique pour repoller.
+4L-HVAwjjjdlaPLrnS3rSg Ok(0)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Interfaces
+7_fUeMCwVTQMJcrADNs2cg # `Vnet`
+tHaH0n6v1KJPOon3v2HO9g Point d'entrée unique du cycle de vie du réseau. `on_attach` et `on_detach` réussissent par défaut ; `on_tun_rx` et `poll_tun_tx` doivent être implémentés. L'exécuteur poll en parallèle la réception et `poll_tun_tx` ; si la réception termine d'abord, le future d'envoi est abandonné, ce qui permet au réseau de mettre des paquets dans le lot à l'avance, mais chaque paquet déjà dans le lot doit pouvoir être envoyé individuellement.
+8gKlK-7e3mcIlrWeO4_pBw # `VnetSpec`
+qUEH4mi1tE2jeLfRJE_4uw Déclare les réservations d'en-tête, de queue et la longueur maximale de paquet requises par le réseau. Les valeurs par défaut sont identiques à `TunCfg`.
+fkNlLpf3oZYxAbZylJdWDg # `TunQueue`
+f2nzBYgwrStsq6NyNZlqqw File du périphérique. `recv_batch` ne peut être annulé que durant l'attente de paquet ; `send_batch` ne garantit pas la sécurité de l'annulation, il est simplement jeté lors du démontage du périphérique.
+El5peuxwRitQxvpFrSVYrw # `TunCtl`
+yw2Fe-r7r3_liIkZqflUzA Gestionnaire de contrôle synchrone. `apply_cmd` distribue `CtlCmd` vers les méthodes concrètes ; `sync_addr_li` et `sync_route_li` fournissent une réconciliation minimale par deltas ; `norm_route` définit la forme sous laquelle le périphérique stocke les routes.
+qBPLXOgWXwCYp88ErEl20A # `CtlSink`
+n4-SNsNa_IVI69W5Y_OLCg Soumission de contrôle asynchrone. `submit` soumet une instruction et se résout une fois appliquée par le périphérique ; les autres méthodes sont des raccourcis vers les opérations homonymes de `TunCtl`. La synchronisation du tableau complet réconcilie l'ensemble du périphérique ; lorsque plusieurs réseaux partagent un même périphérique, il faut ajouter/supprimer une à une.
+v4R26x2j6U7s7ZrRhdnIHQ # `CtlCache`
+BPVpArCfnOq34sbkAnWgtw Snapshot d'adresses et de routes partagé entre back-ends. `addr_li` / `route_li` renvoient une liste en lecture seule triée et dédoublonnée ; `replace_addr_li` / `replace_route_li` remplacent par le tableau complet du noyau ; `record_addr` / `forget_addr` maintiennent un préfixe par identité d'adresse, `addr` renvoie la première forme de cette adresse, `contains_addr` teste si une forme exacte existe ; `record_route` / `forget_route` maintiennent une route par préfixe de destination, `record_route_at` / `forget_route_at` servent sur Linux à distinguer par préfixe de destination plus metric ; `route_other_metric` cherche les lignes anciennes de même destination mais de metric différent ; `clear_pref_src` vide la source préférée des routes rattachées après suppression d'une adresse. Les appels système et le traitement errno ne relèvent pas de ce type.
+_Txdza-HoQb3afgM6gdm1A # `CtlCmd`
+DkyRsykDlHKcDPwSx5P28A Enumération des instructions de contrôle : `SetMtu`, `AddAddr`, `DelAddr`, `SyncAddrList`, `AddRoute`, `DelRoute`, `SyncRouteList`.
+maC6NzArjlfk2CfNvbqYwg # `TunPkt`
+bKb29b09mTaKalVRNvJggw Interface d'édition in situ des en-têtes et queues d'un paquet. Chaque opération réussit ou laisse le paquet inchangé : en cas de réservation insuffisante, renvoie `false` ou `None`, sans tronquer la charge utile.
+5aAMWGBXU9naOP-LJH2MEQ # `TunBatch`
+xA9wlnrQjWzZXfUYiJ1isQ Conteneur de lot ordonné : `push`, `pop`, `slice`, `slice_mut`, `drop_front`, `clear`, `alloc_one`. `drop_front` sert à retirer les paquets de tête déjà reçus par le périphérique.
+IrCPajr9A9pJkUvlKeA10w # `TunCfg`
+bINJPwdhY43zi7gDi4XeJQ Configuration du périphérique. `validate` vérifie avant ouverture le MTU minimal, un nombre de files non nul et la légitimité du nom d'interface ; la plateforme peut tout de même refuser une valeur acceptée par ce type, le rapport étant fait par le back-end concret.
+1srVLS2jJz3q3BF1qPUpLg # `Ipv6Cidr`
+Uy_Qduqa4wPapcKkexG2_Q Adresse avec longueur de préfixe. Prend en charge `FromStr` : une adresse nue est analysée en `/128`, `addr/prefix` en le préfixe correspondant ; un préfixe supérieur à 128 renvoie `InvalidCidr`. `is_claimable` détermine si l'adresse peut être déclarée.
+8XLfjpunHcdhYxVb0eKsvg # `Ipv6Route`
+7o8M5WYmP5ewSsDO6Ke9wQ Préfixe de destination, source préférée et metric. `masked` masque la destination sur l'adresse réseau et réduit une source préférée non spécifiée à `None`.
+zpAWbk8EHfORry5LjlXHWw # `NetId`
+CjbqTTBlXijXKMZiraUvVw Identifiant de réseau virtuel, porté dans `PktMeta` avec le paquet, permettant au répartiteur de distinguer les réseaux sans réanalyser la charge utile.
+agP618pAYnc2qsq9oMMKSA # `TunError`
+oZv2g0nAKgpQbY1WBAhG0w Erreur unifiée du contrat. Le back-end mappe les échecs du système d'exploitation vers les variantes sémantiques `PermissionDenied`, `AlreadyExists`, `NotFound`, `NotSupported`, `Closed`, etc. ; les erreurs non classifiables restent `Io`.
+@README.md/ja/eC7NA72sWffEuUI7zXhqIQ
+xji51bYFNmwTu-ZWc6-VJw # itun_trait
+3Xhn02TWDOvA2aCRns5w1g 純 IPv6 仮想 NIC のデータプレーンとコントロールプレーンのコントラクト層。
+Dxjj1UQRUo_KHxoTjez3zw プラットフォームバックエンド、パケット処理エンジン、上位仮想ネットワークはすべてここで定義された型とトレイトにのみ依存するため、各層は一度だけ実装すればよく、下層が Linux TUN、macOS `utun`、Wintun、メモリシミュレーションデバイスのいずれであるかを知らなくてもよい。
+tll2PszhJsTDkZlC4dvHgQ 本 crate はデバイス、バッファ、ランタイムを保持せず、仮想ネットワークが対側アドレスをどう解決するかを規定しない。
+Avft9UAgg1OMHhFrEuJTcw すべての非同期メソッドは裸の `impl Future` を返却し、明示的な `use<..>` キャプチャリストを持ち、`dyn`、ボックス化 future、`Send` 制約は存在しない。ランタイムはスレッドごとにコアを独占するため、future はセグメント全体で `!Send` 借用を保持できる。
+DzzedLtQehuvlq8925quUQ # コア機能
+V_i6rnxlgJ3Q2PpoD1vruQ # ゼロコピーパケットとバッチ
+b1X3lXwQRNfXZK8BuBoyPA `TunPkt` はペイロードの前後にそれぞれ書込み可能領域を確保する。カプセル化ヘッダー、AEAD nonce、認証タグはすべてインプレースで読み書きされ、ペイロードバイトは移動しない。
+czashI_iT0y5TC6h2U21FQ `TunBatch` は到着順にパケットを持ち、下層ベクターを再利用する。送信パスは `alloc_one` を直接呼び出してバッチが属するプールから割り当てを行い、プール自体には触れない。
+5cX0p_XYRj7cLmbFEMBrWA # 非同期キュー
+xIYXXX5qiN1MU7RR4V2HfQ `TunQueue` はバッチ送信・受信を提供する。受信は呼び出し側が渡したバッチに追加し、今回の新規数を返す。`Ok(0)` は現在パケットがないことを示す。受信 future のキャンセル時はバッチを元のままにしなければならない。ランタイムは停止シグナルとのレースで使うためだ。
+eTKyA4pHQGLIcTz9V4qXzQ 送信はデバイスが実際に消費した先頭エントリ数を返し、残りは次のラウンドに持ち越し。バックエンドは同フローのパケットをマージできるため、この数は入力パケット数未満になり得る。送信失敗時には部分的に消費済みであり得、呼び出し側はバッチ全体を破棄するのみで、再試行は禁止（重複投入の防止）。
+dR0XsTpCSpqhJPsRrMiP7Q # コントロールプレーン
+hY0cG2C1HE6HEZItrCWBPw `TunCtl` はデバイススレッド上の同期ハンドル、`CtlSink` は任意のスレッドで保持可能な非同期コミット口、`CtlCmd` は両者が共有するコマンドセット：アドレス追加・削除、ルート追加・削除、テーブル全体同期、MTU 調整。
+COhzlOK5Z1yqWy0jqi7vdw 1 アドレスにつきプレフィックスは 1 種のみ保持。削除はアドレスアイデンティティで効き、エントリが既に不存在の場合は成功とみなす。
+NRHt_lCqAK29Nby4-Wp2nQ 1 の管理対象宛先プレフィックスにつきルートは 1 条のみ保持。削除はアイデンティティで効き、既に不存在の場合は成功とみなす。
+Uu-enp5Xsat8KhcwNXoqPA システムが自律的に作成した行は、スナップショット由来の削除では消去されない。通常の追加・削除もシステム行を書き換えない。
+oY7sYeScD7cPGOjMjjpeMQ `sync_addr_li` と `sync_route_li` はマシン全体の照合：アドレスまたは宛先プレフィックスで比較し、差分のみを下す。同一アドレスが重複して出现した場合は最後の表記が優先。プレフィックス変更は 1 削除＋1 追加。
+omajMImSi9d_n_Yt0cFaVQ ルート比較は両側とも `norm_route` を通過する。デフォルト実装は宛先プレフィックスをネットワークアドレスにマスクし、未指定の優先ソースを `None` に折りたたむ。Linux は加えて metric `0` をカーネルのデフォルト優先度 `1024` に折りたたむため、Linux での `metric: 0` はデフォルト優先度を意味し、ワイルドカードではない。実装は冪等でなければならず、`add_route`、`del_route`、`route_li` が同一形態を使うこと。
+quZ91vHVCdtKrceCj-MpLQ # コントロールプレーンスナップショット
+NIRUvE8B59KiCQIUYwjZJw `CtlCache` は 1 デバイスにインストール済みのアドレスとルートを保存し、`TunCtl::addr_li` と `TunCtl::route_li` が毎回カーネルを読む必要なくする。
+XBsuW3cGXeQgHp9UJZXgzA スナップショットとアイデンティティルールのみを維持し、システムコール、errno の冪等性、各プラットフォームの正規化形態はバックエンドに委ねる：
+DoOMO0zhpQrlMXa9kz9iLw 1 アドレスにつきプレフィックスは 1 種のみ保持。削除はアドレスアイデンティティで効き、当該アドレスの全プレフィックス形態を消去する。
+L4dOWT7S84r0GrXfeQ0Wrg デフォルトでは宛先プレフィックス 1 につきルート 1 条のみ保持。Linux の管理ルートは宛先プレフィックス＋metric で識別、macOS・Windows・シミュレーションデバイスは宛先プレフィックスで重複排除。
+duwKuHnHqrkAnsdz_KDhwg カーネルテーブル全体で上書きする場合は完全重複項のみを除去するため、カーネル内では同一宛先の複数 metric ルートが、バックエンドが旧行を削除するまで見える。
+Y9UOcfDgpV3Za9Ua_Vne3A アドレス削除後、当該アドレスを固定しているルートは優先ソースのみをクリアし、行自体は保持する。
+Hwc5yiRZ1z5AlRCPT6KZVg # 仮想ネットワークのライフサイクル
+BoBdOb1dvggVyt2xg679Ew `Vnet` はアタッチ、パケット受信、パケット送信ポーリング、デタッチの 4 フォーズを規定する。コントロールハンドルは呼び出しごとに渡されネットワーク内に保存されないため、ネットワークはデバイス寿命を超えるハンドルを保持できない。
+TlaDu1IjIFtZJlo1Gw2RZA `VnetSpec` が宣言するヘッダー予約、トレイル予約、MTU は `TunCfg` の設定値以下でなければならない。受信バッファの幾何形状はデバイスが決定する。`run_pinned` はデバイスオープン前に広い宣言を拒否し、`serve_local` は比較対象の `TunCfg` が無いため呼び出し側の責任。
+1WUqGHIjfp2bnjGYM5leeg # パケット記述とアドレス型
+bhMysmuOyLYvYN_Xwhy1Jg `PktMeta` は 16 バイト以下に固定され、フローハッシュ、`NetId`、GSO セグメントサイズ、チェクサム位置と状態を保持する。GSO パケットは 3 状態：オフロードなしでチェクサム完全、オフロードなしでチェクサム未設定、セグメントオフロードあり。オフロードありの場合、チェクサムスロットはオフロード種別から導出され、`needs_csum` はもはや権威ではない。
+3O-_sfuMW2RH_-0qlyZZDg `Ipv6Cidr` は構築時のホストビットを保持する（アドレス宣言はカーネルへそのまま送るため）。`network` と `Ipv6Route::masked` のみがマスク後のネットワークアドレスをアイデンティティとする。`is_claimable` はアドレスのみをチェックし、リンクローカル、マルチキャスト、ループバック、未指定アドレスを拒否。プレフィックス長は呼び出し側の判定であり、バックエンドはこれらの宣言に一律 `NotSupported` を返す。
+nMAlxycVqNffo6oUN5UxiQ `Ipv6Route` の `pref_src` は Linux・macOS で有効。Windows のフォワード行には該フィールドが無く、キャッシュ差分にのみ参加する。`metric` は Linux・Windows で有効。macOS のルートメッセージには該フィールドが無く、同様にキャッシュ差分にのみ参加する。
+aDkwn_DA6GeDZ-6CgbIzpQ `TunCfg` のデフォルト値ですぐに単キュー IPv6 NIC を開ける：MTU 1500、ヘッダー予約 128 バイト、トレイル予約 32 バイト、リンクローカルとマルチキャストノイズをフィルタ、`vnet_hdr` 有効。名前は 15 バイト以内の英数字、`_`、`-`、`.` で、ドットやスペースで終わってはならない。
+Uh2_tnD7xREykYicpJzVtQ # 最小実装
+9p3kNXez3wQpLhWFolm-Og 受信バッチのみクリアするネットワークを実装し、アタッチ時に 1 アドレスを宣言する：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+7ipX5UvBF5y2pDkGmNw1ow use itun_trait::{CtlSink, Result, TunBatch, Vnet};
+_2vhMuWesdW-LYsp0K500g struct Drop;
+mh902_bH23dLDeHYxETJQA impl<B: TunBatch, C: CtlSink> Vnet<B, C> for Drop {
+Iyc93UBGuI7fbndF4GJ_gw async fn on_attach(&mut self, ctl: &C) -> Result<()> {
+I_I_-cCE8TeSs7SLT9VP_Q // アタッチ時に仮想 IPv6 アドレスを書き込む。失敗すると今回の実行を終了させる。
+o0VzHw6fJqCpm6DHeoHg0w ctl.add_addr("2001:db8::1/64".parse()?).await
+hrONHkjS59myQDcL32MdMA async fn on_tun_rx(&mut self, batch: &mut B, _ctl: &C) -> Result<()> {
+rlGpOWXXnPyPHzbGyA9bBQ // バッチは再利用される。ネットワークがパケットを保持する場合は自前でコピーし出なければならない。
+FUsFfHbAIxlsF34PIvdFLQ batch.clear();
+IiaUsE3iirBwE11e74ZaEA Ok(())
+Dz9IgGwkiaNKDd-KhgSNyQ async fn poll_tun_tx(&mut self, _batch: &mut B, _ctl: &C) -> Result<usize> {
+2rqxGDyhF2zhgsfuuuyHwQ // 送信待ちパケットが無い場合は 0 を返し、送信パスは次のデバイスイベントで再ポーリングする。
+4L-HVAwjjjdlaPLrnS3rSg Ok(0)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # インターフェース
+7_fUeMCwVTQMJcrADNs2cg # `Vnet`
+tHaH0n6v1KJPOon3v2HO9g ネットワークライフサイクルの唯一のエントリポイント。`on_attach` と `on_detach` はデフォルトで成功。`on_tun_rx` と `poll_tun_tx` は実装必須。ランタイムは受信と `poll_tun_tx` を並行ポーリングし、受信が先に完了した場合は送信 future を破棄するため、ネットワークは事前にパケットをバッチに投入できるが、バッチに入れた各パケットは単独で送信可能でなければならない。
+8gKlK-7e3mcIlrWeO4_pBw # `VnetSpec`
+qUEH4mi1tE2jeLfRJE_4uw ネットワークが必要なヘッダー予約、トレイル予約、最大パケット長を宣言する。デフォルト値は `TunCfg` と一致。
+fkNlLpf3oZYxAbZylJdWDg # `TunQueue`
+f2nzBYgwrStsq6NyNZlqqw デバイスクュー。`recv_batch` はパケット待ちフェーズでのみキャンセル可能。`send_batch` はキャンセル安全を garantéeしない（保証しない）、デバイス分解時のみ破棄。
+El5peuxwRitQxvpFrSVYrw # `TunCtl`
+yw2Fe-r7r3_liIkZqflUzA 同期コントロールハンドル。`apply_cmd` は `CtlCmd` を具体的メソッドにディスパッチ。`sync_addr_li` と `sync_route_li` は最小差分照合を提供。`norm_route` はデバイスがルートを保存する形態を定義。
+qBPLXOgWXwCYp88ErEl20A # `CtlSink`
+n4-SNsNa_IVI69W5Y_OLCg 非同期コントロールコミット口。`submit` は 1 コマンドをコミットし、デバイスが適用後に完了。残りのメソッドは `TunCtl` の同名操作への簡易ラッパー。テーブル全体同期もデバイス全体の照合であり、複数ネットワークが 1 デバイスを共有する場合は 1 件ずつ追加・削除すること。
+v4R26x2j6U7s7ZrRhdnIHQ # `CtlCache`
+BPVpArCfnOq34sbkAnWgtw バックエンドで共有するアドレスとルートのスナップショット。`addr_li` / `route_li` はソート・重複排除後の読み取り専用リストを返す。`replace_addr_li` / `replace_route_li` はカーネルテーブル全体で上書き。`record_addr` / `forget_addr` はアドレスアイデンティティでプレフィックス 1 份を維持、`addr` は当該アドレスの最初形態を取得、`contains_addr` は正確な形態の存在を判定。`record_route` / `forget_route` は宛先プレフィックスでルート 1 条を維持、`record_route_at` / `forget_route_at` は Linux が宛先プレフィックス＋metric で維持用。`route_other_metric` は同一宛先の別 metric の旧行を検索。`clear_pref_src` はアドレス削除後に固定ルートの優先ソースをクリア。システムコールと errno 処理は本型の範囲外。
+_Txdza-HoQb3afgM6gdm1A # `CtlCmd`
+DkyRsykDlHKcDPwSx5P28A コントロールコマンド列挙型：`SetMtu`、`AddAddr`、`DelAddr`、`SyncAddrList`、`AddRoute`、`DelRoute`、`SyncRouteList`。
+maC6NzArjlfk2CfNvbqYwg # `TunPkt`
+bKb29b09mTaKalVRNvJggw 単パケットのヘッダー・トレイルのインプレース編集インターフェース。各操作は成功するか、パケットを不変のままにすること。予約不足時は `false` または `None` を返し、ペイロードを切り捨てない。
+5aAMWGBXU9naOP-LJH2MEQ # `TunBatch`
+xA9wlnrQjWzZXfUYiJ1isQ 順序付きバッチコンテナ：`push`、`pop`、`slice`、`slice_mut`、`drop_front`、`clear`、`alloc_one`。`drop_front` はデバイスが受信済みの先頭パケットを除去するために使用。
+IrCPajr9A9pJkUvlKeA10w # `TunCfg`
+bINJPwdhY43zi7gDi4XeJQ デバイス設定。`validate` はオープン前に最小 MTU、キュー数がゼロでないこと、インターフェース名の妥当性をチェック。プラットフォームが本型が受理した値を拒否する可能性があり、具体的なバックエンドが報告する。
+1srVLS2jJz3q3BF1qPUpLg # `Ipv6Cidr`
+Uy_Qduqa4wPapcKkexG2_Q アドレス＋プレフィックス長。`FromStr` 対応：素アドレスは `/128` に解析、`addr/prefix` は対応プレフィックスに解析。プレフィックスが 128 を超えると `InvalidCidr` を返す。`is_claimable` はアドレスが宣言可能かを判定。
+8XLfjpunHcdhYxVb0eKsvg # `Ipv6Route`
+7o8M5WYmP5ewSsDO6Ke9wQ 宛先プレフィックス、優先ソース、metric。`masked` は宛先をネットワークアドレスにマスクし、未指定の優先ソースを `None` に折りたたむ。
+zpAWbk8EHfORry5LjlXHWw # `NetId`
+CjbqTTBlXijXKMZiraUvVw 仮想ネットワーク ID。パケットと共に `PktMeta` に入り、トリンカがペイロードを再解析せずにネットワークを識別できるようにする。
+agP618pAYnc2qsq9oMMKSA # `TunError`
+oZv2g0nAKgpQbY1WBAhG0w コントラクト共通エラー。バックエンドは OS 失敗を `PermissionDenied`、`AlreadyExists`、`NotFound`、`NotSupported`、`Closed` 等の意味的バリアントにマッピング。分類不能なエラーは `Io` のまま保持。
+@README.md/vi/eC7NA72sWffEuUI7zXhqIQ
+xji51bYFNmwTu-ZWc6-VJw # itun_trait
+3Xhn02TWDOvA2aCRns5w1g Lớp hợp đồng mặt phẳng dữ liệu và mặt phẳng điều khiển cho NIC ảo thuần IPv6.
+Dxjj1UQRUo_KHxoTjez3zw Nền tảng back-end, bộ xử lý gói tin và mạng ảo tầng trên chỉ phụ thuộc vào các kiểu và trait định nghĩa ở đây, vì vậy mỗi tầng chỉ cần triển khai một lần mà không cần biết lớp dưới là Linux TUN, macOS `utun`, Wintun hay thiết bị mô phỏng bộ nhớ.
+tll2PszhJsTDkZlC4dvHgQ Crate này không giữ thiết bị, vùng đệm hay runtime, cũng không quy định mạng ảo định địa đối cuối như thế nào.
+Avft9UAgg1OMHhFrEuJTcw Mọi phương thức bất đồng bộ đều trả về `impl Future` trần, với danh sách bắt giữ `use<..>` tường minh, không có `dyn`, future đóng hộp hay ràng buộc `Send`: runtime sở hữu độc quyền lõi theo luồng, future có thể giữ nguyên đoạn tham chiếu `!Send`.
+DzzedLtQehuvlq8925quUQ # Năng lực cốt lõi
+V_i6rnxlgJ3Q2PpoD1vruQ # Gói tin và lô không sao chép
+b1X3lXwQRNfXZK8BuBoyPA `TunPkt` dành một vùng ghi được trước và sau payload: đầu đóng gói, AEAD nonce và nhãn xác thực đều đọc/ghi tại chỗ, các byte payload không bị di chuyển.
+czashI_iT0y5TC6h2U21FQ `TunBatch` mang gói tin theo thứ tự đến và tái sử dụng vector cơ sở; đường phát gọi trực tiếp `alloc_one` để cấp phát từ pool mà lô thuộc về, không chạm vào pool.
+5cX0p_XYRj7cLmbFEMBrWA # Hàng đợi bất đồng bộ
+xIYXXX5qiN1MU7RR4V2HfQ `TunQueue` cung cấp gửi/nhận theo lô. Nhận thêm vào lô do người gọi truyền vào và trả về số lượng mới thêm lần này, `Ok(0)` nghĩa là hiện không có gói; hủy future nhận phải giữ lô nguyên vẹn vì runtime sẽ đua với tín hiệu dừng.
+eTKyA4pHQGLIcTz9V4qXzQ Phát trả về số mục đầu thiết bị thực sự tiêu thụ, các mục còn lại giữ cho vòng sau. Back-end có thể gộp gói cùng luồng, nên số này có thể nhỏ hơn số gói truyền vào. Phát thất bại có thể đã tiêu thụ một phần, người gọi chỉ được vứt bỏ cả lô, không được thử lại, tránh đưa gói trùng lên mạng.
+dR0XsTpCSpqhJPsRrMiP7Q # Mặt phẳng điều khiển
+hY0cG2C1HE6HEZItrCWBPw `TunCtl` là câu điều khiển đồng bộ trên nhân thiết bị, `CtlSink` là cổng nộp bất đồng bộ mà bất kỳ nhân nào cũng có thể giữ, `CtlCmd` là tập lệnh dùng chung cho cả hai: thêm/bỏ địa chỉ, thêm/bỏ định tuyến, đồng bộ toàn bảng và điều chỉnh MTU.
+COhzlOK5Z1yqWy0jqi7vdw Một địa chỉ chỉ giữ một tiền tố; xóa áp dụng theo danh tính địa chỉ, mục đã không tồn tại được coi là thành công.
+NRHt_lCqAK29Nby4-Wp2nQ Một tiền tố đích được quản lý chỉ giữ một định tuyến; xóa áp dụng theo danh tính, đã không tồn tại cũng được coi là thành công.
+Uu-enp5Xsat8KhcwNXoqPA Các dòng do hệ thống tự tạo không bị xóa dẫn xuất từ snapshot lấy đi; thêm/bỏ thông thường cũng không ghi đè dòng hệ thống.
+oY7sYeScD7cPGOjMjjpeMQ `sync_addr_li` và `sync_route_li` là đối soát toàn máy: so sánh theo địa chỉ hoặc tiền tố đích, chỉ phát chênh lệch. Khi cùng địa chỉ xuất hiện lặp, hình thức ghi cuối cùng thắng; đổi tiền tố là một lần xóa cộng một lần thêm.
+omajMImSi9d_n_Yt0cFaVQ So sánh định tuyến cả hai bên đều qua `norm_route`. Triển khai mặc định mask tiền tố đích về địa chỉ mạng, và gập nguồn ưu tiên không chỉ định về `None`; Linux thêm gập metric `0` về mức ưu tiên mặc định của kernel là `1024`, nên trên Linux `metric: 0` nghĩa là mức ưu tiên mặc định, không phải wildcard. Triển khai phải idempotent, và cho `add_route`, `del_route`, `route_li` dùng cùng một hình thái.
+quZ91vHVCdtKrceCj-MpLQ # Snapshot mặt phẳng điều khiển
+NIRUvE8B59KiCQIUYwjZJw `CtlCache` lưu địa chỉ và định tuyến đã cài đặt của một thiết bị, để `TunCtl::addr_li` và `TunCtl::route_li` không phải đọc kernel mỗi lần.
+XBsuW3cGXeQgHp9UJZXgzA Nó chỉ duy trì snapshot và quy tắc danh tính, syscall, idempotent errno và hình thái chuẩn hóa của từng nền tảng để lại cho back-end:
+DoOMO0zhpQrlMXa9kz9iLw Một địa chỉ chỉ giữ một tiền tố; xóa áp dụng theo danh tính địa chỉ, xóa sạch mọi hình thái tiền tố của địa chỉ đó.
+L4dOWT7S84r0GrXfeQ0Wrg Mặc định một tiền tố đích chỉ giữ một định tuyến; định tuyến được quản lý trên Linux phân biệt theo tiền tố đích cộng metric, macOS, Windows và thiết bị mô phỏng khử trùng theo tiền tố đích.
+duwKuHnHqrkAnsdz_KDhwg Khi dùng bảng toàn bộ của kernel ghi đè, chỉ loại các mục trùng hoàn toàn, nên trong kernel các định tuyến cùng đích nhiều metric vẫn hiện, cho đến khi back-end xóa dòng cũ.
+Y9UOcfDgpV3Za9Ua_Vne3A Sau khi xóa địa chỉ, định tuyến ghim nó chỉ xóa nguồn ưu tiên, bản thân dòng vẫn giữ.
+Hwc5yiRZ1z5AlRCPT6KZVg # Vòng đời mạng ảo
+BoBdOb1dvggVyt2xg679Ew `Vnet` quy định bốn giai đoạn: gắn, nhận gói, poll phát gói và gỡ. Câu điều khiển truyền vào theo mỗi gọi chứ không lưu trong mạng, do đó mạng không thể giữ câu vượt quá tuổi thọ thiết bị.
+TlaDu1IjIFtZJlo1Gw2RZA Vùng dự phòng đầu, vùng dự phòng cuối và MTU mà `VnetSpec` khai báo chỉ được nhỏ hơn hoặc bằng giá trị cấu hình của `TunCfg`. Hình học vùng đệm nhận gói do thiết bị quyết định; `run_pinned` sẽ từ chối khai báo rộng hơn trước khi mở thiết bị, `serve_local` không có `TunCfg` để so sánh, do người gọi chịu trách nhiệm.
+1WUqGHIjfp2bnjGYM5leeg # Mô tả gói tin và kiểu địa chỉ
+bhMysmuOyLYvYN_Xwhy1Jg `PktMeta` cố định không quá 16 byte, mang băm luồng, `NetId`, kích thước đoạn GSO, vị trí và trạng thái tổng kiểm. Gói GSO chia ba trạng thái: không offload và tổng kiểm đầy đủ, không offload nhưng tổng kiểm còn thiếu, có offload phân đoạn; khi có offload, ô tổng kiểm được suy ra từ loại offload, `needs_csum` không còn là giá trị quyết định.
+3O-_sfuMW2RH_-0qlyZZDg `Ipv6Cidr` giữ các bit host khi xây dựng, vì khai báo địa chỉ phải đưa nguyên dạng vào kernel; chỉ `network` và `Ipv6Route::masked` coi mạng sau mask là danh tính. `is_claimable` chỉ kiểm tra địa chỉ, từ chối link-local, multicast, loopback và địa chỉ chưa chỉ định; chiều dài tiền tố do người gọi xác định, back-end thống nhất trả `NotSupported` cho các khai báo này.
+nMAlxycVqNffo6oUN5UxiQ `pref_src` của `Ipv6Route` có hiệu lực trên Linux, macOS; dòng forward trên Windows không có trường này, chỉ tham gia chênh lệch cache; `metric` có hiệu lực trên Linux, Windows; gói tin định tuyến macOS không có trường này, cũng chỉ tham gia chênh lệch cache.
+aDkwn_DA6GeDZ-6CgbIzpQ Giá trị mặc định của `TunCfg` đã có thể mở trực tiếp một NIC IPv6 đơn hàng đợi: MTU 1500, dự phòng đầu 128 byte, dự phòng cuối 32 byte, lọc nhiễu link-local và multicast, bật `vnet_hdr`. Tên giới hạn trong 15 byte, chỉ gồm chữ, số, `_`, `-`, `.`, và không được kết thúc bằng dấu chấm hoặc khoảng trắng.
+Uh2_tnD7xREykYicpJzVtQ # Triển khai tối thiểu
+9p3kNXez3wQpLhWFolm-Og Triển khai một mạng chỉ làm trống lô nhận gói, và khai báo một địa chỉ khi gắn:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+7ipX5UvBF5y2pDkGmNw1ow use itun_trait::{CtlSink, Result, TunBatch, Vnet};
+_2vhMuWesdW-LYsp0K500g struct Drop;
+mh902_bH23dLDeHYxETJQA impl<B: TunBatch, C: CtlSink> Vnet<B, C> for Drop {
+Iyc93UBGuI7fbndF4GJ_gw async fn on_attach(&mut self, ctl: &C) -> Result<()> {
+I_I_-cCE8TeSs7SLT9VP_Q // Ghi địa chỉ IPv6 ảo khi gắn; thất bại sẽ chấm dứt lần chạy này.
+o0VzHw6fJqCpm6DHeoHg0w ctl.add_addr("2001:db8::1/64".parse()?).await
+hrONHkjS59myQDcL32MdMA async fn on_tun_rx(&mut self, batch: &mut B, _ctl: &C) -> Result<()> {
+rlGpOWXXnPyPHzbGyA9bBQ // Lô sẽ được tái sử dụng, nếu mạng muốn giữ gói phải tự sao chép ra ngoài.
+FUsFfHbAIxlsF34PIvdFLQ batch.clear();
+IiaUsE3iirBwE11e74ZaEA Ok(())
+Dz9IgGwkiaNKDd-KhgSNyQ async fn poll_tun_tx(&mut self, _batch: &mut B, _ctl: &C) -> Result<usize> {
+2rqxGDyhF2zhgsfuuuyHwQ // Khi không có gói chờ phát, trả về 0, đường phát chờ sự kiện thiết bị tiếp theo mới poll.
+4L-HVAwjjjdlaPLrnS3rSg Ok(0)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Giao diện
+7_fUeMCwVTQMJcrADNs2cg # `Vnet`
+tHaH0n6v1KJPOon3v2HO9g Cổng duy nhất cho vòng đời mạng. `on_attach` và `on_detach` mặc định thành công; `on_tun_rx` và `poll_tun_tx` phải triển khai. Runtime sẽ poll song song nhận gói và `poll_tun_tx`, khi nhận hoàn thành trước thì vứt future phát, do đó mạng có thể đặt gói vào lô trước, nhưng mỗi gói đã trong lô đều phải có thể phát độc lập.
+8gKlK-7e3mcIlrWeO4_pBw # `VnetSpec`
+qUEH4mi1tE2jeLfRJE_4uw Khai báo vùng dự phòng đầu, vùng dự phòng cuối và độ dài gói tối đa mà mạng cần. Giá trị mặc định khớp `TunCfg`.
+fkNlLpf3oZYxAbZylJdWDg # `TunQueue`
+f2nzBYgwrStsq6NyNZlqqw Hàng đợi thiết bị. `recv_batch` chỉ được hủy ở giai đoạn chờ gói; `send_batch` không đảm bảo an toàn khi hủy, chỉ vứt bỏ khi tháo thiết bị.
+El5peuxwRitQxvpFrSVYrw # `TunCtl`
+yw2Fe-r7r3_liIkZqflUzA Câu điều khiển đồng bộ. `apply_cmd` phân phái `CtlCmd` đến phương thức cụ thể; `sync_addr_li` và `sync_route_li` cung cấp đối soát chênh lệch tối thiểu; `norm_route` định nghĩa hình thái thiết bị lưu định tuyến.
+qBPLXOgWXwCYp88ErEl20A # `CtlSink`
+n4-SNsNa_IVI69W5Y_OLCg Cổng nộp bất đồng bộ điều khiển. `submit` nộp một lệnh và hoàn tất sau khi thiết bị áp dụng; các phương thức khác là wrapper tiện ích cho thao tác cùng tên trên `TunCtl`. Đồng bộ toàn bảng cũng là đối soát toàn thiết bị, khi nhiều mạng chia sẻ một thiết bị nên thêm/bỏ từng dòng.
+v4R26x2j6U7s7ZrRhdnIHQ # `CtlCache`
+BPVpArCfnOq34sbkAnWgtw Snapshot địa chỉ và định tuyến dùng chung cho back-end. `addr_li` / `route_li` trả về danh sách chỉ đọc đã sắp xếp và khử trùng; `replace_addr_li` / `replace_route_li` ghi đè bằng bảng toàn bộ của kernel; `record_addr` / `forget_addr` duy trì một tiền tố theo danh tính địa chỉ, `addr` lấy hình dạng đầu tiên của địa chỉ đó, `contains_addr` kiểm tra hình dạng chính xác có tồn tại hay không; `record_route` / `forget_route` duy trì một định tuyến theo tiền tố đích, `record_route_at` / `forget_route_at` cho Linux duy trì theo tiền tố đích cộng metric; `route_other_metric` tìm dòng cũ cùng đích, metric khác; `clear_pref_src` sau khi xóa địa chỉ thì xóa nguồn ưu tiên của định tuyến ghim. Syscall và xử lý errno không nằm trong kiểu này.
+_Txdza-HoQb3afgM6gdm1A # `CtlCmd`
+DkyRsykDlHKcDPwSx5P28A Enum lệnh điều khiển: `SetMtu`, `AddAddr`, `DelAddr`, `SyncAddrList`, `AddRoute`, `DelRoute`, `SyncRouteList`.
+maC6NzArjlfk2CfNvbqYwg # `TunPkt`
+bKb29b09mTaKalVRNvJggw Giao diện chỉnh sửa tại chỗ đầu/cuối cho đơn gói. Mỗi thao tác hoặc thành công hoặc giữ gói không đổi: khi dự phòng không đủ trả về `false` hoặc `None`, không cắt payload.
+5aAMWGBXU9naOP-LJH2MEQ # `TunBatch`
+xA9wlnrQjWzZXfUYiJ1isQ Lô container có thứ tự: `push`, `pop`, `slice`, `slice_mut`, `drop_front`, `clear`, `alloc_one`. `drop_front` dùng để loại các gói đầu thiết bị đã nhận.
+IrCPajr9A9pJkUvlKeA10w # `TunCfg`
+bINJPwdhY43zi7gDi4XeJQ Cấu hình thiết bị. `validate` kiểm tra trước khi mở: MTU tối thiểu, số hàng đợi khác không và tên interface hợp lệ; nền tảng vẫn có thể từ chối giá trị mà kiểu này chấp nhận, do back-end cụ thể báo.
+1srVLS2jJz3q3BF1qPUpLg # `Ipv6Cidr`
+Uy_Qduqa4wPapcKkexG2_Q Địa chỉ kèm chiều dài tiền tố. Hỗ trợ `FromStr`: địa chỉ trần phân tích thành `/128`, `addr/prefix` phân tích thành tiền tố tương ứng; tiền tố vượt 128 trả `InvalidCidr`. `is_claimable` xác định địa chỉ có thể khai báo được không.
+8XLfjpunHcdhYxVb0eKsvg # `Ipv6Route`
+7o8M5WYmP5ewSsDO6Ke9wQ Tiền tố đích, nguồn ưu tiên và metric. `masked` mask đích về địa chỉ mạng, và gập nguồn ưu tiên không chỉ định về `None`.
+zpAWbk8EHfORry5LjlXHWw # `NetId`
+CjbqTTBlXijXKMZiraUvVw Định danh mạng ảo, đi kèm gói vào `PktMeta`, cho bộ phân luồng phân biệt mạng mà không cần phân tích payload lại.
+agP618pAYnc2qsq9oMMKSA # `TunError`
+oZv2g0nAKgpQbY1WBAhG0w Lỗi thống nhất của hợp đồng. Back-end ánh xạ thất bại hệ điều hành thành các biến thể ngữ
+@README.md/kk/eC7NA72sWffEuUI7zXhqIQ
+xji51bYFNmwTu-ZWc6-VJw # itun_trait
+3Xhn02TWDOvA2aCRns5w1g Таза IPv6 виртуалды желілік картаның деректер деңгейі мен басқару деңгейінің келісім қабаты.
+Dxjj1UQRUo_KHxoTjez3zw Платформалық аркалар, пакет өңдеу қозғалтқыштары мен жоғарғы виртуалды желілер мұнда анықталған типтер мен қасиеттерге ғана тәуелді; сондықтан әр қабат тек бір рет орындалуы керек, ал төменгі деңгейде Linux TUN, macOS `utun`, Wintun немесе жадыдағы модельдеу құрылғысы екенін білудің қажеті жоқ.
+tll2PszhJsTDkZlC4dvHgQ Бұл crate құрылғыны, буферлерді немесе орындалу уақытын ұстамайды, сондай-ақ виртуалды желі қарсы жаққа қалай мекенжай тағайындайтынын белгілемейді.
+Avft9UAgg1OMHhFrEuJTcw Барлық асинхронды әдістер нақты `impl Future` қайтарады, айқын `use<..>` тарту тізімімен; `dyn`, қораптандырылған future немесе `Send` шектеулері жоқ: орындалу уақыты әр тіл талшығына ядроны дербес иемденеді, future бүкіл бөлік бойымен `!Send` ақшауларды ұстауы мүмкін.
+DzzedLtQehuvlq8925quUQ # Негізгі мүмкіндіктер
+V_i6rnxlgJ3Q2PpoD1vruQ # Нөл-көшіру пакеттері мен партиялары
+b1X3lXwQRNfXZK8BuBoyPA `TunPkt` жүктеме алдында және соңында жазуға лайық аймақ сақтайды: қаптама басы, AEAD nonce және аутентификация таңбасы бәрі орында оқылып-жазылады, жүктеме байттары көшірілмейді.
+czashI_iT0y5TC6h2U21FQ `TunBatch` пакеттерді келу ретімен тасымалдап, негізгі векторды қайта пайдаланады; жіберу жолы тікелей `alloc_one` арқылы партияға тиесілі пулдан бөледі, пулды өзі қозғатпайды.
+5cX0p_XYRj7cLmbFEMBrWA # Асинхронды кезектер
+xIYXXX5qiN1MU7RR4V2HfQ `TunQueue` партиялық қабылдау мен жіберуді қамтамасыз етеді. Қабылдау шақырушының берген партиясына қосылып, бұл ретте жаңа қосылған санын қайтарады; `Ok(0)` қазір пакет жоқтығын білдіреді; қабылдау future-ін болдырмау партияны өзгеріссіз қалдыруы керек, себебі орындалу уақыты оны тоқтату сигналымен жарысдырады.
+eTKyA4pHQGLIcTz9V4qXzQ Жіберу құрылғының нақты сіңдірген алдыңғы жазбалар санын қайтарады; қалған жазбалар келесі айналымға қалдырылады. Арка бір ағым пакеттерін біріктіре алады, сондықтан бұл сан берілген пакеттер санынан аз болуы мүмкін. Жіберу сәтсіз болса да, жазбалар бөліп сіңдірілген болуы мүмкін; шақырушы толық партияны тастауы керек, қайталауға болмайды — қайталанған жіберуден сақтану үшін.
+dR0XsTpCSpqhJPsRrMiP7Q # Басқару деңгейі
+hY0cG2C1HE6HEZItrCWBPw `TunCtl` — құрылғы ядросындағы синхронды сөзбе; `CtlSink` — кез келген ядро ұстауы мүмкін асинхронды жіберу кірісі; `CtlCmd` — екеуіне ортақ бұйырық жинағы: мекенжай қосу/жою, маршрут қосу/жою, толық кесте синхрондауы және MTU реттеуі.
+COhzlOK5Z1yqWy0jqi7vdw Бір мекенжай тек бір алдыбелгіні ғана сақтайды; жойылу мекенжай тұлғасы бойынша орындалады, жазба тағы бар болмаса сәтті деп саналады.
+NRHt_lCqAK29Nby4-Wp2nQ Бір басқарылатын мақсат алдыбелгісі тек бір маршрутты ғана сақтайды; жойылу тұлға бойынша орындалады, тағы болмаса да сәтті деп саналады.
+Uu-enp5Xsat8KhcwNXoqPA Жүйе өз тұсынан жасаған жазбалар сәуілеттен туынды жойылудан шығарылмайды; қарапайым қосу/жою да жүйе жазбаларын өзгертемейді.
+oY7sYeScD7cPGOjMjjpeMQ `sync_addr_li` мен `sync_route_li` — бүкіл құрылғы бойынша сәйкестендіру: мекенжай немесе мақсат алдыбелгісі бойынша салыстырып, тек айырмашылықтарды жібереді. Бір мекенжай бірнеше рет кездессе, соңғы жазылу үстемдік етеді; алдыбелгіні ауыстыру — бір жойылу мен бір қосу.
+omajMImSi9d_n_Yt0cFaVQ Маршрутты салыстыру екі жағын да `norm_route` арқылы өткізеді. Көптеу орындау мақсат алдыбелгісін желі мекенжайына дейін маскалап, анықталмаған бірінші таңдаулы қайнар көзін `None`-ге иіледі; Linux қосымша metric `0`-ны ядро көптеу басымдылығы `1024`-ке иіледі, сондықтан Linux-та `metric: 0` — көптеу басымдылық деген сөз, үлгі болмайды. Орындалу идемпотент болуы керек, және `add_route`, `del_route`, `route_li` бір форманы қолдануы тиіс.
+quZ91vHVCdtKrceCj-MpLQ # Басқару деңгейінің сәуілеті
+NIRUvE8B59KiCQIUYwjZJw `CtlCache` бір құрылғыда орнатылған мекенжайлар мен маршруттарды сақтайды, `TunCtl::addr_li` мен `TunCtl::route_li` әр рет ядродан оқу мәжбүрлі болмауы үшін.
+XBsuW3cGXeQgHp9UJZXgzA Ол тек сәуілет пен тұлға ережелерін ғана ұстайды; жүйелік шақырулар, errno идемпотенттілігі және әр платформаның нормализация формасы аркада қалады:
+DoOMO0zhpQrlMXa9kz9iLw Бір мекенжай тек бір алдыбелгіні ғана сақтайды; жойылу мекенжай тұлғасы бойынша орындалып, сол мекенжайдың барлық алдыбелгі формаларын тазалайды.
+L4dOWT7S84r0GrXfeQ0Wrg Көптеу бойынша бір мақсат алдыбелгісі тек бір маршрутты ғана сақтайды; Linux басқарылатын маршруттары мақсат алдыбелгісі + metric бойынша ажыратылады, macOS, Windows және модельдеу құрылғылары мақсат алдыбелгісі бойынша қайталануды жояды.
+duwKuHnHqrkAnsdz_KDhwg Ядро толық кестесімен жабу кезінде тек толық қайталанулар ғана жойылады, сондықтан ядродағы бір мақсаттың бірнеше metric-імен маршруттары арка ескі жазбаларды жоятынша дейін көрінбеде қалады.
+Y9UOcfDgpV3Za9Ua_Vne3A Мекенжай жойылғаннан кейін, оған бекітілген маршруттар тек бірінші таңдаулы қайнар көзін босатады; жазба өзі сақталады.
+Hwc5yiRZ1z5AlRCPT6KZVg # Виртуалды желінің өмірлік циклі
+BoBdOb1dvggVyt2xg679Ew `Vnet` төрт кезеңді белгілейді: ілмеу, пакет қабылдау, жіберуді бақылау және ажыру. Басқару сөзбесі шақыру сайын беріледі, желіде сақталмайды; сондықтан желі құрылғының ғұмырынан ұзақ сөзбе ұстауы мүмкін емес.
+TlaDu1IjIFtZJlo1Gw2RZA `VnetSpec` жариялаған бас резерві, құйрық резерві және MTU тек `TunCfg` конфигурация мәнінен кіші немесе тең болуы мүмкін. Қабылдау буферінің геометриясы құрылғымен анықталады; `run_pinned` құрылғыны ашу алдында кеңірек жариялауды қабылдамайды, `serve_local` салыстыру үшін `TunCfg` жоқ — бұл шақырушы жауапкершілігінде.
+1WUqGHIjfp2bnjGYM5leeg # Пакет сипаттамасы мен мекенжай типтері
+bhMysmuOyLYvYN_Xwhy1Jg `PktMeta` 16 байттан аспайтын бекітілген өлшемде, ағым хеші, `NetId`, GSO сегмент өлшемі, тексеру қосындысы орны және жағдайды тасымалдайды. GSO пакеттері үш жағдайда: үстеме жоқ және тексеру қосындысы толық, үстеме жоқ бірақ тексеру қосындысы толықталуы керек, бөлу үстемесі бар; үстемен болса, тексеру қосындысы алаңы үстеме типінен анықталады, `needs_csum` тағы авторитет емес.
+3O-_sfuMW2RH_-0qlyZZDg `Ipv6Cidr` құрастыру кезіндегі хост биттерін сақтайды, себебі мекенжай жарияламасы ядроға қалпы-құлпы жіберілуі керек; тек `network` мен `Ipv6Route::masked` маскаланған желіні тұлға ретінде алады. `is_claimable` тек мекенжайды тексереді, тізбектік-жергілікті, топтық, қайтарымды және анықталмаған мекенжайларды қабылдамайды; алдыбелгі ұзындығын шақырушы анықтайды, аркалар осы жариялауларға біркелкі `NotSupported` қайтарады.
+nMAlxycVqNffo6oUN5UxiQ `Ipv6Route`-тің `pref_src` Linux пен macOS-та тиімді; Windows алға қарай жазбаларында бұл өріс жоқ, тек кэш айырмашылығына қатысады; `metric` Linux пен Windows-та тиімді, macOS маршрут хабарламасында бұл өріс жоқ, сондықтан солай кэш айырмашылығына ғана қатысады.
+aDkwn_DA6GeDZ-6CgbIzpQ `TunCfg` көптеу мәндері бір тізбекті IPv6 желілік картаны тікелей ашуға рұқсат береді: MTU 1500, бас резерві 128 байт, құйрық резерві 32 байт, тізбектік-жергілікті және топтық шуларды сүзу, `vnet_hdr` қосу. Атау 15 байттан аспайтын әріп, сан, `_`, `-`, `.` ғана болуы керек, және нүкте немесе бос орынмен аяқталмауы тиіс.
+Uh2_tnD7xREykYicpJzVtQ # Минималды орындалу
+9p3kNXez3wQpLhWFolm-Og Тек қабылдау партиясын босататын желіні орындап, ілмеу кезінде бір мекенжайды жариялау:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+7ipX5UvBF5y2pDkGmNw1ow use itun_trait::{CtlSink, Result, TunBatch, Vnet};
+_2vhMuWesdW-LYsp0K500g struct Drop;
+mh902_bH23dLDeHYxETJQA impl<B: TunBatch, C: CtlSink> Vnet<B, C> for Drop {
+Iyc93UBGuI7fbndF4GJ_gw async fn on_attach(&mut self, ctl: &C) -> Result<()> {
+I_I_-cCE8TeSs7SLT9VP_Q // Ілмеу кезінде виртуалды IPv6 мекенжайын жазу; сәтсіздік бұл орындалуды тоқтатады.
+o0VzHw6fJqCpm6DHeoHg0w ctl.add_addr("2001:db8::1/64".parse()?).await
+hrONHkjS59myQDcL32MdMA async fn on_tun_rx(&mut self, batch: &mut B, _ctl: &C) -> Result<()> {
+rlGpOWXXnPyPHzbGyA9bBQ // Партия қайта пайдаланылады; желі пакеттерді сақтағысы келсе, өзі көшіруі керек.
+FUsFfHbAIxlsF34PIvdFLQ batch.clear();
+IiaUsE3iirBwE11e74ZaEA Ok(())
+Dz9IgGwkiaNKDd-KhgSNyQ async fn poll_tun_tx(&mut self, _batch: &mut B, _ctl: &C) -> Result<usize> {
+2rqxGDyhF2zhgsfuuuyHwQ // Күтілген жіберу пакеттері болмаса 0 қайтарады, жіберу жолы келесі құрылғы оқиғасын күтіп бақылайды.
+4L-HVAwjjjdlaPLrnS3rSg Ok(0)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Арналар
+7_fUeMCwVTQMJcrADNs2cg # `Vnet`
+tHaH0n6v1KJPOon3v2HO9g Желі өмірлік циклінің жалғыз кірісі. `on_attach` мен `on_detach` көптеу бойынша сәтті; `on_tun_rx` мен `poll_tun_tx` міндетті түрде орындалуы керек. Орындалу уақыты қабылдау мен `poll_tun_tx`-ті қатар бақталады; қабылдау алдымен аяқталса, жіберу future-і тасталады; сондықтан желі пакеттерді партияға алдын ала қоюы мүмкін, бірақ партиядағы әр пакет жеке жіберілуі мүмкін болуы керек.
+8gKlK-7e3mcIlrWeO4_pBw # `VnetSpec`
+qUEH4mi1tE2jeLfRJE_4uw Желіге қажетті бас резерві, құйрық резерві және максималды пакет өлшемін жариялау. Көптеу мәндері `TunCfg`-мен сәйкес.
+fkNlLpf3oZYxAbZylJdWDg # `TunQueue`
+f2nzBYgwrStsq6NyNZlqqw Құрылғы кезегі. `recv_batch` тек пакет күту кезеңінде болдырмауға рұқсат етіледі; `send_batch` болдырмау қауіпсіздігін кепілдемейді, тек құрылғыны бөлгенде тасталады.
+El5peuxwRitQxvpFrSVYrw # `TunCtl`
+yw2Fe-r7r3_liIkZqflUzA Синхронды басқару сөзбесі. `apply_cmd` `CtlCmd`-ді нақты әдістерге жібереді; `sync_addr_li` мен `sync_route_li` минималды айырмашылық сәйкестендіруді қамтамасыз етеді; `norm_route` құрылғының маршрут сақтау формасын анықтайды.
+qBPLXOgWXwCYp88ErEl20A # `CtlSink`
+n4-SNsNa_IVI69W5Y_OLCg Асинхронды басқару жіберу кірісі. `submit` бір бұйырықты жіберіп, құрылғы оны қолданғаннан кейін аяқтайды; қалған әдістер `TunCtl`-тің аттас операцияларының ыңғайлы орамалары. Толық кесте синхрондауы да бүкіл құрылғыны сәйкестендіреді; бірнеше желі бір құрылғыны бөліспесе, жазбаларды біртұтас қосу/жою керек.
+v4R26x2j6U7s7ZrRhdnIHQ # `CtlCache`
+BPVpArCfnOq34sbkAnWgtw Аркаларға ортақ мекенжай және маршрут сәуілеті. `addr_li` / `route_li` реттеліп, қайталанудан тазаланған оқу-ғана тізімдерін қайтарады; `replace_addr_li` / `replace_route_li` ядро толық кестесімен жабады; `record_addr` / `forget_addr` мекенжай тұлғасы бойынша бір алдыбелгіні ұстайды, `addr` сол мекенжайдың бірінші формасын алады, `contains_addr` нақты форма бар-жоғын анықтайды; `record_route` / `forget_route` мақсат алдыбелгісі бойынша бір маршрутты ұстайды, `record_route_at` / `forget_route_at` Linux мақсат алдыбелгісі + metric бойынша ұстау үшін; `route_other_metric` бір мақсаттың басқа metric-і бар ескі жазбасын іздейді; `clear_pref_src` мекенжай жойылғаннан кейін бекітілген маршруттардың бірінші таңдаулы қайнар көзін тазалайды. Жүйелік шақырулар мен errno өңдеуі бұл типтің ішінде емес.
+_Txdza-HoQb3afgM6gdm1A # `CtlCmd`
+DkyRsykDlHKcDPwSx5P28A Басқару бұйырықтар энаумі: `SetMtu`, `AddAddr`, `DelAddr`, `SyncAddrList`, `AddRoute`, `DelRoute`, `SyncRouteList`.
+maC6NzArjlfk2CfNvbqYwg # `TunPkt`
+bKb29b09mTaKalVRNvJggw Бір пакеттің басы мен құйрығын орында өңдеу арнасы. Әр операция немесе сәтті, немесе пакетті өзгеріссіз қалдырады: резерв жеткіліксіз болса `false` немесе `None` қайтарады, жүктемені қысқартпайды.
+5aAMWGBXU9naOP-LJH2MEQ # `TunBatch`
+xA9wlnrQjWzZXfUYiJ1isQ Реттелген партия ыдысы: `push`, `pop`, `slice`, `slice_mut`, `drop_front`, `clear`, `alloc_one`. `drop_front` құрылғы қабылдаған алдыңғы пакеттерді жойу үшін қолданылады.
+IrCPajr9A9pJkUvlKeA10w # `TunCfg`
+bINJPwdhY43zi7gDi4XeJQ Құрылғы конфигурациясы. `validate` алу алдында минималды MTU, нөлден артық кезек саны және арна атауы заңдылығын тексереді; платформа бұл тип қабылдаған мәндерді қабылдамауы мүмкін, нақты арка хабарлайды.
+1srVLS2jJz3q3BF1qPUpLg # `Ipv6Cidr`
+Uy_Qduqa4wPapcKkexG2_Q Мекенжай мен алдыбелгі ұзындығы. `FromStr` қолдайды: жалпы мекенжай `/128` ретінде оқалады, `addr/prefix` сәйкес алдыбелгіге оқалады; 128-ден артық алдыбелгі `InvalidCidr` қайтарады. `is_claimable` мекенжай жариялауға жарамды-жарамбатты анықтайды.
+8XLfjpunHcdhYxVb0eKsvg # `Ipv6Route`
+7o8M5WYmP5ewSsDO6Ke9wQ Мақсат алдыбелгісі, бірінші таңдаулы қайнар көз және metric. `masked` мақсатты желі мекенжайына дейін маскалап, анықталмаған бірінші таңдаулы қайнар көзін `None`-ге иіледі.
+zpAWbk8EHfORry5LjlXHWw # `NetId`
+CjbqTTBlXijXKMZiraUvVw Виртуалды желі анықтаушысы, пакетпен бірге `PktMeta`-ға кіреді, бөліткіш жүктемені қайта талдаусыз желілерді ажырату үшін қолданады.
+agP618pAYnc2qsq9oMMKSA # `TunError`
+oZv2g0nAKgpQbY1WBAhG0w Келісім біріктірілген қатесі. Аркалар ОС сәтсіздіктерін `PermissionDenied`, `AlreadyExists`, `NotFound`, `NotSupported`, `Closed` сияқты сөздік-мағыналық нұсқаларға сәйкестендіреді; жіктеуге келмейтін қателер `Io` ретінде сақталады.
+@README.md/tl/eC7NA72sWffEuUI7zXhqIQ
+xji51bYFNmwTu-ZWc6-VJw # itun_trait
+3Xhn02TWDOvA2aCRns5w1g Layer ng kontrata ng data plane at control plane para sa purong IPv6 virtual NIC.
+Dxjj1UQRUo_KHxoTjez3zw Ang mga platform backend, packet processing engine, at virtual network sa itaas ay umaasa lamang sa mga type at trait na tinukoy dito, kaya bawat layer ay kailangang i-implement nang isang beses lamang, nang hindi kailangang malaman kung Linux TUN, macOS `utun`, Wintun, o in-memory simulated device ang nasa ilalim nito.
+tll2PszhJsTDkZlC4dvHgQ Hindi nagmamay-ari ang crate na ito ng device, buffer, o runtime, at hindi rin nito tinatakda kung paano na-a-address ng virtual network ang mga peer nito.
+Avft9UAgg1OMHhFrEuJTcw Lahat ng async method ay nagbabalik ng bare `impl Future`, na may explicit na `use<..>` capture list, nang walang `dyn`, boxed future, o `Send` bound: eksklusibo ang isang core sa bawat thread ng runtime, at maaaring mag-hold ang future ng mga `!Send` borrow sa buong panahon nito.
+DzzedLtQehuvlq8925quUQ # Mga pangunahing kakayahan
+V_i6rnxlgJ3Q2PpoD1vruQ # Zero-copy na packet at batch
+b1X3lXwQRNfXZK8BuBoyPA Nag-iiwan ang `TunPkt` ng writable na espasyo bago at pagkatapos ng payload: ang encapsulation header, AEAD nonce, at authentication tag ay binabasa at isinusulat nang in-place, nang hindi inililipat ang mga byte ng payload.
+czashI_iT0y5TC6h2U21FQ Nagdadala ang `TunBatch` ng mga packet ayon sa pagkakasunud-sunod ng pagdating at muling ginagamit ang underlying vector; direktang tinatawagan ng send path ang `alloc_one` upang mag-allocate mula sa pool na pag-aari ng batch, nang hindi hinahawakan ang pool mismo.
+5cX0p_XYRj7cLmbFEMBrWA # Asynchronous na queue
+xIYXXX5qiN1MU7RR4V2HfQ Nagbibigay ang `TunQueue` ng batched na pagtanggap at pagpapadala. Nag-a-append ang pagtanggap sa batch na ipinasa ng caller at ibinabalik ang bilang ng mga bagong idinagdag sa pagtanggap na ito; ang `Ok(0)` ay nangangahulugang walang packet sa kasalukuyan; kapag kinansela ang receive future, dapat manatiling hindi nagbabago ang batch, dahil nira-race ito ng runtime laban sa shutdown signal.
+eTKyA4pHQGLIcTz9V4qXzQ Ang send ay nagbabalik ng bilang ng mga nangungunang entry na talagang na-consume ng device, at iniiwan ang natitirang entry para sa susunod na round. Maaaring pagsamahin ng backend ang mga packet ng iisang flow, kaya maaaring mas mababa ang bilang na ito sa bilang ng mga ipinasang packet. Maaaring bahagyang na-consume na ang ilan kapag nabigo ang send; maaari lamang itapon ng caller ang buong batch at hindi ito maaaring subukan muli, upang maiwasang maipadala nang paulit-ulit.
+dR0XsTpCSpqhJPsRrMiP7Q # Control plane
+hY0cG2C1HE6HEZItrCWBPw Ang `TunCtl` ay synchronous handle sa core ng device, ang `CtlSink` ay asynchronous submission interface na maaaring hawakan ng anumang core, at ang `CtlCmd` ay ang instruction set na magkakasamang ginagamit ng dalawa: pagdaragdag at pag-alis ng mga address, pagdaragdag at pag-alis ng mga route, full-table synchronization, at pag-aayos ng MTU.
+COhzlOK5Z1yqWy0jqi7vdw Para sa isang address, isang prefix lamang ang iniingatan; epektibo ang pag-delete ayon sa identity ng address, at itinuturing nang matagumpay kung hindi na umiiral ang entry.
+NRHt_lCqAK29Nby4-Wp2nQ Isang route lamang ang iniingatan para sa bawat managed destination prefix; epektibo ang pag-delete ayon sa identity, at itinuturing ring matagumpay kung wala na ito.
+Uu-enp5Xsat8KhcwNXoqPA Hindi inaalis ng mga deletion na nagmula sa snapshot ang mga row na sariling itinatag ng system; hindi rin binabago ng karaniwang pagdaragdag at pag-alis ang mga system row.
+oY7sYeScD7cPGOjMjjpeMQ Ang `sync_addr_li` at `sync_route_li` ay reconciliation ng buong machine: inihahambing ayon sa address o destination prefix at mga pagkakaiba lamang ang ipinapadala. Kapag paulit-ulit na lumitaw ang iisang address, ang huling nakasulat na anyo ang mananaig; ang pagpapalit ng prefix ay isang deletion at isang addition.
+omajMImSi9d_n_Yt0cFaVQ Parehong dumadaan sa `norm_route` ang magkabilang panig ng paghahambing ng route. Sa default implementation, mina-mask ang destination prefix tungo sa network address, at ginagawang `None` ang unspecified preferred source; bilang karagdagan, ginagawa ng Linux ang metric `0` na default priority ng kernel na `1024`, kaya ang `metric: 0` sa Linux ay nangangahulugang default priority, hindi wildcard. Dapat idempotent ang implementation, at dapat gamitin ng `add_route`, `del_route`, at `route_li` ang iisang anyo.
+quZ91vHVCdtKrceCj-MpLQ # Snapshot ng control plane
+NIRUvE8B59KiCQIUYwjZJw Iniimbak ng `CtlCache` ang mga address at route na na-install sa isang device, upang hindi na kailangang basahin ng `TunCtl::addr_li` at `TunCtl::route_li` ang kernel sa bawat pagkakataon.
+XBsuW3cGXeQgHp9UJZXgzA Pinapanatili lamang nito ang snapshot at mga identity rule, habang iniiwan sa backend ang mga system call, idempotency kaugnay ng errno, at normalized na anyo ng bawat platform:
+DoOMO0zhpQrlMXa9kz9iLw Isang prefix lamang ang iniingatan para sa isang address; epektibo ang pag-delete ayon sa identity ng address, at inaalis ang lahat ng prefix form ng address na iyon.
+L4dOWT7S84r0GrXfeQ0Wrg Sa default, isang route lamang ang iniingatan para sa isang destination prefix; sa Linux, ipinag-iiba ang mga managed route ayon sa destination prefix at metric, samantalang sa macOS, Windows, at mga simulated device, tinatanggal ang duplicate batay sa destination prefix.
+duwKuHnHqrkAnsdz_KDhwg Kapag pinapalitan gamit ang buong kernel table, tanging ganap na duplicate lamang ang inaalis, kaya nananatiling nakikita ang mga route na may iisang destination at iba-ibang metric sa kernel, hanggang sa alisin ng backend ang mga lumang row.
+Y9UOcfDgpV3Za9Ua_Vne3A Pagkatapos ma-delete ang isang address, nililinis lamang ng mga route na naka-pin dito ang preferred source, at nananatili ang row mismo.
+Hwc5yiRZ1z5AlRCPT6KZVg # Lifecycle ng virtual network
+BoBdOb1dvggVyt2xg679Ew Tinutukoy ng `Vnet` ang apat na yugto: pag-mount, pagtanggap ng packet, pag-poll para sa pagpapadala ng packet, at pag-unmount. Ipinapasa ang control handle sa bawat call sa halip na i-save sa network, kaya hindi maaaring mag-hold ang network ng handle nang lampas sa buhay ng device.
+TlaDu1IjIFtZJlo1Gw2RZA Ang mga deklaradong headroom, tailroom, at MTU ng `VnetSpec` ay maaari lamang mas mababa sa o katumbas ng mga na-configure na halaga sa `TunCfg`. Ang device ang nagtatakda ng geometry ng receive buffer; tatanggihan ng `run_pinned` ang mas malawak na deklarasyon bago buksan ang device, samantalang walang `TunCfg` na maikukumpara ang `serve_local`, kaya ang caller ang responsable.
+1WUqGHIjfp2bnjGYM5leeg # Mga descriptor ng packet at uri ng address
+bhMysmuOyLYvYN_Xwhy1Jg May nakapirming laki ang `PktMeta` na hindi hihigit sa 16 byte at nagdadala ito ng flow hash, `NetId`, laki ng GSO segment, lokasyon at estado ng checksum. May tatlong estado ang GSO packet: walang offload at kumpleto ang checksum; walang offload ngunit kailangan pang kumpletuhin ang checksum; at may segmentation offload. Kapag may offload, hinihinuha ang checksum slot mula sa uri ng offload, at hindi na awtoritatibo ang `needs_csum`.
+3O-_sfuMW2RH_-0qlyZZDg Pinananatili ng `Ipv6Cidr` ang mga host bit sa oras ng construction, dahil ipinapadala nang buo ang deklarasyon ng address sa kernel; tanging `network` at `Ipv6Route::masked` ang tumuturing sa naka-mask na network bilang identity. Sinusuri lamang ng `is_claimable` ang address, at tinatanggihan ang link-local, multicast, loopback, at unspecified address; ang caller ang nagpapasya sa haba ng prefix, at pare-parehong nagbabalik ang backend ng `NotSupported` para sa mga deklarasyong ito.
+nMAlxycVqNffo6oUN5UxiQ May epekto ang `pref_src` ng `Ipv6Route` sa Linux at macOS; walang ganitong field ang forwarding row ng Windows, kaya nakikilahok lamang ito sa paghahambing ng cache; may epekto ang `metric` sa Linux at Windows, ngunit walang ganitong field ang route message ng macOS, kaya nakikilahok din lamang ito sa paghahambing ng cache.
+aDkwn_DA6GeDZ-6CgbIzpQ Sapat na ang mga default value ng `TunCfg` upang direktang makapagbukas ng single-queue IPv6 NIC: MTU 1500, 128-byte headroom, 32-byte tailroom, pag-filter ng link-local at multicast noise, at pinagana ang `vnet_hdr`. Ang pangalan ay limitado sa mga letra, numero, `_`, `-`, at `.` na hindi hihigit sa 15 byte, at hindi maaaring magtapos sa tuldok o space.
+Uh2_tnD7xREykYicpJzVtQ # Pinakamaliit na implementation
+9p3kNXez3wQpLhWFolm-Og Mag-implement ng network na naglilinis lamang ng receive batch at nagdedeklara ng isang address kapag naka-mount:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+7ipX5UvBF5y2pDkGmNw1ow use itun_trait::{CtlSink, Result, TunBatch, Vnet};
+_2vhMuWesdW-LYsp0K500g struct Drop;
+mh902_bH23dLDeHYxETJQA impl<B: TunBatch, C: CtlSink> Vnet<B, C> for Drop {
+Iyc93UBGuI7fbndF4GJ_gw async fn on_attach(&mut self, ctl: &C) -> Result<()> {
+I_I_-cCE8TeSs7SLT9VP_Q // Isinusulat ang virtual IPv6 address kapag naka-mount; kapag nabigo, matatapos ang run na ito.
+o0VzHw6fJqCpm6DHeoHg0w ctl.add_addr("2001:db8::1/64".parse()?).await
+hrONHkjS59myQDcL32MdMA async fn on_tun_rx(&mut self, batch: &mut B, _ctl: &C) -> Result<()> {
+rlGpOWXXnPyPHzbGyA9bBQ // Muling gagamitin ang batch, kaya kung nais ng network na panatilihin ang mga packet, kailangan nitong lumikha ng sariling kopya.
+FUsFfHbAIxlsF34PIvdFLQ batch.clear();
+IiaUsE3iirBwE11e74ZaEA Ok(())
+Dz9IgGwkiaNKDd-KhgSNyQ async fn poll_tun_tx(&mut self, _batch: &mut B, _ctl: &C) -> Result<usize> {
+2rqxGDyhF2zhgsfuuuyHwQ // Magbalik ng 0 kapag walang packet na ipapadala; maghihintay ang send path sa susunod na device event bago muling mag-poll.
+4L-HVAwjjjdlaPLrnS3rSg Ok(0)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Mga interface
+7_fUeMCwVTQMJcrADNs2cg # `Vnet`
+tHaH0n6v1KJPOon3v2HO9g Tanging entry point ng lifecycle ng network. Matagumpay bilang default ang `on_attach` at `on_detach`; kailangang i-implement ang `on_tun_rx` at `poll_tun_tx`. Sabay-sabay na pini-poll ng runtime ang pagtanggap ng packet at ang `poll_tun_tx`; kapag natapos muna ang pagtanggap, itatapon ang transmit future, kaya maaaring ilagay nang maaga ng network ang mga packet sa batch, ngunit bawat packet na nailagay na sa batch ay dapat kayang ipadala nang mag-isa.
+8gKlK-7e3mcIlrWeO4_pBw # `VnetSpec`
+qUEH4mi1tE2jeLfRJE_4uw Ideklara ang headroom, tailroom, at maximum packet length na kailangan ng network. Ang mga default value ay tugma sa `TunCfg`.
+fkNlLpf3oZYxAbZylJdWDg # `TunQueue`
+f2nzBYgwrStsq6NyNZlqqw Queue ng device. Maaari lamang kanselahin ang `recv_batch` habang naghihintay ng packet; hindi ginagarantiyang cancellation-safe ang `send_batch`, at itinatapon lamang ito kapag binubuwag ang device.
+El5peuxwRitQxvpFrSVYrw # `TunCtl`
+yw2Fe-r7r3_liIkZqflUzA Synchronous control handle. Ipinapamahagi ng `apply_cmd` ang `CtlCmd` sa mga partikular na method; nagbibigay ang `sync_addr_li` at `sync_route_li` ng reconciliation batay sa pinakamaliit na pagkakaiba; tinutukoy ng `norm_route` ang anyo kung paano iniimbak ng device ang mga route.
+qBPLXOgWXwCYp88ErEl20A # `CtlSink`
+n4-SNsNa_IVI69W5Y_OLCg Asynchronous control submission interface. Isinusumite ng `submit` ang isang command at natatapos ito pagkatapos itong i-apply ng device; ang iba pang method ay mabilis na wrapper para sa magkakatulad na pangalan na operasyon ng `TunCtl`. Ang full-table synchronization ay reconciliation din ng buong device, kaya kapag maraming network ang nagbabahagi ng isang device, dapat magdagdag at mag-alis nang paisa-isa.
+v4R26x2j6U7s7ZrRhdnIHQ # `CtlCache`
+BPVpArCfnOq34sbkAnWgtw Snapshot ng address at route na magkakasamang ginagamit ng mga backend. Nagbabalik ang `addr_li` / `route_li` ng read-only na listahan na pinagsunud-sunod at inalis ang duplicate; pinapalitan ng `replace_addr_li` / `replace_route_li` ang nilalaman gamit ang buong kernel table; pinapanatili ng `record_addr` / `forget_addr` ang isang prefix ayon sa identity ng address, kinukuha ng `addr` ang unang anyo para sa address na iyon, at tinutukoy ng `contains_addr` kung umiiral ang eksaktong anyo; pinapanatili ng `record_route` / `forget_route` ang isang route ayon sa destination prefix, at ginagamit ang `record_route_at` / `forget_route_at`
+_Txdza-HoQb3afgM6gdm1A # `CtlCmd`
+DkyRsykDlHKcDPwSx5P28A Enumerasyon ng mga control command: `SetMtu`, `AddAddr`, `DelAddr`, `SyncAddrList`, `AddRoute`, `DelRoute`, `SyncRouteList`.
+maC6NzArjlfk2CfNvbqYwg # `TunPkt`
+bKb29b09mTaKalVRNvJggw In-place editing interface para sa head at tail ng isang packet. Bawat operasyon ay matagumpay o manatiling hindi nabago ang packet: kapag kulang ang reserved space, ibabalik ang `false` o `None`, at hindi paputol sa payload.
+5aAMWGBXU9naOP-LJH2MEQ # `TunBatch`
+xA9wlnrQjWzZXfUYiJ1isQ Ordered batch container: `push`, `pop`, `slice`, `slice_mut`, `drop_front`, `clear`, `alloc_one`. Ginagamit ang `drop_front` upang alisin ang mga leading packet na na-receive na ng device.
+IrCPajr9A9pJkUvlKeA10w # `TunCfg`
+bINJPwdhY43zi7gDi4XeJQ Configuration ng device. Pinagsusuri ng `validate` ang minimum MTU, na hindi zero ang bilang ng queue, at legal na ang interface name bago buksan; maaari pa ring tanggihan ng platform ang mga halaga na tinatanggap ng type na ito, at ang partikular na backend ang mag-uulat nito.
+1srVLS2jJz3q3BF1qPUpLg # `Ipv6Cidr`
+Uy_Qduqa4wPapcKkexG2_Q Address kasama ang prefix length. Sumusuport ang `FromStr`: ang bare address ay naa-parse sa `/128`, ang `addr/prefix` ay naa-parse sa koresponding na prefix; kung lampas sa 128 ang prefix, ibabalik ang `InvalidCidr`. Sinusuri ng `is_claimable` kung maaaring ideklara ang address.
+8XLfjpunHcdhYxVb0eKsvg # `Ipv6Route`
+7o8M5WYmP5ewSsDO6Ke9wQ Destination prefix, preferred source, at metric. Ini-mask ng `masked` ang destination tungo sa network address, at ginagawang `None` ang unspecified preferred source.
+zpAWbk8EHfORry5LjlXHWw # `NetId`
+CjbqTTBlXijXKMZiraUvVw Identifier ng virtual network; kasama ng packet sa `PktMeta`, upang maitibay ng demultiplexer ang mga network nang hindi muling naa-parse ang payload.
+agP618pAYnc2qsq9oMMKSA # `TunError`
+oZv2g0nAKgpQbY1WBAhG0w Unified error ng contract. Ini-mamap ng backend ang mga OS failure sa mga semantic variant na `PermissionDenied`, `AlreadyExists`, `NotFound`, `NotSupported`, `Closed`, atbp.; ang mga hindi ma-classify na error ay napanatili bilang `Io`.
+@README.md/sw/eC7NA72sWffEuUI7zXhqIQ
+xji51bYFNmwTu-ZWc6-VJw # itun_trait
+3Xhn02TWDOvA2aCRns5w1g Milito ya mandhari ya data na mandhari ya udhibadibu ya kadi ya kufikirika ya IPv6 safi.
+Dxjj1UQRUo_KHxoTjez3zw Vifaa vya nyuma vya jukwaa, injini za usindikaji wa paketini na mitandao ya kufikirika ya kiwango cha juu vyote vinategemea tu aina na sifa zilizoelezwa hapa, hivyo kila tabaka linahitaji kutekelezwa mara moja tu, bila kuhitaji kujua kwamba chini ni Linux TUN, macOS `utun`, Wintun au kifaa cha kufikirika cha kumbukumbu.
+tll2PszhJsTDkZlC4dvHgQ Crate hii haina kifaa, hifadhi au mzunguko; haiamri pia jinsi mtandao wa kufikirika unavyotafuta rando.
+Avft9UAgg1OMHhFrEuJTcw Majaribio yote ya kisasa yanarudisha `impl Future` safi, yenye orodha ya kukamata `use<..>` ya wazi, pasina `dyn`, future iliyopakwa au vigezo vya `Send`: mzunguko unamwonesha kiini kwa mtiririko wa kazi, future inaweza kubeba mkopo wa `!Send` kwa muda wake wote.
+DzzedLtQehuvlq8925quUQ # Uwezo muhimu
+V_i6rnxlgJ3Q2PpoD1vruQ # Paketini na vikundi bila kunukuu
+b1X3lXwQRNfXZK8BuBoyPA `TunPkt` inabaki na nafasi ya kuandika mbele na nyuma ya mzigo: vichwa vya upako, AEAD nonce na lebo ya uthibitisho vinandikwa na kusomwa mahali pamoja; baibiti za mzigo hazisogeshwi.
+czashI_iT0y5TC6h2U21FQ `TunBatch` hubeba paketini kwa mpangilio wa kufika, na kurejea kutumia vektari ya chini; njia ya kutuma inaita `alloc_one` moja kwa moja kutoka kwenye kundi linaloitokania, bila kugusa kundi hilo wenyewe.
+5cX0p_XYRj7cLmbFEMBrWA # Mizunguko ya kisasa
+xIYXXX5qiN1MU7RR4V2HfQ `TunQueue` inatoa kutuma na kupokea kwa vikundi. Kupokea linongeza kwenye kikundi kilichopatiwa na aliyeita na kurudisha idadi ya mipya; `Ok(0)` inamaanisha hakuna paketini kwa sasa; kufulia future ya kupokea lazimalinda kikundi kushoto kamili, kwa sababu mzunguko unawasiliana nalo na ishara ya kuzimika.
+eTKyA4pHQGLIcTz9V4qXzQ Kutuma hurudisha idadi ya sehemu za awali ambazo kifaa kimezipoteza kweli; sehemu zilizobaki zinaachwa kwa zama ijayo. Vifaa vya nyuma vinaweza kuunganisha paketini za mto mmoja, hivyo idadi hiyo inaweza kuwa ndogo kuliko idadi ya paketini zilizopatiwa. Kutuma linaliloshindwa linaweza kuwa tayari limelipa sehemu, aliyeita anakusanya kikundi chote, hawezi jaribu tena, ili kuepusha mtoja wa upindi.
+dR0XsTpCSpqhJPsRrMiP7Q # Mandhari ya udhibadibu
+hY0cG2C1HE6HEZItrCWBPw `TunCtl` ni kiungo cha usawa cha kiini cha kifaa, `CtlSink` ni lango la kisasa la kutuma ambacho kiini chochote kinaweza kubeba, `CtlCmd` ni seti ya maagizo inayoshirikiwa na wote wawili: kuongeza na kufuta anwani, kuongeza na kufuta njia, usawa wa tafti nzima na ushughulikiaji wa MTU.
+COhzlOK5Z1yqWy0jqi7vdw Anwani moja inabaki na awamu moja tu; kufuta hufanya kazi kwa utambulisho wa anwani, kama sehemu tayari haipo inachukuliwa mafanikio.
+NRHt_lCqAK29Nby4-Wp2nQ Maenezi ya lengo lililodhibiti linabaki na njia moja tu; kufuta hufanya kazi kwa utambulisho, kama tayari haipo inachukuliwa mafanikio pia.
+Uu-enp5Xsat8KhcwNXoqPA Mistari iliyoundwa na mfumo wenyewe haianzishwi na usukumo wa picha; kuongeza na kufuta za kawaida pia haziandishi mistari ya mfumo.
+oY7sYeScD7cPGOjMjjpeMQ `sync_addr_li` na `sync_route_li` ni usawa wa mfumo mzima: kulinganisha kwa anwani au awamu ya lengo, kutuma tofauti tu. Anwani moja inapoonekana mara kwa mara, maandishi ya mwisho yanashinda; kubadilisha awamu ni kufuta mara moja kuongeza mara moja.
+omajMImSi9d_n_Yt0cFaVQ Ulinganisho wa njia pande zote zinaelekezwa kupitia `norm_route`. Utekelezi wa chaguo-msingi unamficha awamu ya lengo kuwa anwani ya mtandao, na kufyatua chaguo-msingi cha awamu ambacho halijawekwa hadi `None`; Linux pia inafyatua metric `0` kuwa utendaji wa kawaida wa kiini `1024`, hivyo `metric: 0` kwenye Linux inamaanisha utendaji wa kawaida, si kashifeli. Utekelezi lazima uwe idempotent, na `add_route`, `del_route`, `route_li` ziliitumia umbo moja.
+quZ91vHVCdtKrceCj-MpLQ # Picha ya mandhari ya udhibadibu
+NIRUvE8B59KiCQIUYwjZJw `CtlCache` inahifadhi anwani na njia zilizowekwa kwenye kifaa, ili `TunCtl::addr_li` na `TunCtl::route_li` visitahitaji kusoma kiini kila mara.
+XBsuW3cGXeQgHp9UJZXgzA Inahakikisha picha na kanuni za utambulisho tu; viito vya mfumo, idempotency ya errno na umbo la kanuni kwa kila jukwaa vinasili kwenye vifaa vya nyuma:
+DoOMO0zhpQrlMXa9kz9iLw Anwani moja inabaki na awamu moja tu; kufuta hufanya kazi kwa utambulisho wa anwani, kufuta awamu zote za anwani hiyo.
+L4dOWT7S84r0GrXfeQ0Wrg Chaguo-msingi maenezi ya lengo linabaki na njia moja tu; njia zilizodhibitiwa za Linux zinatambuliwa kwa awamu ya lengo pamoja na metric, macOS, Windows na vifaa vya kufikirika zinakataa kurudia kwa awamu ya lengo.
+duwKuHnHqrkAnsdz_KDhwg Unaposhuka tafti ya kiini nzima, tofauti sawa tu zinaondolewa, hivyo njia za metric nyingi za lengo moja kwenye kiini bado zinaweza kuona, hadi kifaa cha nyuma kufuta mstari wa zamani.
+Y9UOcfDgpV3Za9Ua_Vne3A Baada ya kufuta anwani, njia zilizoguswa nayo zinaondolewa tu chaguo-msingi cha awamu, mstari wenyewe unabaki.
+Hwc5yiRZ1z5AlRCPT6KZVg # Mzunguko wa maisha wa mtandao wa kufikirika
+BoBdOb1dvggVyt2xg679Ew `Vnet` inaamri awamu nne: kuunganisha, kupokea, kutuma-kusaka, na kukabidhi. Kiungo cha udhibadibu hupatiwa kwa kila kito, si kuhifadhiwa kwenye mtandao, hivyo mtandao hauwezi kubeba kiungo kilichozidi maisha ya kifaa.
+TlaDu1IjIFtZJlo1Gw2RZA Chombo cha awamu ya chombo, chombo cha mwisho na MTU zilizoelezwa na `VnetSpec` zinaweza tu kuwa chini ya au sawa na thamani zilizowekwa za `TunCfg`. Uchoraji wa hifadhi ya kupokea unatoka kwa kifaa; `run_pinned` inakataa elezi panene zaidi kabla ya kufungua kifaa, `serve_local` haina `TunCfg` ya kulinganisha, ni ajabu ya aliyeita.
+1WUqGHIjfp2bnjGYM5leeg # Maelezo ya paketini na aina za anwani
+bhMysmuOyLYvYN_Xwhy1Jg `PktMeta` imelengwa kuwa chini ya 16 baibiti, inabeba hash ya mto, `NetId`, ukubwa wa GSO, nafasi ya jumla ya uthibitisho na hali. Paketini za GSO zina hali tatu: ushikavu hakuna na jumla ya uthibitisho kamili, ushikavu hakuna lakini jumla ya uthibitisho inasubiriweka, na ushikavu wa sehemu; ushikavu ukipo, nafasi ya jumla ya uthibitisho inatolewa na aina ya ushikavu, `needs_csum` si msingi tena.
+3O-_sfuMW2RH_-0qlyZZDg `Ipv6Cidr` inabaki na biti za mwenendo wakati wa kuundwa, kwa sababu utangazo wa anwani unapaswa kufikishwa kwenye kiini kama ilivyo; ni `network` na `Ipv6Route::masked` tu zinazotaka mtandao uliofungwa kama utambulisho. `is_claimable` inachunguza anwani tu, inakataa anwani za mfululizo wa mahali pa, mtoaji, mwangaza na usiofafanuliwa; urefu wa awamu anafanywa na aliyeita, vifaa vya nyuma vinarudisha `NotSupported` kwa utangazo huu.
+nMAlxycVqNffo6oUN5UxiQ `pref_src` ya `Ipv6Route` inafanya kazi kwenye Linux, macOS; mstari wa mbele wa Windows huna uga huo, anashiriki tofauti za kumbukumbu tu; `metric` inafanya kazi kwenye Linux, Windows, arifa ya njia ya macOS huna uga huo, pia anashiriki tofauti za kumbukumbu tu.
+aDkwn_DA6GeDZ-6CgbIzpQ Thamani za chaguo-msingi za `TunCfg` tayari zinaweza kufungua kadi ya mtandao ya IPv6 ya mstari mmoja: MTU 1500, awamu ya chombo 128 baibiti, awamu ya mwisho 32 baibiti, kuchuja kelevari ya mfululizo wa mahali pa na mtoaji, kuwashya `vnet_hdr`. Jina linakabiliwa na herufi, namba, `_`, `-`, `.` ndani ya 15 baibiti, na halikamilishi kwa nukta au nafasi.
+Uh2_tnD7xREykYicpJzVtQ # Utekelezi wa chini kabisa
+9p3kNXez3wQpLhWFolm-Og Tekeleza mtandao unaosafisha kikundi cha kupokea tu, na kutoa anwani wakati wa kuunganisha:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+7ipX5UvBF5y2pDkGmNw1ow use itun_trait::{CtlSink, Result, TunBatch, Vnet};
+_2vhMuWesdW-LYsp0K500g struct Drop;
+mh902_bH23dLDeHYxETJQA impl<B: TunBatch, C: CtlSink> Vnet<B, C> for Drop {
+Iyc93UBGuI7fbndF4GJ_gw async fn on_attach(&mut self, ctl: &C) -> Result<()> {
+I_I_-cCE8TeSs7SLT9VP_Q // Andika anwani ya IPv6 ya kufikirika wakati wa kuunganisha; shindwa huzima mzunguko huu.
+o0VzHw6fJqCpm6DHeoHg0w ctl.add_addr("2001:db8::1/64".parse()?).await
+hrONHkjS59myQDcL32MdMA async fn on_tun_rx(&mut self, batch: &mut B, _ctl: &C) -> Result<()> {
+rlGpOWXXnPyPHzbGyA9bBQ // Kikundi kinaongezwa tena, mtandao ukifanya kuhifadhi paketini unapaswa kunukuu nayo wenyewe.
+FUsFfHbAIxlsF34PIvdFLQ batch.clear();
+IiaUsE3iirBwE11e74ZaEA Ok(())
+Dz9IgGwkiaNKDd-KhgSNyQ async fn poll_tun_tx(&mut self, _batch: &mut B, _ctl: &C) -> Result<usize> {
+2rqxGDyhF2zhgsfuuuyHwQ // Inarudisha 0 hakuna paketini za kutuma; njia ya kutuma inasubiri tukio la kifaa la kisha kusaka tena.
+4L-HVAwjjjdlaPLrnS3rSg Ok(0)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # Kiolesura
+7_fUeMCwVTQMJcrADNs2cg # `Vnet`
+tHaH0n6v1KJPOon3v2HO9g Lango la kimsingi la mzunguko wa maisha wa mtandao. `on_attach` na `on_detach` ni kufanikiwa kwa chaguo-msingi; `on_tun_rx` na `poll_tun_tx` lazima zitekelezwe. Mzunguko unasaka kupokea na `poll_tun_tx` kwa pamoja; kupokea lilipokamilika kwanza, future ya kutuma inapotezwa, hivyo mtandao unaweza kuweka paketini kwenye kikundi mapema, lakini kila paketini iliyowekwa kwenye kikundi lazima iweze kutumwa peke yake.
+8gKlK-7e3mcIlrWeO4_pBw # `VnetSpec`
+qUEH4mi1tE2jeLfRJE_4uw Elezi awamu ya chombo, awamu ya mwisho na urefu wa juu wa paketini zinazohitajika na mtandao. Thamani za chaguo-msingi zinalingana na `TunCfg`.
+fkNlLpf3oZYxAbZylJdWDg # `TunQueue`
+f2nzBYgwrStsq6NyNZlqqw Mstari wa kifaa. `recv_batch` inaruhusiwa kufukiwa katika awamu ya kusubiri paketini tu; `send_batch` haina uhakika wa kufukiwa, inapotezwa wakati kifaa linachanganywa tu.
+El5peuxwRitQxvpFrSVYrw # `TunCtl`
+yw2Fe-r7r3_liIkZqflUzA Kiungo cha usawa cha udhibadibu. `apply_cmd` inaweka `CtlCmd` kwenye majaribio maalum; `sync_addr_li` na `sync_route_li` zinatoa usawa wa chini kabisa wa tofauti; `norm_route` inaamri umbo ambalo kifaa linahifadhi njia.
+qBPLXOgWXwCYp88ErEl20A # `CtlSink`
+n4-SNsNa_IVI69W5Y_OLCg Lango la kisasa la kutuma udhibadibu. `submit` inatuma amri moja na kukamilika baada ya kifaa kulizidisha; majaribio mengine ni mabati ya haraka ya vitendo vinavyolingana na `TunCtl`. Usawa wa tafti nzima pia ni usawa wa kifaa chote; mtandao mingi inakabiliwa na kifaa moja inapaswa kuongeza na kufuta moja kwa moja.
+v4R26x2j6U7s7ZrRhdnIHQ # `CtlCache`
+BPVpArCfnOq34sbkAnWgtw Picha ya anwani na njia inayoshirikiwa na vifaa vya nyuma. `addr_li` / `route_li` zinarudisha orodha isiyoandikika iliyopangwa na kufuta kurudia; `replace_addr_li` / `replace_route_li` zinashuka tafti ya kiini nzima; `record_addr` / `forget_addr` zinahakikisha awamu moja kwa utambulisho wa anwani, `addr` inatoa umbo la kwanza la anwani hiyo, `contains_addr` inajibu umbo sahihi linawepo; `record_route` / `forget_route` zinahakikisha njia moja kwa awamu ya lengo, `record_route_at` / `forget_route_at` ni kwa Linux kuwasilisha kwa awamu ya lengo pamoja na metric; `route_other_metric` inatafuta mstari wa zamani wa lengo moja, metric nyingine; `clear_pref_src` inafuta chaguo-msingi cha awamu cha njia zilizoguswa baada ya kufuta anwani. Viito vya mfumo na usindikaji wa errno haviko ndani ya aina hii.
+_Txdza-HoQb3afgM6gdm1A # `CtlCmd`
+DkyRsykDlHKcDPwSx5P28A Enum ya maagizo ya udhibadibu: `SetMtu`, `AddAddr`, `DelAddr`, `SyncAddrList`, `AddRoute`, `DelRoute`, `SyncRouteList`.
+maC6NzArjlfk2CfNvbqYwg # `TunPkt`
+bKb29b09mTaKalVRNvJggw Kiolesura cha marekebisho ya mahali pakati ya chombo na mwisho wa paketini moja. Kila shughuli inafanikiwa au kusha paketini isitoge: awamu isiyonastha inarudisha `false` au `None`, haijawi mzigo.
+5aAMWGBXU9naOP-LJH2MEQ # `TunBatch`
+xA9wlnrQjWzZXfUYiJ1isQ Kikundi cha mpangilio: `push`, `pop`, `slice`, `slice_mut`, `drop_front`, `clear`, `alloc_one`. `drop_front` inatumika kuondoa paketini za awali ambazo kifaa kimezipokea.
+IrCPajr9A9pJkUvlKeA10w # `TunCfg`
+bINJPwdhY43zi7gDi4XeJQ Mpangilio wa kifaa. `validate` inachunguza MTU ya chini, idadi ya mistari sifuri na uhalali wa jina la mstari kabla ya kufungua; jukwaa bado linaweza kukataa thamani ambazo aina hii inakubali, inaripotiwa na kifaa cha nyuma maalum.
+1srVLS2jJz3q3BF1qPUpLg # `Ipv6Cidr`
+Uy_Qduqa4wPapcKkexG2_Q Anwani pamoja na urefu wa awamu. Inajibu `FromStr`: anwani safi inasomwa kama `/128`, `anwani/awamu` inasomwa kama awamu inayolingana; awamu inayozidi 128 inarudisha `InvalidCidr`. `is_claimable` inajibu anwani inayotangazika.
+8XLfjpunHcdhYxVb0eKsvg # `Ipv6Route`
+7o8M5WYmP5ewSsDO6Ke9wQ Awamu ya lengo, chaguo-msingi cha awamu na metric. `masked` inamficha lengo kuwa anwani ya mtandao, na kufyatua chaguo-msingi cha awamu ambacho halijawekwa hadi `None`.
+zpAWbk8EHfORry5LjlXHWw # `NetId`
+CjbqTTBlXijXKMZiraUvVw Kumbukumbu ya mtandao wa kufikirika, inanyooka na paketini kwenye `PktMeta`, inaruhusu kasi ya mgawanyo kutofautisha mitandao bila kusoma mzigo tena.
+agP618pAYnc2qsq9oMMKSA # `TunError`
+oZv2g0nAKgpQbY1WBAhG0w Kosa la milito linalounganishwa. Vifaa vya nyuma vinarekebia kushindwa kwa mfumo wa uendeshaji kuwa vigeu vya maana kama `PermissionDenied`, `AlreadyExists`, `NotFound`, `NotSupported`, `Closed`; makosa isiy

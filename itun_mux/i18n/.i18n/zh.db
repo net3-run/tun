@@ -15051,3 +15051,329 @@ HeW8hIUBkc7PY_94Jzh8fg [itun_pkt](https://crates.io/crates/itun_pkt): IPv6 પ�
 INcVgrks9Os8V8F14k0sZg [coarsetime](https://crates.io/crates/coarsetime): ફ્લો કૅશ માટે કોર્સ-ગ્રેન્ડ ક્લૉક.
 GNakZMKWONZNsIWmoFjxLQ # પ્રદર્શન મૂલ્યાંકનની વિગતો
 CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
+@README.md/km/FAIyR-TAy3W361KfyFAy0A
+G-Zv8a0hDonPhONRWkq52w # itun_mux
+gNY2LJ3-juqaTqmlrgh4OQ អនុញ្ញាតឱ្យបណ្តាញនិម្មិតឯករាជ្យច្រើនប្រើឧបករណ៍ TUN តែមួយរួមគ្នា។
+8CTGFkC5yRceJhJuKBofQQ ផ្ទាំងគ្រប់គ្រង់បង្ហាញជាមុនថាអាសយដ្ឋាន និងបុព្វបទរ៉ោតរបស់បណ្តាញនីមួយៗមិនត្រួតគ្នាទេ បន្ទាប់មកបង្ហាប់រាល់ការផ្លាស់ប្តូរឱ្យក្លាយជាបំរែបំរួលអប្បបរមា។ ផ្ទាំងទិន្នន័យបែងចែកចរាចរណ៍តាមការផ្គូផ្គងបុព្វបទវែងបំផុតនៃអាសយដ្ឋានគោលដៅ ហើយប្រើឃ្លាំងសម្ងាត់ស្ទ្រីមដែលមានព្រំដែន ដើម្បីភ្ជាប់ទិសដៅស្ទ្រីមដែលបានផ្ទៀងផ្ទាត់ទៅនឹងបណ្តាញត្រឹមត្រូវ។
+jRIkhQqIecq5AVZ1CGXb1w ស័ក្តិសមសម្រាប់ស្ថានភាពដែលដំណើរការបណ្តាញ overlay ច្រើនលើម៉ាស៊ីនមេតែមួយ ហើយចង់ឱ្យចរាចរណ៍ទាំងអស់ប្រើកាតបណ្តាញនិម្មិតតែមួយ និងរង្វិលផ្ញើ-ទទួលដែលភ្ជាប់ស្នូលតែមួយរួមគ្នា។
+hSPAURM6WzjoR7hZLeSyMA # ការវាយតម្លៃដំណើរការ
+Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
+DzzedLtQehuvlq8925quUQ # សមត្ថភាពស្នូល
+CDqRG9FWpKNfiUAwiY4ZgA # ការទាមទារដែលដកចេញគ្នា
+EVrB1wEGaY4IE-pX_mZtvw `MuxClaim` ពិពណ៌នាអាសយដ្ឋានក្នុងស្រុក រ៉ោត និង MTU ដែលបណ្តាញមួយត្រូវកាន់កាប់។ បញ្ជីទាំងពីរត្រូវបានចាត់ទុកជាសំណុំ៖ តម្រៀប លុបធាតុស្ទួន រួចប្រៀបធៀប ដែលលំដាប់ដែលអ្នកហៅផ្តល់មិនប៉ះពាល់ដល់បំរែបំរួលឡើយ។
+m6rnCsjNrfyTsMSlBCJnEg ក្នុងការទាមទារតែមួយ អាសយដ្ឋានដូចគ្នារក្សាទុកតែបុព្វបទធំទូលាយបំផុត ហើយបុព្វបទគោលដៅដូចគ្នារក្សាទុកតែ metric ទាបបំផុត។ នេះស្របនឹងធាតុដែលខឺណែលរក្សាទុកជាចុងក្រោយ។
+DOoWmWuJsPybGpGGHTMM6Q `ClaimTable::upsert` ផ្ទៀងផ្ទាត់ទាំងអស់ជាមុន រួចបញ្ជូនប្តូរតែម្តង៖
+JdkQzFesegYKYkD_YV_3_g អាសយដ្ឋានត្រូវតែអាចទាមទារបាន។ អាសយដ្ឋាន link-local, multicast, loopback និងអាសយដ្ឋានមិនបានបញ្ជាក់នឹងត្រឡប់ `NotSupported`។
+hEUEfQXBCosK8czwAefVyw ប្រភពពេញចិត្តរបស់រ៉ោតត្រូវតែជារបស់អាសយដ្ឋាននៃបណ្តាញនេះ បើមិនដូច្នេះទេនឹងត្រឡប់ `Conflict`។ ខឺណែលនឹងដោះប្រភពពេញចិត្តរបស់រ៉ោតចេញនៅពេលអាសយដ្ឋានបាត់ទៅ។ បើបណ្តាញផ្សេងដកអាសយដ្ឋាននោះចេញ វានឹងទុកឱ្យការទាមទារនេះនៅមុនស្ថានភាពឧបករណ៍ជាអចិន្ត្រៃយ៍ ហើយគ្មានបំរែបំរួលបន្តបន្ទាប់ណាអាចជួសជុលបានទេ។
+jPA9Zfj4I8osSL6qvhWk5g អាសយដ្ឋាន និងបុព្វបទរ៉ោតរបស់ការទាមទារថ្មីមិនត្រូវត្រួតគ្នាជាមួយបណ្តាញផ្សេងទាំងអស់ទេ បើមិនដូច្នេះទេនឹងត្រឡប់ `Conflict`។ ការទាមទារដែលត្រូវបានបដិសេធនឹងមិនត្រូវបានអនុវត្តតែពាក់កណ្តាលទេ។
+ZxGE2d5lUVztIbcZAbMnfA នៅពេលអាសយដ្ឋានប្តូរបុព្វបទ រ៉ោតដែលភ្ជាប់វានឹងត្រូវសរសេរឡើងវិញផងដែរ ដើម្បីឱ្យប្រភពពេញចិត្តត្រឡប់មកវិញបន្ទាប់ពីអាសយដ្ឋានត្រូវបានដំឡើងត្រឡប់។ នៅពេលអាសយដ្ឋានត្រូវបានដកចេញជាអចិន្ត្រៃយ៍ រ៉ោតដែលបណ្តាញនោះភ្ជាប់វានឹងសម្អាតប្រភពពេញចិត្តចេញ។
+iS9ud2EKIUpbu-w5Wt1lqg # បំរែបំរួលអប្បបរមា និងការជួសជុលការបរាជ័យ
+IFPFgeN6VwY9AyYvw2yqFA `MuxDelta` ផ្ទុកតែធាតុដែលផ្លាស់ប្តូរពិតប្រាកដ៖ ការបន្ថែមឬលុបអាសយដ្ឋាន ការបន្ថែមឬលុបរ៉ោត MTU អប្បបរមាថ្មី ឬសញ្ញាសម្គាល់“បណ្តាញចុងក្រោយដែលទាមទារ MTU បានចាកចេញ”។
+Y54elV-pmrsDDbelM6-bJg `ClaimTable::sync_ctl` មានតួនាទីជាបំរែបំរួលទៅទំនាក់ទំនងឧបករណ៍សិនក្រូនូស។ ប៉ារ៉ាម៉ែត្រទីបីគឺ MTU នៅពេលបើកឧបករណ៍៖ វាត្រូវបានប្រើដើម្បីស្តារឡើងវិញនៅពេលបណ្តាញចុងក្រោយដែលទាមទារ MTU ចាកចេញ។
+X23VWID5B6KC1sWCj8pkpA មុនមានតួនាទី ត្រូវផ្ទៀងផ្ទាត់ថាបំរែបំរួលនៅត្រូវគ្នានឹងតារាងបច្ចុប្បន្ន រួមទាំង MTU រួមផង។ បើការទាមទារថ្មីបានបង្កើតបំរែបំរួលក្នុងអំឡុងពេលនោះ បំរែបំរួលចាស់នឹងត្រឡប់ `Superseded` ហើយមិនរុញឧបករណ៍ត្រឡប់ទៅស្ថានភាពចាស់ទេ។
+HZGwOm5lZogmHYO8SOmfSQ អាសយដ្ឋាន និងរ៉ោតត្រូវបានអនុវត្តជាមុន ហើយ MTU ត្រូវបានផ្ញើចុងក្រោយ។ នៅពេលឧបករណ៍បដិសេធ MTU មួយ អាសយដ្ឋាន និងរ៉ោតក្នុងបំរែបំរួលដដែលនឹងមិនជាប់គាំងតាមទេ។
+6xdG8bZnpQRCS-txkmERBQ ការលុបត្រូវបានធ្វើមុនការបន្ថែម ដូច្នេះអាសយដ្ឋាននឹងមិនបង្ហាញពីរដងក្នុងរយៈពេលខ្លីទេ។ ធាតុដែលឧបករណ៍ផ្គូផ្គងរួចនឹងត្រូវរំលង ដូច្នេះការមានតួនាទីបំរែបំរួលដដែលម្តងទៀតមានលក្ខណៈ idempotent។
+edNSD9A5eRkq2qonaWDrpQ ការលុបអាសយដ្ឋាននឹងសម្អាតប្រភពពេញចិត្តនៃរ៉ោតដែលភ្ជាប់ ដូច្នេះស្នាប់ស្នាមរ៉ោតត្រូវបានអានបន្ទាប់ពីដំណាក់កាលអាសយដ្ឋាន ទើបការបន្ថែមបន្តបន្ទាប់អាចសរសេរជួរនោះឡើងវិញបាន។
+6B0zsHCquBEtPUGUqD8DDg ការបរាជ័យនៅជំហានណាមួយនឹងសម្គាល់តារាងថារង់ចាំជួសជុល។ ការផ្លាស់ប្តូរការទាមទារលើកក្រោយនឹងរាយការណ៍ធាតុបច្ចុប្បន្នទាំងអស់ម្តងទៀត ហើយបំពេញការលុបដែលមិនទាន់បានបញ្ចប់ក្នុងបំរែបំរួលដែលបរាជ័យ។ បើមិនដូច្នេះទេ អាសយដ្ឋានឬរ៉ោតរបស់បណ្តាញដែលបានដកចេញនឹងនៅលើឧបករណ៍ជាអចិន្ត្រៃយ៍។
+TEXNQ8n8_NQrq2OywVnxKA `ClaimTable::submit` បញ្ជូនតាម `CtlSink` អាស៊ីនក្រូនូស ដោយប្រើការផ្ទៀងផ្ទាត់ភាពថ្មី និងការកត់ត្រាការបរាជ័យដូចគ្នាឡើងវិញ។ `MuxDelta::submit` គឺជាច្រកបញ្ជូនផ្ទាល់នៅពេលគ្មានតារាងអាចប្រើបាន៖ វាមិនអាចប្រៀបធៀបស្នាប់ស្នាមឧបករណ៍ ឬផ្ទៀងផ្ទាត់ថាបំរែបំរួលនៅជាបច្ចុប្បន្នឬអត់ទេ ហើយស័ក្តិសមតែកន្លែងដែលមិនអាចយក `ClaimTable` បានប៉ុណ្ណោះ។
+p7zi1cajn1reAxXOO5zzGQ # ការបែងចែកចរាចរណ៍គ្មានសោ
+mdudsDRxuwMZAF2pMIOmkQ `MuxRouter` បង្កើតធុងហាសតាមប្រវែងបុព្វបទ ហើយស្វែងរកចាប់ពីបុព្វបទវែងបំផុតទៅខ្លីបំផុត។ បើអាសយដ្ឋានប្រភពនៃស្ទ្រីមដដែលមិនស្ថិតក្នុងបុព្វបទគោលដៅទេ វាក៏ត្រូវតែជារបស់បណ្តាញដែលផ្គូផ្គងផងដែរ។
+H9xxzcq5IJb86kzidaclvQ ផ្លូវទទួល និងផ្ញើទាំងពីរមិនយកសោ មិនប៉ះអថេរអាតូមិក មិនបែងចែក heap តាមកញ្ចប់នីមួយៗ ហើយក៏មិនឆ្លងកាត់បាច់ផ្ទុកបណ្តោះអាសន្នកណ្តាលដែរ៖
+RJ0JibVp2j-oqlOLEUPjNg `dispatch_rx` ជ្រើសរើសបណ្តាញតាមអាសយដ្ឋានគោលដៅ ផ្ទៀងផ្ទាត់ភាពជាម្ចាស់អាសយដ្ឋានប្រភព សរសេរ `PktMeta::net_id` រួចបញ្ជូនទៅការហៅត្រឡប់តាមលំដាប់ដើម។
+HQad3Kf6vVupHB7PRZYSXg `collect_tx` ផ្ទៀងផ្ទាត់តែថាអាសយដ្ឋានគោលដៅជារបស់បណ្តាញផ្ញើប៉ុណ្ណោះ។ បណ្តាញនិម្មិតគឺជាកូដក្នុងដំណើរការដូចគ្នាដែលកាន់ទំនាក់ទំនងឧបករណ៍ ដូច្នេះការក្លែងបន្លំអាសយដ្ឋានប្រភពមិនមែនជាព្រំដែនដែលស្រទាប់នេះអាចការពារបានទេ។ ការពិនិត្យតែគោលដៅក៏អនុញ្ញាតឱ្យបណ្តាញប្រើអាសយដ្ឋានប្រភព link-local ដោយស្របច្បាប់ផងដែរ។
+j9jP_EhYl5MVjHOa2fQIog `FlowCache` ប្រើគូអាសយដ្ឋានរបស់ `itun_pkt::FlowKey` ជាសោ ប្រើ `addr_hash` ដើម្បីជ្រើសរើសសំណុំ និងប្រើរចនាសម្ព័ន្ធ set-associative ៤ ផ្លូវ ដោយមានកម្រិតអតិបរមាថេរ `FLOW_CACHE_LIMIT` (៤០៩៦ ធាតុ)។ ធាតុនឹងផុតកំណត់បន្ទាប់ពីមិនបានប្រើអំឡុង `FLOW_TTL_SEC` (១៨០ វិនាទី)។ ប្រភេទត្រូវបានកំណត់ដោយ `itun_pkt` ហើយ `itun_mux` លែងនាំចេញប្រភេទឈ្មោះដូចគ្នាទៀតហើយ។ ការសម្អាតតារាងទាំងមូលត្រូវបានធ្វើក្នុងពេលវេលាថេរតាមលេខជំនាន់ ដោយមិនប៉ះ heap ទេ។
+DH_6Q1rux5z3wP_LpVqsJw ការធ្វើបច្ចុប្បន្នភាពក្តៅដែលបញ្ជីបុព្វបទមិនប្រែប្រួល (ឧទាហរណ៍ កែតម្រូវតែ MTU) នឹងរក្សាទុកឃ្លាំងសម្ងាត់ស្ទ្រីម។ ការផ្លាស់ប្តូរបុព្វបទណាមួយនឹងសម្អាតឃ្លាំងសម្ងាត់ ព្រោះបណ្តាញក្នុងឃ្លាំងសម្ងាត់ប្រហែលជាលែងជាម្ចាស់អាសយដ្ឋានគោលដៅដែលភ្ជាប់វាទៀតហើយ។
+cW3a6rVkSY3Y7bvLBqHnQg # ហ្វាសាដ
+01cy94c942u5GotsdiFVhA `Mux` កាន់ទាំង `ClaimTable` និង `MuxRouter` ក្នុងពេលតែមួយ។ ការផ្លាស់ប្តូរការទាមទារម្តងនឹងធ្វើបច្ចុប្បន្នភាពតារាងគ្រប់គ្រង់ បុព្វបទរ៉ោត និងបំរែបំរួលព្រមគ្នា ដើម្បីជៀសវាងការធ្វើបច្ចុប្បន្នភាពតែតារាញ ហើយភ្លេចរ៉ោត ដែលនាំឱ្យចរាចរណ៍បន្តបញ្ជូនទៅបណ្តាញដែលបានដកចេញ។
+-o-6bk2f3SzxdF3mweLOTg វត្ថុទាំងពីរក៏នៅតែអាចប្រើដោយឯករាជ្យបានដែរ៖ នៅពេលត្រូវបញ្ជាផ្ទាំងគ្រប់គ្រង់ និងផ្ទាំងទិន្នន័យពីស្នូលផ្សេងគ្នា គ្រាន់តែបញ្ចូល `ClaimTable` និង `MuxRouter` ដោយផ្ទាល់ជាក់ស្តែង។
+BToVobQvOJ2eIicmbQg8UA # ការប្រើប្រាស់
+NnwdmC6poJSjReJbh99EZA លំហូរខាងក្រោមស្របនឹង `examples/claim_router.rs`៖ ទាមទារបុព្វបទពីរដែលមិនត្រួតគ្នា ផ្ទៀងផ្ទាត់ថាការទាមទារដែលជំទាស់ត្រូវបានបដិសេធ រួចបញ្ជូនកញ្ចប់ទៅបណ្តាញត្រឹមត្រូវតាមបុព្វបទគោលដៅ។
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+yGVI8BzvRiO1PN3kefiUsg use core::error::Error;
+95gKMh_V9NWdhq4pdEamJA use std::net::Ipv6Addr;
+FJJeJKEM-StHfO64Zy2pcA use itun_mux::{ClaimTable, MuxClaim, MuxRouter};
+noKudZnxkOusjfP3oPAnDA use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, PROTO_UDP, PktBatch, PktPool};
+ZcNCTMjtmL9N1WuxlKd_lw use itun_trait::{Ipv6Cidr, Ipv6Route, NetId, TunBatch, TunError, TunPkt};
+FIaKMfuCu_sJFmkKooNYWQ /// សាងសង់កញ្ចប់ IPv6/UDP មួយ។ ការបែងចែកអានតែអាសយដ្ឋាន ហើយមិនផ្ទៀងផ្ទាត់ checksum ស្រទាប់ដឹកជញ្ជូនទេ។
+7wZjjsGjqKUHsjCQkcQOUA fn udp_packet(src: Ipv6Addr, dst: Ipv6Addr, payload: &[u8]) -> Vec<u8> {
+VhxFoBrTgpANvSv6-uc4JA let l4_len = 8 + payload.len();
+OjaD50nvH9NgzvPLqJWN8w let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];
+KJPQau2twvf2jNzJqDwwEg wire[0] = 0x60;
+zcLBQ1RpjrEaxtXRLkhpsg wire[4..6].copy_from_slice(&(l4_len as u16).to_be_bytes());
+FOFgMFZesnPvqWSsu9pX2g wire[6] = PROTO_UDP;
+DYkaIBuOHDDp3DWQWlyDaw wire[7] = 64;
+AawQg8XimBUFphRxKcBmVQ wire[8..24].copy_from_slice(&src.octets());
+2Kv-YNX81Mnbm16eq4PGmw wire[24..40].copy_from_slice(&dst.octets());
+RLJG1V0chs7BHDJM2NSqsA wire[40..42].copy_from_slice(&4000_u16.to_be_bytes());
+s93VcM9lNq4cO0kdR6Zu8A wire[42..44].copy_from_slice(&9_u16.to_be_bytes());
+o1BkZ8_ggunGOY7lN2J-9A wire[44..46].copy_from_slice(&(l4_len as u16).to_be_bytes());
+xcOXyH8uUpF_eBgKuvBXwQ wire[48..].copy_from_slice(payload);
+7J4ZHYjkC61uMu-Q2Ekzqw wire
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+6A83k0ZphZpWgLX4xPvvVQ let net_a = NetId(1);
+YhLyMFthDMIMd8rKio6tNw let net_b = NetId(2);
+r_P_XfxKUnSHbCC327a1cA let cidr_a: Ipv6Cidr = "2001:db8:a::1/64".parse()?;
+WQ7jxmIqXNx8EO4xzfjM3A let cidr_b: Ipv6Cidr = "2001:db8:b::1/64".parse()?;
+8Wk5LgNRq1pOHYEEiNQP2A let claim_a = MuxClaim {
+0OuPcNCBmXufD5Hzot9how addr_li: vec![cidr_a],
+SE-I3KXUufZ0ZTobe3sbcg route_li: vec![Ipv6Route::new("2001:db8:a::/64".parse()?, Some(cidr_a.addr()), 10)],
+oxhC4sJV2ygSdndWMXgvYQ mtu: Some(1500),
+bWHcYelh7Oiu9OkLMYoNlQ let claim_b = MuxClaim {
+lT7S3P3gsYDsbl9tUeTeOQ addr_li: vec![cidr_b],
+j21ELDJqvPhU-Z9QJRU6Bg route_li: vec![Ipv6Route::new("2001:db8:b::/64".parse()?, Some(cidr_b.addr()), 10)],
+3A9j2SVIs2iHHaG8nTpUkw mtu: Some(1400),
+8_ZFoah_o32XqOV54Dvxww let mut table = ClaimTable::new();
+stWDHtLdZTzRYME_IgjYJw let delta_a = table.upsert(net_a, claim_a.clone())?;
+qj8zps1ITnjtIbIKTjCj_Q let delta_b = table.upsert(net_b, claim_b.clone())?;
+w6GTIAScVXgOIf5wn_ui1Q println!(
+e35FRwkneELVmsToBeb89g "net_a +{} អាសយដ្ឋាន +{} រ៉ោត；net_b +{} អាសយដ្ឋាន +{} រ៉ោត；MTU ដែលមានប្រសិទ្ធភាព={:?}",
+cSUbi5Bq-F3RDgbzxTEYWQ delta_a.add_addr_li.len(),
+gTFeSSjzgLLihCimeHUw5w delta_a.add_route_li.len(),
+KwL4FUVmZTENuLX2mYsx-g delta_b.add_addr_li.len(),
+Igwlwa-Ipsb2hhrAilt_qw delta_b.add_route_li.len(),
+toiZNhrn-okwOUrsQZw5MA table.effective_mtu()
+9NId4L9QXtzr1BkHqNkATg // អាសយដ្ឋានឬរ៉ោតមួយអាចជារបស់បណ្តាញតែមួយប៉ុណ្ណោះ ហើយការទាមទារដែលត្រួតគ្នានឹងត្រូវបដិសេធមុនអនុវត្ត។
+TYwH-NCfXII_xElYfdtlXQ let conflict = table.upsert(
+oWwFdcr0oa6WrYLcdDEVJQ NetId(3),
+fqxWAN_9rHTjastF8J88LA MuxClaim {
+0OuPcNCBmXufD5Hzot9how addr_li: vec![cidr_a],
+PVvPG9b-szr_vUxgzLII4g ..MuxClaim::default()
+vts5hb54TRM7ICAkiPUwWQ assert!(conflict.is_err());
+m_j4uB-ScX6W3JMtPIW_Yg let mut router = MuxRouter::new();
+fxQZrlD-dKlzA6_8n4HPuQ router.upsert(net_a, &claim_a);
+Abyd31jOXKkt77nSwMOaeA router.upsert(net_b, &claim_b);
+wFKUOhnqFgXNoKF_EODtHg let mut rx = PktBatch::new(PktPool::new());
+bVcpN3J03v07C4qoaju8Yg for raw in [
+yy1qZd3oVJtZBTWJkreVMw udp_packet("2001:db8:a::2".parse()?, "2001:db8:a::9".parse()?, b"net-a"),
+wpvmsymqupIs5YwwZqjLzg udp_packet("2001:db8:b::2".parse()?, "2001:db8:b::9".parse()?, b"net-b"),
+sFrWxRa4FF8ctOLCm1t5gQ let mut pkt = rx.alloc_one(DEF_HEADROOM, DEF_TAILROOM, raw.len())?;
+5kayrodfnIG0rjdvVJ4hVg if !pkt.put_payload(&raw) {
+_tMufF2d8eWEwQgaJqueeQ return Err(TunError::NoSpace.into());
+eH4_KduGz4zzLm61dakAVQ rx.push(pkt);
+bJv6W-JlzgRcf-GCUEKU3Q router.dispatch_rx(&mut rx, &mut |net, pkt| {
+_oedjAYFlGLoUYDoIwUh4g println!("រ៉ោតទៅកាន់ {net:?}，បន្ទុកទិន្នន័យ {} បៃ", pkt.payload().len());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+VZDa_qNPtQsVa94-1hSXXQ នៅពេលអនុវត្តបំរែបំរួលទៅឧបករណ៍ សូមប្រើទំនាក់ទំនងសិនក្រូនូស៖
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+SOB2WgnGor9NooeQ95Ppqg use itun_mux::{ClaimTable, MuxClaim};
+F-QyBilJsfnb7sPhQ-ylMA use itun_trait::{TunCfg, TunCtl};
+NGtYM0ln9bxo6CBIODxt5g fn apply(ctl: &mut impl TunCtl, table: &mut ClaimTable, cfg: &TunCfg) -> itun_trait::Result<()> {
+CmzYt6crcxVSljKtVyl5JQ let delta = table.upsert(itun_trait::NetId(1), MuxClaim::default())?;
+8RDZGklEaiLlAguJgXNSIg // ប៉ារ៉ាម៉ែត្រទីបីគឺ MTU នៅពេលបើកឧបករណ៍ ហើយវាត្រូវបានប្រើដើម្បីស្តារឡើងវិញនៅពេលការទាមទារ MTU ចុងក្រោយចាកចេញ។
+cit35FtVN4O6F9i0mWKMbQ table.sync_ctl(ctl, &delta, cfg.mtu)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # ចំណុចប្រទាក់
+qVcRPdR79ghnqLthS1CDqg # `ClaimTable::upsert`
+ZwTD-mXhwGuaUo31CT-axg ជំនួសការទាមទារពេញលេញរបស់បណ្តាញមួយ ហើយត្រឡប់បំរែបំរួលអប្បបរមា។ នៅពេលការផ្ទៀងផ្ទាត់បរាជ័យ ទាំងតារាង និងឧបករណ៍នឹងមិនផ្លាស់ប្តូរទេ។
+TPsMbzLNiuOYZn-Lh-eEPg # `ClaimTable::add_addr` / `del_addr`
+FqF8fBASEBo9i7wLAHaSPw បន្ថែមឬលុបអាសយដ្ឋានមួយលើការទាមទារដែលមានស្រាប់ ហើយត្រឡប់បំរែបំរួល។ បើអាសយដ្ឋានមានក្នុងការទាមទាររួចហើយ ឬមិនមានទៀតហើយ នឹងត្រឡប់បំរែបំរួលទទេ ដោយមិនបង្កើតការហៅប្រព័ន្ធទេ។
+fQT_1ZzIMnW9hIPYUKMrcw # `ClaimTable::add_route` / `del_route`
+M2xZ5W73IHM7XRZYvrNPUw បន្ថែមឬលុបរ៉ោតមួយលើការទាមទារដែលមានស្រាប់ ហើយត្រឡប់បំរែបំរួល។ រ៉ោតត្រូវបានធ្វើឱ្យជាទម្រង់ប្រក្រតីតាមអាសយដ្ឋានបណ្តាញជាមុន រួចទើបចូលរួមក្នុងការប្រៀបធៀប។
+NDhN0T0ac53CwDPCSsex1Q # `ClaimTable::remove`
+4FTfSS5aV7yga9Ks0Mo0Cg ដកបណ្តាញមួយចេញ ហើយត្រឡប់អាសយដ្ឋាន និងរ៉ោតទាំងអស់ដែលវាបញ្ចេញ។
+R9g1SShXdZLqFvYbYAYdXw # `ClaimTable::claim` / `effective_mtu`
+UXDjGsmwqLEMm0PLFbnL-w អានការទាមទារបច្ចុប្បន្នរបស់បណ្តាញណាមួយ ព្រមទាំង MTU អប្បបរមាក្នុងចំណោមការទាមទារបណ្តាញដែលបានភ្ជាប់ទាំងអស់។
+cSnbIziWIRsg0xlSJBCQ0Q # `ClaimTable::sync_ctl`
+8zZ8BDbGvWXuySNAuVT5rA មានតួនាទីបំរែបំរួលទៅ `TunCtl`។ ពិនិត្យភាពថ្មីជាមុន ហើយកត់ត្រាស្ថានភាពរង់ចាំជួសជុលនៅពេលបរាជ័យ។ MTU ត្រូវបានផ្ញើចុងក្រោយ។
+PfLxgzGSphDCeo5bBTvF9Q # `ClaimTable::submit`
+pvaJJt8jbpDXLPNQMgTeng បញ្ជូនបំរែបំរួលតាម `CtlSink` អាស៊ីនក្រូនូស ដោយការផ្ទៀងផ្ទាត់ និងការកត់ត្រាការបរាជ័យដូច `sync_ctl` ដែរ។
+dSCOCVN4Ks745blXu-ZwXA # `MuxDelta::is_empty`
+o2oZhdKiPNNs9Cw4p5dihQ កំណត់ថាតើបំរែបំរួលមិនមានប្រតិបត្តិការឧបករណ៍ណាមួយឬអត់។
+YUKQELvddw0vG02gW6kYiw # `MuxDelta::submit`
+HPRGb5XHDPv82pEYqKbcBw បញ្ជូនបំរែបំរួលដោយផ្ទាល់នៅពេលគ្មាន `ClaimTable`៖ លុបជាមុន បន្ថែមបន្ទាប់ ហើយ MTU ចុងក្រោយ។ មិនអាចផ្ទៀងផ្ទាត់ភាពថ្មីបានទេ ហើយការបញ្ជូនម្តងហើយម្តងទៀតពឹងផ្អែកតែលើលក្ខណៈ idempotent នៃប្រតិបត្តិការឧបករណ៍ដើម្បីប្រមូលផ្តុំទៅស្ថានភាពត្រឹមត្រូវ។
+6J6ZLrJknnuGvNODBDZFcw # `MuxRouter::upsert`
+jSB5sgWgw5DW0emLtZ9nUw ដំឡើងឬជំនួសបុព្វបទគោលដៅដែលបណ្តាញមួយជាម្ចាស់។ បញ្ជីបុព្វបទត្រូវបានធ្វើឱ្យជាទម្រង់ប្រក្រតីរួចប្រៀបធៀប។ លុះត្រាតែបញ្ជីផ្លាស់ប្តូរទើបសាងសង់ធុងឡើងវិញ និងសម្អាតឃ្លាំងសម្ងាត់ស្ទ្រីម។
+QCoyTy2EWdFO42RXGJ1Lqg # `MuxRouter::remove`
+8NgOj0Cg0y5tBKcuQ4GW_g ដកបណ្តាញចេញ ហើយសម្អាតស្ទ្រីមដែលបានភ្ជាប់។
+qPZ-034RI3NPKky0jE1-0w # `MuxRouter::dispatch_rx`
+VLb53CuBlgBfkqIj8Ttcmg ផ្គូផ្គងបុព្វបទវែងបំផុតតាមអាសយដ្ឋានគោលដៅ ផ្ទៀងផ្ទាត់ភាពជាម្ចាស់អាសយដ្ឋានប្រភព សរសេរ `net_id` រួចបញ្ជូនទៅការហៅត្រឡប់។ កញ្ចប់ដែលមិនផ្គូផ្គង ឬដែលប្រភពមិនមែនជារបស់បណ្តាញនោះនឹងត្រូវបោះចោល។
+GDql3ClqM6JdEkdD3D9Ovg # `MuxRouter::collect_tx`
+icL--nczbjQ7C0HdMgiJTw បញ្ចូលកញ្ចប់ដែលមានអាសយដ្ឋានគោលដៅជារបស់ `net` ទៅក្នុងបាច់លទ្ធផលកាតបណ្តាញ ហើយសរសេរ `net_id`។ កញ្ចប់ផ្សេងទៀតត្រូវបោះចោល។
+lsl7dnWzyKOL-M2aOpyegg # `MuxRouter::flow_len`
+EbuUe0jxPHQ8o8RmGa6Irg ត្រឡប់ចំនួនស្ទ្រីមដែលបានភ្ជាប់បច្ចុប្បន្ន សម្រាប់សង្កេតការរញ្ជួយឃ្លាំងសម្ងាត់។
+w7H91vB_KCwE9lqxIEUPnA # `FlowCache::get` / `insert`
+41TszxIK2A8hh3IlVuNwCg ចំណុចប្រទាក់សាធារណៈសម្រាប់ស្វែងរក និងសរសេរឃ្លាំងសម្ងាត់ ដោយប្រភេទសោមកពី `itun_pkt`៖
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+dusLJrhF_xxPgI9hE_35Ow use itun_mux::FlowCache;
+cpE4xykeEYp3La-oPi7LqA use itun_pkt::FlowKey;
+f7Zd0TIB3__tmlxdEdVXHA use itun_trait::NetId;
+sXoVHqIx0vGnaY1ncUxHlQ fn pin_flow(cache: &mut FlowCache, src: u128, dst: u128, now_sec: u64) -> Option<NetId> {
+flh8GO6rMllfDHe6uLV9dQ // សោដែលមានតែគូអាសយដ្ឋាន; វាលផ្សេងទៀតជាការអនុវត្តផ្នែកខាងក្នុងរបស់ itun_pkt។
+SKNQ5vGbg-yne8Dmm1tOaw let key = FlowKey::new(src, dst);
+DardKd5QPSxypqB-05cHSQ cache.insert(key, NetId(1), now_sec);
+U8t3X5q5HPWQCbcwosw_Kg cache.get(key, now_sec)
+j9puHgaNvpb1sY_XsgqlVw ```
+GrYSDbv5Nyc8EJ38h1Rg8Q `get` មិនធ្វើបច្ចុប្បន្នភាពតែមបញ្ជាក់ពេលវេលាទេ ចំណែក `insert` នឹងសរសេរជាន់ធាតុផុតកំណត់ ឬធាតុចាស់បំផុតនៅពេលសំណុំពេញ។
+eOPSS9maUwgC3J5zno8eDA # `Mux`
+AYJMOZsFqQsRKGQrXmbL9A `new`, `upsert`, `remove`, `router_mut`។ `upsert` ធ្វើបច្ចុប្បន្នភាពតារាងការទាមទារ និងបុព្វបទរ៉ោតព្រមគ្នា។ នៅពេលត្រូវបដិសេធ ផ្នែកទាំងពីរនឹងមិនផ្លាស់ប្តូរទាំងអស់។
+_pwGPvgBQIIMungOEneVFA # ភាពអាស្រ័យ
+v-3qB32wwCbggCrIp-P_0w [itun_trait](https://crates.io/crates/itun_trait)៖ អាសយដ្ឋាន រ៉ោត `TunCtl`, `CtlSink` និង `NetId`។
+HeW8hIUBkc7PY_94Jzh8fg [itun_pkt](https://crates.io/crates/itun_pkt)៖ ការញែក IPv6 បាច់កញ្ចប់ និងសោឃ្លាំងសម្ងាត់ស្ទ្រីម `FlowKey`។
+3IabZF1qmolOIO1nYp-IHg [ihash](https://crates.io/crates/ihash)៖ ហាសសម្រាប់តារាងបុព្វបទ និងឃ្លាំងសម្ងាត់ស្ទ្រីម។
+INcVgrks9Os8V8F14k0sZg [coarsetime](https://crates.io/crates/coarsetime)៖ នាឡិការវាស់វែងធូលីសម្រាប់ឃ្លាំងសម្ងាត់ស្ទ្រីម។
+GNakZMKWONZNsIWmoFjxLQ # ព័ត៌មានលម្អិតអំពីការវាយតម្លៃដំណើរការ
+CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
+@README.md/ckb/FAIyR-TAy3W361KfyFAy0A
+G-Zv8a0hDonPhONRWkq52w # itun_mux
+gNY2LJ3-juqaTqmlrgh4OQ ڕێگەدەدات چەند تۆڕێکی مەجازی سەربەخۆ هەمان ئامێری TUN بەهاوبەشی بەکاربهێنن.
+8CTGFkC5yRceJhJuKBofQQ لای کۆنترۆڵ سەرەتا سەلمێنێت کە ناونیشان و پێشگرەکانی ڕووتکردنی تۆڕەکان هاوپۆش نین، پاشان هەر گۆڕانکارییەک دەخاتە ناو کەمترین دێڵتا؛ لای داتا بەپێی هاوتەریبکردنی درێژترین پێشگری ناونیشانی مەبەست دابەشکردن ئەنجام دەدات و بە کاشێکی ڕەوتی سنووردار، ئاراستەی ڕەوتە پشتڕاستکراوەکان لە تۆڕە گونجاوەکەیان جێگیر دەکات.
+jRIkhQqIecq5AVZ1CGXb1w بۆ ئەو دۆخانە گونجاوە کە چەند تۆڕێکی ئۆڤەرلەی لەسەر هەمان میوانکار بکارخەرێن و هەروەها بێتەویست هەموو ترافیک یەک کارتە تۆڕی مەجازی و یەک لووپی ناردن و وەرگرتنی بەستراو بە ناوک بەهاوبەشی بەکاربهێنێت.
+hSPAURM6WzjoR7hZLeSyMA # هەڵسەنگاندنی کارامەیی
+Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
+DzzedLtQehuvlq8925quUQ # توانا سەرەکییەکان
+CDqRG9FWpKNfiUAwiY4ZgA # داخوازیی جیاوازیکەر
+EVrB1wEGaY4IE-pX_mZtvw `MuxClaim` ناونیشانە ناوخۆیی و ڕووت و MTU یەکەکانی تۆڕێک پێناسە دەکات کە دەتەوێت بیانبگرێت. هەردوو لیستەکە وەک کۆمەڵە مامەڵەیان لەگەڵ دەکرێت: دوای ڕیزکردن و لابردنی دووبارەکان بەراورد دەکرێن، ڕیزبەندیی بانککەر کاریگەری لەسەر دێڵتا نییە.
+m6rnCsjNrfyTsMSlBCJnEg لەناو هەمان داخوازدا، بۆ هەمان ناونیشان تەنها پانترین پێشگر دەمێنێتەوە و بۆ هەمان پێشگری مەبەست تەنها نزمترین metric؛ ئەمە لەگەڵ ئەو تومارانە دەگونجێت کە کەرنەل لە کۆتاییدا دەبهێڵێتەوە.
+DOoWmWuJsPybGpGGHTMM6Q `ClaimTable::upsert` سەرەتا هەموو پشتڕاستکردنەوەکان ئەنجام دەدات، پاشان بە یەکجاری جێبەجێی دەکات:
+JdkQzFesegYKYkD_YV_3_g دەبێت بتوانرێت داخوازی ناونیشان بکرێت؛ ناونیشانی link-local و multicast و loopback و دیارینەکراو `NotSupported` دەگەڕێننەوە.
+hEUEfQXBCosK8czwAefVyw سەرچاوەی پەسەندکراوی ڕووت دەبێت سەر بە ناونیشانەکانی هەمان تۆڕ بێت، لەگەڵ نەبوونیدا `Conflict` دەگەڕێنرێتەوە. کەرنەل کاتی ونبوونی ناونیشان، سەرچاوەی پەسەندکراوی ڕووتەکە لادەبات؛ لابردنی ئەو ناونیشانە لەلایەن تۆڕێکی ترەوە وا دەکات ئەم داخوازییە بەهەمیشەیی لە ئامێرەکە پێش بکەوێت و هیچ دێڵتایەکی دواتر ناتوانێت چارەسەری بکات.
+jPA9Zfj4I8osSL6qvhWk5g داخوازی نوێ نابێت لەگەڵ ناونیشان و پێشگرەکانی ڕووتکردنی تۆڕەکانی تر هاوپۆش بێت، لەگەڵ نەبوونیدا `Conflict` دەگەڕێنرێتەوە؛ داخوازی ڕەتکراوە بەنیوە جێبەجێ ناکرێت.
+ZxGE2d5lUVztIbcZAbMnfA گۆڕینی پێشگری ناونیشان، ڕووتە جێگیرکراوەکانی پەیوەست پێییش دووبارە دەنووسێتەوە، تا سەرچاوەی پەسەندکراو دوای دامەزراندنەوەی ناونیشانەکە بگەڕێتەوە؛ کاتێک ناونیشانەکە بەهەمیشەیی لادەبرێت، ڕووتە جێگیرکراوەکانی ئەو تۆڕە کە پەیوەستن پێی، سەرچاوەی پەسەندکراو دەسڕنەوە.
+iS9ud2EKIUpbu-w5Wt1lqg # کەمترین دێڵتا و چارەسەرکردنی شکست
+IFPFgeN6VwY9AyYvw2yqFA `MuxDelta` تەنها ئەو تومارانە هەڵدەگرێت کە بەڕاستی گۆڕاون: زیادکردن یان سڕینەوەی ناونیشان، زیادکردن یان سڕینەوەی ڕووت، MTU ی کەمترینی نوێ، یان نیشانەی «کۆتا تۆڕی داخوازیکەری MTU چووە».
+Y54elV-pmrsDDbelM6-bJg `ClaimTable::sync_ctl` دێڵتاکە لەسەر دەستگیرەی هاوکاتی ئامێر دووبارە جێبەجێ دەکات، سێیەم پارامێتەر MTU ی کاتی کردنەوەی ئامێرە: کاتێک کۆتا تۆڕی داخوازیکەری MTU دەچێت، بەکاری دەهێنێت بۆ گەڕاندنەوەی.
+X23VWID5B6KC1sWCj8pkpA پێش دووبارەجێبەجێکردن، پشتڕاست دەکاتەوە کە دێڵتاکە هێشتا گونجاوی خشتەی ئێستایە، لەوانە MTU ی هاوبەش. ئەگەر لە ماوەکەدا داخوازی نوێ دێڵتایەکی تر دروستکردبێت، دێڵتای کۆن `Superseded` دەگەڕێنێتەوە و ئامێرەکە ناگەڕێنێتەوە بۆ دۆخی کۆن.
+HZGwOm5lZogmHYO8SOmfSQ ناونیشان و ڕووت سەرەتا جێبەجێ دەکرێن، MTU لە کۆتاییدا نێردرێت؛ کاتێک ئامێر MTU یەک ڕەت دەکاتەوە، ڕێگری لە جێبەجێبوونی ناونیشان و ڕووتەکانی هەمان دێڵتا ناکات.
+6xdG8bZnpQRCS-txkmERBQ سڕینەوە پێش زیادکردن دێت، بۆیە ناونیشان بۆ کاتێکی کورت دوو جار دەربنەکەوێت؛ تومارەکانی ئامێر کە پێشتر هاوتەریبن تێپەڕ دەخرێن، بۆیە دووبارەبوونەوەی هەمان دێڵتا کاریگەری زیادە نییە.
+edNSD9A5eRkq2qonaWDrpQ سڕینەوەی ناونیشان سەرچاوەی پەسەندکراوی ڕووتە جێگیرکراوەکان دەسڕێتەوە، بۆیە وێنەی ڕووتەکان دوای قۆناغی ناونیشان دەخوێنرێتەوە، تا زیادکردنەکانی دواتر بتوانن ئەو هێڵە دووبارە بنووسنەوە.
+6B0zsHCquBEtPUGUqD8DDg شکستی هەر هەنگاوێک خشتەکە وەک پێویستی بە چارەسەرکردن نیشان دەکات. گۆڕانکاری داهاتووی داخواز، هەموو تومارە ئێستاکەکان دووبارە ڕاپۆرت دەکاتەوە و سڕینەوە نەتەواوەکانی دێڵتای شکستخواردووشی تەواو دەکات؛ ئەگەر نا، ناونیشان یان ڕووتەکانی تۆڕی لابراو بەهەمیشەیی لەسەر ئامێرەکە دەمێننەوە.
+TEXNQ8n8_NQrq2OywVnxKA `ClaimTable::submit` بەڕێی `CtlSink` ی ناهاوکات ناردن ئەنجام دەدات و هەمان پشتڕاستکردنەوەی تازەیی و تۆمارکردنی شکست بەکاردەهێنێت. `MuxDelta::submit` دەروازەی ناردنی ڕاستەوخۆی بێ خشتەیە: ناتوانێت وێنەی ئامێر بەراورد بکات یان پشتڕاست بکاتەوە کە دێڵتاکە هێشتا ئێستایە، و تەنها بۆ ئەو شوێنانە گونجاوە کە نەتوانرێت `ClaimTable` بەدەست بهێنرێت.
+p7zi1cajn1reAxXOO5zzGQ # دابەشکردنی بەبێ قوفڵ
+mdudsDRxuwMZAF2pMIOmkQ `MuxRouter` بەپێی درێژی پێشگر سەتلی هاش دروست دەکات و لە درێژترین پێشگرەوە بەرەو کورتترین گەڕان ئەنجام دەدات؛ ناونیشانی سەرچاوەی هەمان ڕەوت، ئەگەر لەناو پێشگری مەبەستدا نەبێت، دەبێت سەر بە تۆڕی هاوتەریبکراویش بێت.
+H9xxzcq5IJb86kzidaclvQ ڕێڕەوی وەرگرتن و ناردن هیچ قوفڵێک ناگرن، دەستی گۆڕاوە ئەتۆمییەکان ناگەن، دابەشکردنی heap بۆ هەر پاکێتێک ناکەن و لە بەچی کاتی ناوەندییەوەش تێناپەڕن:
+RJ0JibVp2j-oqlOLEUPjNg `dispatch_rx` بەپێی ناونیشانی مەبەست تۆڕ هەڵدەبژێرێت، سەر بە کی بوونی ناونیشانی سەرچاوە پشتڕاست دەکاتەوە، لە `PktMeta::net_id` دەنووسێت و پاشان بە هەمان ڕیزبەندی ڕەسەن ڕادەستی بانگکردنەوەکە دەکات.
+HQad3Kf6vVupHB7PRZYSXg `collect_tx` تەنها پشتڕاست دەکاتەوە کە ناونیشانی مەبەست سەر بە تۆڕی نێردەرە. تۆڕە مەجازییەکان کۆدی هەمان پرۆسێسن کە دەستگیرەی ئامێریان بەدەستەوەە؛ فێڵی ناونیشانی سەرچاوە سنوورێک نییە کە ئەم چینە بتوانێت بپارێزێت؛ پشکنینی تەنها مەبەست هەروەها ڕێگە بە تۆڕەکە دەدات ناونیشانی سەرچاوەی link-local بە یاسایی بەکاربهێنێت.
+j9jP_EhYl5MVjHOa2fQIog `FlowCache` جووت ناونیشانی `itun_pkt::FlowKey` وەک کلیل بەکاردەهێنێت، بە `addr_hash` کۆمەڵ هەڵدەبژێرێت و پەیوەستگیی کۆمەڵەیی 4 ڕێگایی بەکاردەهێنێت. سنوورەکەی جێگیرە و `FLOW_CACHE_LIMIT` ـە (4096 تومار)، تومارەکان دوای `FLOW_TTL_SEC` (180 چرکە) بێ بەکارهێنان بەسەردەچن. جۆرەکان لەلایەن `itun_pkt` پێناسە دەکرێن و `itun_mux` چیتر جۆرە هاوناوەکان هەناردە ناکات. پاککردنەوەی تەواوی خشتەکە بە ژمارەی نەوە لە کاتی جێگیردا ئەنجام دەدرێت و دەستی heap ناگات.
+DH_6Q1rux5z3wP_LpVqsJw نوێکردنەوەی گەرم کە لیستی پێشگرەکان نەگۆڕدرێت (بۆ نموونە تەنها ڕێکخستنی MTU) کاشی ڕەوت دەپارێزێت؛ هەر گۆڕانکارییەک لە پێشگرەکان کاشەکە پاک دەکاتەوە، چونکە تۆڕی ناو کاشەکە لەوانەیە چیتر خاوەنی ناونیشانی مەبەستی جێگیرکراوەکەی نەبێت.
+cW3a6rVkSY3Y7bvLBqHnQg # ڕووکاری یەکگرتوو
+01cy94c942u5GotsdiFVhA `Mux` هەردوو `ClaimTable` و `MuxRouter` پێکەوە بەدەستەوە دەگرێت. گۆڕانکارییەکی داخواز، خشتەی کۆنترۆڵ و پێشگرەکانی ڕووتکردن و دێڵتا پێکەوە نوێ دەکاتەوە، تا ڕێگری بکات لە نوێکردنەوەی تەنها خشتەکە و لەبیرکردنی ڕووتکردن، کە دەبێتە هۆی بەردەوامبوونی ناردنی ترافیک بۆ تۆڕی لابراو.
+-o-6bk2f3SzxdF3mweLOTg هەردوو ئۆبجێکتەکە هەروەها دەتوانرێت بەسەربەخۆیی بەکاربهێنرێن: کاتێک پێویستە لای کۆنترۆڵ و لای داتا لە ناوکی جیاوازەوە بکارخەرێن، تەنها `ClaimTable` و `MuxRouter` پێکەوە تێکەڵ بکە.
+BToVobQvOJ2eIicmbQg8UA # بەکارهێنان
+NnwdmC6poJSjReJbh99EZA ڕێڕەوی خوارەوە لەگەڵ `examples/claim_router.rs` یەکسانە: دوو پێشگری هاوپۆشنەکراو داخواز دەکات، پشتڕاست دەکاتەوە کە داخوازی ناکۆک ڕەت دەکرێتەوە، پاشان پاکێتەکان بەپێی پێشگری مەبەست ڕادەستی تۆڕە گونجاوەکە دەکات.
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+yGVI8BzvRiO1PN3kefiUsg use core::error::Error;
+95gKMh_V9NWdhq4pdEamJA use std::net::Ipv6Addr;
+FJJeJKEM-StHfO64Zy2pcA use itun_mux::{ClaimTable, MuxClaim, MuxRouter};
+noKudZnxkOusjfP3oPAnDA use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, PROTO_UDP, PktBatch, PktPool};
+ZcNCTMjtmL9N1WuxlKd_lw use itun_trait::{Ipv6Cidr, Ipv6Route, NetId, TunBatch, TunError, TunPkt};
+FIaKMfuCu_sJFmkKooNYWQ /// پاکێتێکی IPv6/UDP دروست دەکات؛ دابەشکردن تەنها ناونیشانەکان دەخوێنێتەوە و checksum ی چینی گواستنەوە پشتڕاست ناکاتەوە.
+7wZjjsGjqKUHsjCQkcQOUA fn udp_packet(src: Ipv6Addr, dst: Ipv6Addr, payload: &[u8]) -> Vec<u8> {
+VhxFoBrTgpANvSv6-uc4JA let l4_len = 8 + payload.len();
+OjaD50nvH9NgzvPLqJWN8w let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];
+KJPQau2twvf2jNzJqDwwEg wire[0] = 0x60;
+zcLBQ1RpjrEaxtXRLkhpsg wire[4..6].copy_from_slice(&(l4_len as u16).to_be_bytes());
+FOFgMFZesnPvqWSsu9pX2g wire[6] = PROTO_UDP;
+DYkaIBuOHDDp3DWQWlyDaw wire[7] = 64;
+AawQg8XimBUFphRxKcBmVQ wire[8..24].copy_from_slice(&src.octets());
+2Kv-YNX81Mnbm16eq4PGmw wire[24..40].copy_from_slice(&dst.octets());
+RLJG1V0chs7BHDJM2NSqsA wire[40..42].copy_from_slice(&4000_u16.to_be_bytes());
+s93VcM9lNq4cO0kdR6Zu8A wire[42..44].copy_from_slice(&9_u16.to_be_bytes());
+o1BkZ8_ggunGOY7lN2J-9A wire[44..46].copy_from_slice(&(l4_len as u16).to_be_bytes());
+xcOXyH8uUpF_eBgKuvBXwQ wire[48..].copy_from_slice(payload);
+7J4ZHYjkC61uMu-Q2Ekzqw wire
+lDo5Pxod6_q7Sp1uDCwoyw fn main() -> Result<(), Box<dyn Error>> {
+6A83k0ZphZpWgLX4xPvvVQ let net_a = NetId(1);
+YhLyMFthDMIMd8rKio6tNw let net_b = NetId(2);
+r_P_XfxKUnSHbCC327a1cA let cidr_a: Ipv6Cidr = "2001:db8:a::1/64".parse()?;
+WQ7jxmIqXNx8EO4xzfjM3A let cidr_b: Ipv6Cidr = "2001:db8:b::1/64".parse()?;
+8Wk5LgNRq1pOHYEEiNQP2A let claim_a = MuxClaim {
+0OuPcNCBmXufD5Hzot9how addr_li: vec![cidr_a],
+SE-I3KXUufZ0ZTobe3sbcg route_li: vec![Ipv6Route::new("2001:db8:a::/64".parse()?, Some(cidr_a.addr()), 10)],
+oxhC4sJV2ygSdndWMXgvYQ mtu: Some(1500),
+bWHcYelh7Oiu9OkLMYoNlQ let claim_b = MuxClaim {
+lT7S3P3gsYDsbl9tUeTeOQ addr_li: vec![cidr_b],
+j21ELDJqvPhU-Z9QJRU6Bg route_li: vec![Ipv6Route::new("2001:db8:b::/64".parse()?, Some(cidr_b.addr()), 10)],
+3A9j2SVIs2iHHaG8nTpUkw mtu: Some(1400),
+8_ZFoah_o32XqOV54Dvxww let mut table = ClaimTable::new();
+stWDHtLdZTzRYME_IgjYJw let delta_a = table.upsert(net_a, claim_a.clone())?;
+qj8zps1ITnjtIbIKTjCj_Q let delta_b = table.upsert(net_b, claim_b.clone())?;
+w6GTIAScVXgOIf5wn_ui1Q println!(
+e35FRwkneELVmsToBeb89g "net_a +{} ناونیشان +{} ڕووت؛net_b +{} ناونیشان +{} ڕووت؛ MTU ی کارا={:?}",
+cSUbi5Bq-F3RDgbzxTEYWQ delta_a.add_addr_li.len(),
+gTFeSSjzgLLihCimeHUw5w delta_a.add_route_li.len(),
+KwL4FUVmZTENuLX2mYsx-g delta_b.add_addr_li.len(),
+Igwlwa-Ipsb2hhrAilt_qw delta_b.add_route_li.len(),
+toiZNhrn-okwOUrsQZw5MA table.effective_mtu()
+9NId4L9QXtzr1BkHqNkATg // ناونیشان یان ڕووتێک دەتوانێت تەنها سەر بە یەک تۆڕ بێت، داخوازیی هاوپۆشکراو پێش جێبەجێبوون ڕەت دەکرێتەوە.
+TYwH-NCfXII_xElYfdtlXQ let conflict = table.upsert(
+oWwFdcr0oa6WrYLcdDEVJQ NetId(3),
+fqxWAN_9rHTjastF8J88LA MuxClaim {
+0OuPcNCBmXufD5Hzot9how addr_li: vec![cidr_a],
+PVvPG9b-szr_vUxgzLII4g ..MuxClaim::default()
+vts5hb54TRM7ICAkiPUwWQ assert!(conflict.is_err());
+m_j4uB-ScX6W3JMtPIW_Yg let mut router = MuxRouter::new();
+fxQZrlD-dKlzA6_8n4HPuQ router.upsert(net_a, &claim_a);
+Abyd31jOXKkt77nSwMOaeA router.upsert(net_b, &claim_b);
+wFKUOhnqFgXNoKF_EODtHg let mut rx = PktBatch::new(PktPool::new());
+bVcpN3J03v07C4qoaju8Yg for raw in [
+yy1qZd3oVJtZBTWJkreVMw udp_packet("2001:db8:a::2".parse()?, "2001:db8:a::9".parse()?, b"net-a"),
+wpvmsymqupIs5YwwZqjLzg udp_packet("2001:db8:b::2".parse()?, "2001:db8:b::9".parse()?, b"net-b"),
+sFrWxRa4FF8ctOLCm1t5gQ let mut pkt = rx.alloc_one(DEF_HEADROOM, DEF_TAILROOM, raw.len())?;
+5kayrodfnIG0rjdvVJ4hVg if !pkt.put_payload(&raw) {
+_tMufF2d8eWEwQgaJqueeQ return Err(TunError::NoSpace.into());
+eH4_KduGz4zzLm61dakAVQ rx.push(pkt);
+bJv6W-JlzgRcf-GCUEKU3Q router.dispatch_rx(&mut rx, &mut |net, pkt| {
+_oedjAYFlGLoUYDoIwUh4g println!("ڕووتکرا بۆ {net:?}، داتای پاکێت {} بایت", pkt.payload().len());
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+VZDa_qNPtQsVa94-1hSXXQ بۆ جێبەجێکردنی دێڵتا لەسەر ئامێر، دەستگیرەی هاوکات بەکاربهێنە:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+SOB2WgnGor9NooeQ95Ppqg use itun_mux::{ClaimTable, MuxClaim};
+F-QyBilJsfnb7sPhQ-ylMA use itun_trait::{TunCfg, TunCtl};
+NGtYM0ln9bxo6CBIODxt5g fn apply(ctl: &mut impl TunCtl, table: &mut ClaimTable, cfg: &TunCfg) -> itun_trait::Result<()> {
+CmzYt6crcxVSljKtVyl5JQ let delta = table.upsert(itun_trait::NetId(1), MuxClaim::default())?;
+8RDZGklEaiLlAguJgXNSIg // سێیەم پارامێتەر MTU ی کاتی کردنەوەی ئامێرە، کاتێک کۆتا داخوازی MTU دەچێت، بەکاری دەهێنرێت بۆ گەڕاندنەوەی.
+cit35FtVN4O6F9i0mWKMbQ table.sync_ctl(ctl, &delta, cfg.mtu)
+j9puHgaNvpb1sY_XsgqlVw ```
+chuYXfB1PfdE_QTkVw4REw # ڕووکاری بەرنامەسازی
+qVcRPdR79ghnqLthS1CDqg # `ClaimTable::upsert`
+ZwTD-mXhwGuaUo31CT-axg داخوازی تەواوی تۆڕێک دەگۆڕێت و کەمترین دێڵتا دەگەڕێنێتەوە. کاتێک پشتڕاستکردنەوە شکست دەهێنێت، خشتە و ئامێر ناگۆڕدرێن.
+TPsMbzLNiuOYZn-Lh-eEPg # `ClaimTable::add_addr` / `del_addr`
+FqF8fBASEBo9i7wLAHaSPw ناونیشانێک لە داخوازی هەبوو زیاد دەکات یان لادەبات و دێڵتا دەگەڕێنێتەوە. کاتێک ناونیشانەکە پێشتر لە داخوازەکەدا هەبێت یان پێشتر نەبێت، دێڵتای بەتاڵ دەگەڕێنێتەوە و هیچ بانگێکی سیستەم ناکرێت.
+fQT_1ZzIMnW9hIPYUKMrcw # `ClaimTable::add_route` / `del_route`
+M2xZ5W73IHM7XRZYvrNPUw ڕووتێک لە داخوازی هەبوو زیاد دەکات یان لادەبات و دێڵتا دەگەڕێنێتەوە. ڕووت سەرەتا بەپێی ناونیشانەکانی تۆڕ ئاسایی دەکرێتەوە، پاشان بەشداری بەراوردکردن دەکات.
+NDhN0T0ac53CwDPCSsex1Q # `ClaimTable::remove`
+4FTfSS5aV7yga9Ks0Mo0Cg تۆڕێک لادەبات و هەموو ناونیشان و ڕووتە ئازادکراوەکانی دەگەڕێنێتەوە.
+R9g1SShXdZLqFvYbYAYdXw # `ClaimTable::claim` / `effective_mtu`
+UXDjGsmwqLEMm0PLFbnL-w داخوازی ئێستای تۆڕێک و کەمترین MTU ی داخوازەکانی هەموو تۆڕە دامەزراوەکان دەخوێنێتەوە.
+cSnbIziWIRsg0xlSJBCQ0Q # `ClaimTable::sync_ctl`
+8zZ8BDbGvWXuySNAuVT5rA دێڵتاکە لەسەر `TunCtl` دووبارە جێبەجێ دەکات. سەرەتا تازەیی دەپشکنێت، کاتێک شکست دەهێنێت دۆخی پێویستی بە چارەسەرکردن تۆمار دەکات؛ MTU لە کۆتاییدا نێردرێت.
+PfLxgzGSphDCeo5bBTvF9Q # `ClaimTable::submit`
+pvaJJt8jbpDXLPNQMgTeng دێڵتاکە بەڕێی `CtlSink` بەناهاوکات دەنێرێت، پشتڕاستکردنەوە و تۆمارکردنی شکستی وەک `sync_ctl` ـە.
+dSCOCVN4Ks745blXu-ZwXA # `MuxDelta::is_empty`
+o2oZhdKiPNNs9Cw4p5dihQ دیاری دەکات ئایا دێڵتاکە هیچ کردارێکی ئامێری لەخۆناگرێت.
+YUKQELvddw0vG02gW6kYiw # `MuxDelta::submit`
+HPRGb5XHDPv82pEYqKbcBw لە نەبوونی `ClaimTable` دا دێڵتاکە ڕاستەوخۆ دەنێرێت: سەرەتا سڕینەوە، پاشان زیادکردن و لە کۆتاییدا MTU. ناتوانێت تازەیی پشتڕاست بکاتەوە و ناردنی دووبارە تەنها پشت بە ئایدێمپۆتێنتبوونی کردارەکانی ئامێر دەبەستێت بۆ گەیشتن بە دۆخێکی جێگیر.
+6J6ZLrJknnuGvNODBDZFcw # `MuxRouter::upsert`
+jSB5sgWgw5DW0emLtZ9nUw پێشگرەکانی مەبەستی تۆڕێک دادەمەزرێنێت یان دەگۆڕێت. لیستی پێشگرەکان دوای ئاساییکردنەوە بەراورد دەکرێن؛ تەنها کاتێک لیستەکە بگۆڕدرێت سەتلەکان دووبارە دروست دەکرێنەوە و کاشی ڕەوت پاک دەکرێتەوە.
+QCoyTy2EWdFO42RXGJ1Lqg # `MuxRouter::remove`
+8NgOj0Cg0y5tBKcuQ4GW_g تۆڕەکە لادەبات و ڕەوتە جێگیرکراوەکان پاک دەکاتەوە.
+qPZ-034RI3NPKky0jE1-0w # `MuxRouter::dispatch_rx`
+VLb53CuBlgBfkqIj8Ttcmg درێژترین پێشگری ناونیشانی مەبەست هاوتەریب دەکات، سەر بە کی بوونی ناونیشانی سەرچاوە پشتڕاست دەکاتەوە و دوای نووسینی `net_id` ڕادەستی بانگکردنەوەکە دەکات. پاکێتە هاوتەریبنەکراوەکان یان ئەوانەی سەرچاوەکەیان سەر بە ئەو تۆڕە نییە فڕێ دەدرێن.
+GDql3ClqM6JdEkdD3D9Ovg # `MuxRouter::collect_tx`
+icL--nczbjQ7C0HdMgiJTw ئەو پاکێتانەی ناونیشانی مەبەستیان سەر بە `net` ـە یەکدەخات لە بەچی دەرچووی کارتە تۆڕ و `net_id` دەنووسێت؛ پاکێتەکانی تر فڕێ دەدرێن.
+lsl7dnWzyKOL-M2aOpyegg # `MuxRouter::flow_len`
+EbuUe0jxPHQ8o8RmGa6Irg ژمارەی ڕەوتە جێگیرکراوە ئێستاکان دەگەڕێنێتەوە، بۆ چاودێری لەرزینی کاش.
+w7H91vB_KCwE9lqxIEUPnA # `FlowCache::get` / `insert`
+41TszxIK2A8hh3IlVuNwCg ڕووکارە گشتییەکانی گەڕان و نووسین لە کاش، جۆری کلیلەکەیان لە `itun_pkt` ـەوە دێت:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+dusLJrhF_xxPgI9hE_35Ow use itun_mux::FlowCache;
+cpE4xykeEYp3La-oPi7LqA use itun_pkt::FlowKey;
+f7Zd0TIB3__tmlxdEdVXHA use itun_trait::NetId;
+sXoVHqIx0vGnaY1ncUxHlQ fn pin_flow(cache: &mut FlowCache, src: u128, dst: u128, now_sec: u64) -> Option<NetId> {
+flh8GO6rMllfDHe6uLV9dQ // کلیلێک کە تەنها جووت ناونیشانی تێدایە؛ خانەکانی تر جێبەجێکاری ناوخۆیی itun_pkt ـن.
+SKNQ5vGbg-yne8Dmm1tOaw let key = FlowKey::new(src, dst);
+DardKd5QPSxypqB-05cHSQ cache.insert(key, NetId(1), now_sec);
+U8t3X5q5HPWQCbcwosw_Kg cache.get(key, now_sec)
+j9puHgaNvpb1sY_XsgqlVw ```
+GrYSDbv5Nyc8EJ38h1Rg8Q `get` کاتژمێرەکە نوێ ناکاتەوە، `insert` کاتێک کۆمەڵەکە پڕە، توماری بەسەرچوو یان کۆنترین تومار دەسڕێتەوە و لەجیاتی دەنووسێت.
+eOPSS9maUwgC3J5zno8eDA # `Mux`
+AYJMOZsFqQsRKGQrXmbL9A `new` و `upsert` و `remove` و `router_mut`. `upsert` خشتەی داخواز و پێشگرەکانی ڕووتکردن پێکەوە نوێ دەکاتەوە؛ کاتێک ڕەت دەکرێتەوە، هیچ یەکێک لەو دوو بەشە ناگۆڕدرێت.
+_pwGPvgBQIIMungOEneVFA # پشتبەستنەکان
+v-3qB32wwCbggCrIp-P_0w [itun_trait](https://crates.io/crates/itun_trait): ناونیشان و ڕووت و `TunCtl` و `CtlSink` و `NetId`.
+HeW8hIUBkc7PY_94Jzh8fg [itun_pkt](https://crates.io/crates/itun_pkt): شیکردنەوەی IPv6 و بەچی پاکێت و کلیلی کاشی ڕەوتی `FlowKey`.
+3IabZF1qmolOIO1nYp-IHg [ihash](https://crates.io/crates/ihash): هاشکردنی خشتەی پێشگر و کاشی ڕەوت.
+INcVgrks9Os8V8F14k0sZg [coarsetime](https://crates.io/crates/coarsetime): کاتژمێری گەڕی کاشی ڕەوت.
+GNakZMKWONZNsIWmoFjxLQ # وردەکاریی هەڵسەنگاندنی کارامەیی
+CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
