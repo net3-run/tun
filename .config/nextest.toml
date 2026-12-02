@@ -1,0 +1,23 @@
+[profile.default]
+slow-timeout = { period = "60s", terminate-after = 1 }
+
+# Privileged tests open utun/TUN devices and edit the host address and route
+# tables, so two of them running at once can steal each other's addresses,
+# routes and interface units; they run one at a time while everything else
+# stays parallel.
+[test-groups]
+real-device = { max-threads = 1 }
+
+[[profile.default.overrides]]
+filter = 'test(real::) or test(macos::) or test(linux::) or test(windows::)'
+test-group = 'real-device'
+
+[[profile.ci.overrides]]
+filter = 'test(real::) or test(macos::) or test(linux::) or test(windows::)'
+test-group = 'real-device'
+
+[profile.ci]
+# `slow-timeout` is looked up as one setting, so `terminate-after` from
+# `default` is not inherited here. Without it a hung test would only stop at
+# the CI job timeout; 4 periods = 20 minutes per test.
+slow-timeout = { period = "300s", terminate-after = 4 }

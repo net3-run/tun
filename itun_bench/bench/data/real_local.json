@@ -1,0 +1,56 @@
+{
+  "parity": "d2a5151524acee3e",
+  "meta": {
+    "os": "macos",
+    "arch": "aarch64",
+    "cpu": 12,
+    "model": "Apple M2 Max"
+  },
+  "row_li": [
+    {
+      "scene": "serve_local",
+      "imp": "itun",
+      "unit": "rt",
+      "iter": 405463,
+      "p50_ns": 129.16581291017923,
+      "p99_ns": 131.9258477345652,
+      "mpps": 15.48397331258839,
+      "throughput_gbps": 154.59198955288247,
+      "rss_kib": 2816,
+      "sys_cnt": 0,
+      "ctx_sw": 286,
+      "parity": "a5ceaeeffd735a16",
+      "skip": ""
+    },
+    {
+      "scene": "real_tun",
+      "imp": "itun",
+      "unit": "rt",
+      "iter": 5848,
+      "p50_ns": 10060.740082079343,
+      "p99_ns": 10961.225307797538,
+      "mpps": 0.19879253252576248,
+      "throughput_gbps": 1.9847446447372126,
+      "rss_kib": 3136,
+      "sys_cnt": 0,
+      "ctx_sw": 4210,
+      "parity": "4803819d27149520",
+      "skip": ""
+    },
+    {
+      "scene": "real_tun",
+      "imp": "tun-rs",
+      "unit": "rt",
+      "iter": 3582,
+      "p50_ns": 15285.54829704076,
+      "p99_ns": 16655.08696259073,
+      "mpps": 0.13084254232392792,
+      "throughput_gbps": 1.3063319425620965,
+      "rss_kib": 3136,
+      "sys_cnt": 0,
+      "ctx_sw": 2866,
+      "parity": "4803819d27149520",
+      "skip": ""
+    }
+  ]
+}

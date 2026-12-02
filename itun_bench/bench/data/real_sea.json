@@ -1,0 +1,71 @@
+{
+  "parity": "83658cfce144de37",
+  "meta": {
+    "os": "linux",
+    "arch": "x86_64",
+    "cpu": 4,
+    "model": "Intel(R) Xeon(R) Platinum 8269CY CPU @ 2.50GHz"
+  },
+  "row_li": [
+    {
+      "scene": "serve_local",
+      "imp": "itun",
+      "unit": "rt",
+      "iter": 254704,
+      "p50_ns": 319.6435745021672,
+      "p99_ns": 353.94989909856145,
+      "mpps": 6.256969198004135,
+      "throughput_gbps": 62.46958047287328,
+      "rss_kib": 37136,
+      "sys_cnt": 0,
+      "ctx_sw": 23,
+      "parity": "a5ceaeeffd735a16",
+      "skip": ""
+    },
+    {
+      "scene": "real_tun",
+      "imp": "itun+vnet_hdr",
+      "unit": "rt",
+      "iter": 12058,
+      "p50_ns": 7935.637004478354,
+      "p99_ns": 9730.839732957373,
+      "mpps": 0.25202765686879713,
+      "throughput_gbps": 2.5162441261780706,
+      "rss_kib": 37136,
+      "sys_cnt": 0,
+      "ctx_sw": 39,
+      "parity": "4803819d27149520",
+      "skip": ""
+    },
+    {
+      "scene": "real_tun",
+      "imp": "itun",
+      "unit": "rt",
+      "iter": 11808,
+      "p50_ns": 8440.659722222223,
+      "p99_ns": 10234.159502032519,
+      "mpps": 0.23694830331028296,
+      "throughput_gbps": 2.365691860249865,
+      "rss_kib": 37136,
+      "sys_cnt": 0,
+      "ctx_sw": 52,
+      "parity": "4803819d27149520",
+      "skip": ""
+    },
+    {
+      "scene": "real_tun",
+      "imp": "tun-rs",
+      "unit": "rt",
+      "iter": 8608,
+      "p50_ns": 10708.87407063197,
+      "p99_ns": 16160.135095260222,
+      "mpps": 0.18676099717007624,
+      "throughput_gbps": 1.8646217957460411,
+      "rss_kib": 37136,
+      "sys_cnt": 0,
+      "ctx_sw": 12,
+      "parity": "4803819d27149520",
+      "skip": ""
+    }
+  ]
+}

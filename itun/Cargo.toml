@@ -1,0 +1,66 @@
+[package]
+name = "itun"
+homepage = "https://atomgit.com/net3/tun/blob/main/itun/README.md"
+readme = "README.md"
+description = "Cross-platform high-performance IPv6 virtual NIC facade over hio with per-core pinning, muxing, and hot-reload"
+keywords = ["tun", "ipv6", "hio", "thread-per-core", "overlay"]
+categories = ["network-programming", "asynchronous"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["mux"]
+mux = ["dep:itun_mux"]
+hot = ["dep:hotup", "dep:elev"]
+mock = ["dep:itun_mock"]
+full = ["mux", "hot", "mock"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+rustc-args = ["-C", "target-feature=+aes"]
+
+[dependencies]
+elev = { version = "0.1.0", default-features = false, features = ["run", "svc", "acl"], optional = true }
+hotup = { version = "0.1.3", default-features = false, features = ["bin", "cdylib"], optional = true }
+itun_mock = { workspace = true, optional = true }
+itun_mux = { workspace = true, optional = true }
+itun_pkt.workspace = true
+itun_trait.workspace = true
+hio = { workspace = true, features = ["chan", "signal"] }
+thiserror = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+itun_linux.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+itun_mac.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+itun_win.workspace = true
+
+[dev-dependencies]
+itun_pkt = { workspace = true, features = ["test-util"] }
+aok = "0.1"
+ctor = "1"
+hio = { workspace = true, features = ["sync"] }
+log = "0.4"
+log_init = "0.1"
+
+[[example]]
+name = "echo_mock"
+required-features = ["mock"]
+
+[[example]]
+name = "mux_demo"
+required-features = ["mux", "mock"]
+
+[[example]]
+name = "ctrl_c"
+required-features = ["mock"]
+
+[lints]
+workspace = true

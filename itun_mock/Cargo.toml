@@ -1,0 +1,39 @@
+[package]
+name = "itun_mock"
+homepage = "https://atomgit.com/net3/tun/blob/main/itun_mock/README.md"
+readme = "README.md"
+description = "Deterministic in-memory virtual NIC pair for rootless IPv6 tests, multi-queue RSS simulation, and Miri"
+keywords = ["mock", "tun", "testing", "ipv6", "miri"]
+categories = ["network-programming", "development-tools::testing"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+rustc-args = ["-C", "target-feature=+aes"]
+
+[dependencies]
+itun_pkt.workspace = true
+itun_trait.workspace = true
+hio = { workspace = true, features = ["sync"] }
+thiserror = "2"
+
+[[example]]
+name = "pair_echo"
+path = "examples/pair_echo.rs"
+
+[dev-dependencies]
+ctor = "1"
+itun_pkt = { workspace = true, features = ["test-util"] }
+itun_trait = { workspace = true, features = ["test-util"] }
+log_init = "0.1"
+
+[lints]
+workspace = true

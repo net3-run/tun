@@ -1,0 +1,180 @@
+$UNrby1bEt5mw9eKqiTuGng
+Nit7SgxN8W6mDGlAlQyqBw # itun_win
+sgTyNNIFO0YCXneArSMGuQ Windows Wintun 共享内存环与 IP Helper 控制后端。
+8SUFMYiSvaSYMe8AnybGYA 动态加载 `wintun.dll`，把读取事件接入 `hio` 的 IOCP 等待包机制，并在共享环与池包之间完成一次必要的复制。
+4WjOinYBme-inlBFt56Hiw 控制面按接口 LUID 调用 IP Helper，配置 MTU、关闭重复地址检测，并管理 IPv6 地址与路由。
+Uohvw4D0xLRf_nSAq39tvw 端到端吞吐、延迟与竞品对比见 [itun 的性能评测](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测)。
+DzzedLtQehuvlq8925quUQ # 核心能力
+SvkKnpjMMfGjh_VhtJOcGw # 动态绑定 Wintun
+tsdgejYl4vIs22iXhhSNeQ `Wintun` 在首次使用时加载库并解析全部入口点，热路径只调用函数指针。
+NJQWtrFzGEPelTmtroVVxg 默认加载顺序：
+oxCd21zbeZeNhpjri8h2LA 环境变量 `ITUN_WINTUN_DLL` 指定的路径。
+H4-jC24L5v9cPCK7KFa86w 可执行文件同目录的 `wintun.dll`。
+KBempLs_pXOHc6ZpqoQKYQ 系统默认搜索顺序。
+vh1p6viqDVYJP1J7z0nSDQ 前两步先执行，是为了避免恶意 `PATH` 项通过裸文件名劫持 DLL；需要完全避免默认搜索时，部署应设置环境变量或把 DLL 放在可执行文件旁。
+oiIN4Ql4Bz8BlyU1pLfstA 同名适配器已存在时直接打开，否则创建；适配器 GUID 由名字派生，重启后身份保持稳定。
+Oazfsgqj8iGOK_Fo3aTymw Wintun 每个适配器只有一对共享环，因此无论 `queue_cnt` 配置多少都只打开一条队列，多核由上层按流哈希扇出。一个适配器只允许一个会话，同名适配器被另一个进程打开时返回 `AlreadyExists`。
+arKEhbXLwhq60pwGQ4Y0jQ # 收包
+AHHcNeBWchQnZt0tncIPUw `WinTunQueue` 从接收环取包，解析并过滤 IPv6 后复制到池包，然后立即释放环槽位。
+QceDSXjZz_fA3a77Qy6McA 环空时把会话的 read-wait 事件交给 `hio` 的 IOCP 等待包桥接，不占用轮询线程。同步事件不会报告挂断或错误，所以等待带 1 秒上限；下一次收包会把消失的适配器转成 `ERROR_HANDLE_EOF`，不会永久挂起。
+QEjJkH_YDcl4JAwRgFXdBA 单次收包最多处理 64 轮，避免过滤风暴占住整颗核心；只有本轮还没拿到包时才等待，已拿到包则立即返回给调用方。
+LCO_LElowLMJs8mGvvYA8Q # 发包
+ZOTKV4g8pCYu5RSs7SK9Cw Wintun 没有分段或校验和卸载，发送前先用 `wire_ready` 把 GSO 超级包拆成普通段并补全校验和。
+x1-yQ7ZgvhT6nNaEoeudTg 随后为每个包预留发送环槽位、复制负载并提交：
+Wt8ISRdoG_Xo0sVy1EqOiQ 环满时先让出执行权几次，给适配器线程时间排空。
+yTrcKkHeNI7JL1B3H_Al8w 仍满则保留剩余包到下一轮，返回已发送数量。
+8I5HmfOmDP-bY9sa9qoc4g 空负载包直接视为已消费。
+VosY8sBu55GHPOZRmR7qeg 失败时已提交的前导包保留在批外，调用方丢弃这些条目，避免重试造成重复。
+dR0XsTpCSpqhJPsRrMiP7Q # 控制面
+-u-y_93mXpH0DJOaeYLJ_Q `WinTunCtl` 按接口 LUID 寻址，适配器改名不会把命令重定向到另一块接口。
+eZYzV4cTsCvxMttp53DPvQ 打开时把接口行设为：
+5bFzpXoczfoVJC7_ws3PQg `DadTransmits = 0`，新建地址无需等待重复地址检测。
+2Pw3CXHsHX03JOs1cPTC3Q 关闭路由通告与托管/有状态配置，避免系统注入隧道随后会删除的地址。
+C5IEC-xFcaFqQtzVpnBXVg `NlMtu` 使用配置值。
+Tqy-ykyoW0rlLegrfR5ILg 地址与路由快照在打开时从内核播种，因此重开设备仍保持幂等：
+ghNghGX5-SiFYntU1qZ3JQ 添加地址时若已存在但前缀不同，读取现有行使之更新为新前缀。
+0yokpJYBMKQ-DG_afu5-kQ 删除不存在的地址视为成功。
+vly-iFOFH-0Y6WmgwVxzbw 路由按接口、目的前缀与下一跳寻址；只安装并删除 `MIB_IPPROTO_NETMGMT` 的 on-link 行。
+DGLZ4jXdPVgoN7Y-4wlI7A 删除路由只下发快照记录过的目的前缀，避免误删 `open` 之后由其他进程建立的行。
+kxMhEQ6aityvFEJy_pn05Q 系统为接口地址自动建立的行不会被改写或删除。
+iU_Jcj1ioQEg_akccAiWKA Windows 前转行没有首选源字段，`pref_src` 只参与缓存差异；metric 在冲突行上会写回请求值。
+BToVobQvOJ2eIicmbQg8UA # 使用
+R3IBzLzoUl0qEg_ETaaiXg 从默认搜索顺序打开：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+gBqG9_RYgfug8X2Ii6WHFw use itun_win::{WinTunCtl, WinTunQueue};
+F-QyBilJsfnb7sPhQ-ylMA use itun_trait::{TunCfg, TunCtl};
+qhfkF-Uy-EbyqusVJImy_A fn open(cfg: &TunCfg) -> Result<(WinTunCtl, Vec<WinTunQueue>), Box<dyn std::error::Error>> {
+_CIZXl2iwKreHmwPany9Lg let (mut ctl, queue_li) = itun_win::open(cfg)?;
+uk-SX5896aKwm3b3ymVUMg ctl.add_addr("fd00::1/64".parse()?)?;
+E2zxzh-kyZFALqeUvI7AVg Ok((ctl, queue_li))
+j9puHgaNvpb1sY_XsgqlVw ```
+W6mde6Qdyzj8kNToAFi2Rg 指定 DLL 路径：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+b3UE7b03fOPXMyFq_rg19A use std::path::Path;
+cYCdwTeXNF83QQ1u97VZXg use itun_trait::TunCfg;
+kGptJtyKuNF9ybGYtPrwBA fn open_with_dll(cfg: &TunCfg, dll: &Path) -> Result<(), Box<dyn std::error::Error>> {
+mlsAQLxVfTrPboyrngOdtQ // 路径不存在或库无法加载时返回 LibLoad。
+28F25RN_QyYr1Qi0di7KTg let (_ctl, _queue_li) = itun_win::open_with_dll(cfg, dll)?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+8U1RfMviABn712L3_MgB_w 收发包与其他后端一致：
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+n67A2r-tRqBIfOBG4L3Fug use itun_pkt::{PktBatch, PktPool};
+BOTL3MFq0ooySxw2ZRhTFw use itun_trait::TunQueue;
+QuvN-D8qFFs2sAICCaraGg use itun_win::WinTunQueue;
+lXthxf1evAccNxKXzSaY3g async fn serve(queue: &mut WinTunQueue) -> itun_trait::Result<()> {
+b7DULkGTzqSyIN6x0D8JqA let mut batch = PktBatch::new(PktPool::new());
+N4H70m91X96YDBguvcSROg queue.recv_batch(&mut batch).await?;
+odlpi_1gVkdAURNgtOwP_A queue.send_batch(&mut batch).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+AbEakvIrBoUI2itpFwtgjw # 权限与部署
+4c1R239QgGVQRFouY7zRtg 创建或打开 Wintun 适配器、配置接口与 IP Helper 地址/路由都需要管理员权限。
+YdB0UTYrKXX3sJyq74rsEQ `wintun.dll` 必须随程序部署；加载失败返回 `Error::LibLoad`，缺少入口点返回 `Error::Symbol`。权限不足时 Win32 状态映射为 `TunError::PermissionDenied`。
+QnP-55gq-iZuqKwiUCeXHQ crate 不会自行提权，也不会卸载驱动包：Wintun 驱动是机器级共享资源，由部署方管理。
+chuYXfB1PfdE_QTkVw4REw # 接口
+LfJzaj_z1kdou46mQa2oKg # `itun_win::open`
+J-HbLFQ_12riu-hlrorC7w 从默认搜索顺序加载 Wintun，打开或创建适配器，启动会话并返回 `(WinTunCtl, Vec<WinTunQueue>)`。配置非法、几何装不进池块、库加载失败或 Win32 调用失败时返回错误。
+tzx4zs2-_41fkH7T7QLjTQ # `itun_win::open_with_dll`
+-1eVRq2kDtIAJ7LRis3nDw 与 `open` 相同，但从显式路径加载 DLL；路径不可用时返回 `LibLoad`。
+5mPrGIQpEUwYVQifz__vfQ # `DLL_ENV`
+diVZz7bdQc9Y0Kanxb_ZqQ 覆盖 DLL 路径的环境变量名，值为 `ITUN_WINTUN_DLL`。
+-1lgr8vyzPE5u-KxZZ26Gg # `WinTunQueue`
+dwO2JWZGjYAtGlBsRDfFjg 实现 `TunQueue<Batch = PktBatch>`，`queue_idx` 恒为 0。收包复制进池包，发包拆包后写入共享环。
+-5y9N0MiVTSTNIySO8Rchw # `WinTunCtl`
+HJ98wNwmAForGWB9ucqdgA 实现 `TunCtl`，提供 `name`、`if_idx`、`mtu`、`set_mtu`、地址与路由增删和回读。MTU 不能高于打开值；删除已不存在的地址或路由视为成功。
+_pwGPvgBQIIMungOEneVFA # 依赖
+q3JsD9J8J_2h5g3YvDSbHg [itun_trait](https://crates.io/crates/itun_trait)：队列、控制面与地址类型。
+BO4SXJNhLPBmLnbEo4_RRA [itun_pkt](https://crates.io/crates/itun_pkt)：池、IPv6 解析与 `wire_ready` 分段。
+nAEwH9rsr5fCa7p6yX_fwg [hio](https://atomgit.com/net3/hio)：`watch` 特性提供的 IOCP 等待包桥接。
+PHBaxfbiblY3-H8RJJc8Ig [windows-sys](https://crates.io/crates/windows-sys)：Wintun 加载与 IP Helper 调用。
+@README.md/en/UNrby1bEt5mw9eKqiTuGng
+Nit7SgxN8W6mDGlAlQyqBw # itun_win
+sgTyNNIFO0YCXneArSMGuQ Windows Wintun shared-memory ring and IP Helper control backend.
+8SUFMYiSvaSYMe8AnybGYA Dynamically loads `wintun.dll`, hooks read events into `hio`'s IOCP wait-packet mechanism, and performs a necessary copy between the shared ring and pool packets.
+4WjOinYBme-inlBFt56Hiw The control plane invokes IP Helper by interface LUID, configures MTU, disables duplicate address detection, and manages IPv6 addresses and routes.
+Uohvw4D0xLRf_nSAq39tvw For end-to-end throughput, latency, and comparison with competitors, see [itun performance benchmarks](https://atomgit.com/net3/tun/blob/main/itun/i18n/zh/README.md#性能评测).
+DzzedLtQehuvlq8925quUQ # Core Capabilities
+SvkKnpjMMfGjh_VhtJOcGw # Dynamic Wintun Binding
+tsdgejYl4vIs22iXhhSNeQ `Wintun` loads the library and resolves all entry points on first use; the hot path only invokes function pointers.
+NJQWtrFzGEPelTmtroVVxg Default load order:
+oxCd21zbeZeNhpjri8h2LA The path specified by the environment variable `ITUN_WINTUN_DLL`.
+H4-jC24L5v9cPCK7KFa86w `wintun.dll` in the same directory as the executable.
+KBempLs_pXOHc6ZpqoQKYQ The system default search order.
+vh1p6viqDVYJP1J7z0nSDQ The first two steps are executed first to prevent malicious `PATH` entries from hijacking the DLL via a bare filename; when fully avoiding the default search is required, deployment should set the environment variable or place the DLL alongside the executable.
+oiIN4Ql4Bz8BlyU1pLfstA If an adapter with the same name already exists, open it directly; otherwise, create one. The adapter GUID is derived from the name, so identity remains stable across reboots.
+Oazfsgqj8iGOK_Fo3aTymw Wintun has only one pair of shared rings per adapter, so regardless of the `queue_cnt` configuration, only one queue is opened; multi-core scaling is achieved by the upper layer fanning out via flow hashing. An adapter allows only one session; opening the same-named adapter from another process returns `AlreadyExists`.
+arKEhbXLwhq60pwGQ4Y0jQ # Receive Path
+AHHcNeBWchQnZt0tncIPUw `WinTunQueue` pulls packets from the receive ring, parses and filters IPv6, copies them into pool packets, then immediately releases the ring slot.
+QceDSXjZz_fA3a77Qy6McA When the ring is empty, the session's read-wait event is handed off to `hio`'s IOCP wait-packet bridge, avoiding the need for a polling thread. The synchronous event does not report hangup or error, so the wait has a 1-second timeout; the next receive will convert a disappeared adapter into `ERROR_HANDLE_EOF` rather than hanging indefinitely.
+QEjJkH_YDcl4JAwRgFXdBA A single receive handles at most 64 rounds, preventing a filtering storm from occupying an entire core; waiting occurs only when no packet has been obtained in the current round—if a packet was obtained, it is returned to the caller immediately.
+LCO_LElowLMJs8mGvvYA8Q # Transmit Path
+ZOTKV4g8pCYu5RSs7SK9Cw Wintun does not support segmentation or checksum offload, so before transmission, `wire_ready` splits GSO super-packets into regular segments and completes the checksums.
+x1-yQ7ZgvhT6nNaEoeudTg Then, for each packet, reserve a transmit-ring slot, copy the payload, and commit:
+Wt8ISRdoG_Xo0sVy1EqOiQ When the ring is full, yield execution a few times to give the adapter thread time to drain.
+yTrcKkHeNI7JL1B3H_Al8w If still full, retain the remaining packets for the next round and return the number of packets sent.
+8I5HmfOmDP-bY9sa9qoc4g Empty-payload packets are considered consumed outright.
+VosY8sBu55GHPOZRmR7qeg On failure, already-committed leading packets remain outside the batch; the caller discards those entries to avoid duplicates from retry.
+dR0XsTpCSpqhJPsRrMiP7Q # Control Plane
+-u-y_93mXpH0DJOaeYLJ_Q `WinTunCtl` addresses by interface LUID, so renaming an adapter does not redirect commands to a different interface.
+eZYzV4cTsCvxMttp53DPvQ On open, the interface row is set to:
+5bFzpXoczfoVJC7_ws3PQg `DadTransmits = 0`, so newly added addresses do not wait for duplicate address detection.
+2Pw3CXHsHX03JOs1cPTC3Q Routing advertisements and managed/stateful configuration are disabled to prevent the system from injecting addresses that the tunnel will later remove.
+C5IEC-xFcaFqQtzVpnBXVg `NlMtu` uses the configured value.
+Tqy-ykyoW0rlLegrfR5ILg Address and route snapshots are seeded from the kernel on open, so reopening the device remains idempotent:
+ghNghGX5-SiFYntU1qZ3JQ When adding an address that already exists but with a different prefix, the existing entry is read and updated to the new prefix.
+0yokpJYBMKQ-DG_afu5-kQ Deleting a non-existent address is treated as success.
+vly-iFOFH-0Y6WmgwVxzbw Routes are addressed by interface, destination prefix, and next hop; only `MIB_IPPROTO_NETMGMT` on-link entries are installed and removed.
+DGLZ4jXdPVgoN7Y-4wlI7A Route deletion only issues destination prefixes recorded in the snapshot, avoiding accidental removal of entries created by other processes after `open`.
+kxMhEQ6aityvFEJy_pn05Q Entries automatically created by the system for interface addresses are neither modified nor deleted.
+iU_Jcj1ioQEg_akccAiWKA Windows forwarding entries have no preferred-source field; `pref_src` only participates in cache diffing, and metric is written back to the requested value on conflicting entries.
+BToVobQvOJ2eIicmbQg8UA # Usage
+R3IBzLzoUl0qEg_ETaaiXg Open from the default search order:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+gBqG9_RYgfug8X2Ii6WHFw use itun_win::{WinTunCtl, WinTunQueue};
+F-QyBilJsfnb7sPhQ-ylMA use itun_trait::{TunCfg, TunCtl};
+qhfkF-Uy-EbyqusVJImy_A fn open(cfg: &TunCfg) -> Result<(WinTunCtl, Vec<WinTunQueue>), Box<dyn std::error::Error>> {
+_CIZXl2iwKreHmwPany9Lg let (mut ctl, queue_li) = itun_win::open(cfg)?;
+uk-SX5896aKwm3b3ymVUMg ctl.add_addr("fd00::1/64".parse()?)?;
+E2zxzh-kyZFALqeUvI7AVg Ok((ctl, queue_li))
+j9puHgaNvpb1sY_XsgqlVw ```
+W6mde6Qdyzj8kNToAFi2Rg Specify a DLL path:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+b3UE7b03fOPXMyFq_rg19A use std::path::Path;
+cYCdwTeXNF83QQ1u97VZXg use itun_trait::TunCfg;
+kGptJtyKuNF9ybGYtPrwBA fn open_with_dll(cfg: &TunCfg, dll: &Path) -> Result<(), Box<dyn std::error::Error>> {
+mlsAQLxVfTrPboyrngOdtQ // Returns LibLoad if the path does not exist or the library cannot be loaded.
+28F25RN_QyYr1Qi0di7KTg let (_ctl, _queue_li) = itun_win::open_with_dll(cfg, dll)?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+8U1RfMviABn712L3_MgB_w Receive and transmit are consistent with other backends:
+tcViWnnpe7GAcwOmm6dJ8g ```rust
+n67A2r-tRqBIfOBG4L3Fug use itun_pkt::{PktBatch, PktPool};
+BOTL3MFq0ooySxw2ZRhTFw use itun_trait::TunQueue;
+QuvN-D8qFFs2sAICCaraGg use itun_win::WinTunQueue;
+lXthxf1evAccNxKXzSaY3g async fn serve(queue: &mut WinTunQueue) -> itun_trait::Result<()> {
+b7DULkGTzqSyIN6x0D8JqA let mut batch = PktBatch::new(PktPool::new());
+N4H70m91X96YDBguvcSROg queue.recv_batch(&mut batch).await?;
+odlpi_1gVkdAURNgtOwP_A queue.send_batch(&mut batch).await?;
+IiaUsE3iirBwE11e74ZaEA Ok(())
+j9puHgaNvpb1sY_XsgqlVw ```
+AbEakvIrBoUI2itpFwtgjw # Permissions and Deployment
+4c1R239QgGVQRFouY7zRtg Creating or opening a Wintun adapter, configuring the interface, and IP Helper address/route management all require administrator privileges.
+YdB0UTYrKXX3sJyq74rsEQ `wintun.dll` must be deployed alongside the program; a failed load returns `Error::LibLoad`, and a missing entry point returns `Error::Symbol`. Insufficient permissions map the Win32 status to `TunError::PermissionDenied`.
+QnP-55gq-iZuqKwiUCeXHQ The crate does not self-elevate or uninstall the driver package: the Wintun driver is a machine-level shared resource managed by the deployer.
+chuYXfB1PfdE_QTkVw4REw # API
+LfJzaj_z1kdou46mQa2oKg # `itun_win::open`
+J-HbLFQ_12riu-hlrorC7w Loads Wintun from the default search order, opens or creates the adapter, starts a session, and returns `(WinTunCtl, Vec<WinTunQueue>)`. Returns an error when the configuration is invalid, the geometry does not fit a pool block, the library fails to load, or a Win32 call fails.
+tzx4zs2-_41fkH7T7QLjTQ # `itun_win::open_with_dll`
+-1eVRq2kDtIAJ7LRis3nDw Same as `open`, but loads the DLL from an explicit path; returns `LibLoad` if the path is unavailable.
+5mPrGIQpEUwYVQifz__vfQ # `DLL_ENV`
+diVZz7bdQc9Y0Kanxb_ZqQ The environment variable name that overrides the DLL path, with value `ITUN_WINTUN_DLL`.
+-1lgr8vyzPE5u-KxZZ26Gg # `WinTunQueue`
+dwO2JWZGjYAtGlBsRDfFjg Implements `TunQueue<Batch = PktBatch>`, with `queue_idx` always 0. Receive copies into pool packets; transmit splits packets and writes to the shared ring.
+-5y9N0MiVTSTNIySO8Rchw # `WinTunCtl`
+HJ98wNwmAForGWB9ucqdgA Implement `TunCtl`, providing `name`, `if_idx`, `mtu`, `set_mtu`, address and route add/delete, and read-back. The MTU must not exceed the value set at open time; deleting a non-existent address or route is treated as success.
+_pwGPvgBQIIMungOEneVFA # Dependencies
+q3JsD9J8J_2h5g3YvDSbHg [itun_trait](https://crates.io/crates/itun_trait): queue, control plane, and address types.
+BO4SXJNhLPBmLnbEo4_RRA [itun_pkt](https://crates.io/crates/itun_pkt): pool, IPv6 parsing, and `wire_ready` segmentation.
+nAEwH9rsr5fCa7p6yX_fwg [hio](https://atomgit.com/net3/hio): IOCP wait-packet bridge provided by the `watch` feature.
+PHBaxfbiblY3-H8RJJc8Ig [windows-sys](https://crates.io/crates/windows-sys): Wintun loading and IP Helper invocations.

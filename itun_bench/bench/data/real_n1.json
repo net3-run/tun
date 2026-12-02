@@ -1,0 +1,66 @@
+{
+  "parity": "83658cfce144de37",
+  "meta": { "os": "linux", "arch": "aarch64", "cpu": 6, "model": "unknown" },
+  "row_li": [
+    {
+      "scene": "serve_local",
+      "imp": "itun",
+      "unit": "rt",
+      "iter": 211812,
+      "p50_ns": 350.86076331841446,
+      "p99_ns": 365.22368893169414,
+      "mpps": 5.700266912390408,
+      "throughput_gbps": 56.91146485330583,
+      "rss_kib": 57500,
+      "sys_cnt": 0,
+      "ctx_sw": 19,
+      "parity": "a5ceaeeffd735a16",
+      "skip": ""
+    },
+    {
+      "scene": "real_tun",
+      "imp": "itun+vnet_hdr",
+      "unit": "rt",
+      "iter": 5389,
+      "p50_ns": 9811.397661903879,
+      "p99_ns": 10988.374781963259,
+      "mpps": 0.20384455598672624,
+      "throughput_gbps": 2.035184046971475,
+      "rss_kib": 57500,
+      "sys_cnt": 0,
+      "ctx_sw": 12,
+      "parity": "4803819d27149520",
+      "skip": ""
+    },
+    {
+      "scene": "real_tun",
+      "imp": "itun",
+      "unit": "rt",
+      "iter": 6136,
+      "p50_ns": 9275.213983050848,
+      "p99_ns": 10709.530052151238,
+      "mpps": 0.21562844842768258,
+      "throughput_gbps": 2.1528344291019827,
+      "rss_kib": 57500,
+      "sys_cnt": 0,
+      "ctx_sw": 22,
+      "parity": "4803819d27149520",
+      "skip": ""
+    },
+    {
+      "scene": "real_tun",
+      "imp": "tun-rs",
+      "unit": "rt",
+      "iter": 4928,
+      "p50_ns": 7509.736201298701,
+      "p99_ns": 9783.714569805195,
+      "mpps": 0.26632093942982027,
+      "throughput_gbps": 2.6589482592673255,
+      "rss_kib": 57500,
+      "sys_cnt": 0,
+      "ctx_sw": 7,
+      "parity": "4803819d27149520",
+      "skip": ""
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+[package]
+name = "itun_mac"
+homepage = "https://atomgit.com/net3/tun/blob/main/itun_mac/README.md"
+readme = "README.md"
+description = "High-performance macOS utun backend with XNU recvmsg_x/sendmsg_x batching, kqueue hio integration, and native IPv6 control"
+keywords = ["macos", "utun", "kqueue", "ipv6", "tun"]
+categories = ["network-programming", "os::macos-apis"]
+
+[package.version]
+workspace = true
+
+[package.edition]
+workspace = true
+
+[package.rust-version]
+workspace = true
+
+[package.license]
+workspace = true
+
+[package.repository]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+rustc-args = ["-C", "target-feature=+aes"]
+
+[features]
+default = []
+test-util = []
+
+[dependencies]
+thiserror = "2"
+
+[dependencies.itun_pkt]
+workspace = true
+
+[dependencies.itun_trait]
+workspace = true
+
+[dependencies.hio]
+workspace = true
+features = ["watch"]
+
+[dev-dependencies]
+aok = "0.1"
+ctor = "1"
+log = "0.4"
+log_init = "0.1"
+
+[dev-dependencies.hio]
+workspace = true
+features = ["sync"]
+
+[dev-dependencies.itun_mac]
+path = "."
+features = ["test-util"]
+version = "0.1.0"
+
+[dev-dependencies.itun_pkt]
+workspace = true
+features = ["test-util"]
+
+[lints]
+workspace = true
+
+[target."cfg(target_os = \"macos\")".dependencies]
+libc = "0.2.191"

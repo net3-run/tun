@@ -1,0 +1,71 @@
+{
+  "parity": "83658cfce144de37",
+  "meta": {
+    "os": "linux",
+    "arch": "x86_64",
+    "cpu": 8,
+    "model": "AMD EPYC Processor (with IBPB)"
+  },
+  "row_li": [
+    {
+      "scene": "serve_local",
+      "imp": "itun",
+      "unit": "rt",
+      "iter": 187900,
+      "p50_ns": 372.4227567855242,
+      "p99_ns": 574.5142064928152,
+      "mpps": 5.370241113251269,
+      "throughput_gbps": 53.61648727470067,
+      "rss_kib": 49012,
+      "sys_cnt": 0,
+      "ctx_sw": 12,
+      "parity": "a5ceaeeffd735a16",
+      "skip": ""
+    },
+    {
+      "scene": "real_tun",
+      "imp": "itun+vnet_hdr",
+      "unit": "rt",
+      "iter": 7748,
+      "p50_ns": 10316.601058337636,
+      "p99_ns": 16149.334602478059,
+      "mpps": 0.19386229909352234,
+      "throughput_gbps": 1.9355211941497272,
+      "rss_kib": 49012,
+      "sys_cnt": 0,
+      "ctx_sw": 602,
+      "parity": "4803819d27149520",
+      "skip": ""
+    },
+    {
+      "scene": "real_tun",
+      "imp": "itun",
+      "unit": "rt",
+      "iter": 10166,
+      "p50_ns": 9896.114696045643,
+      "p99_ns": 17775.697442455243,
+      "mpps": 0.20209951697499765,
+      "throughput_gbps": 2.0177615774783764,
+      "rss_kib": 49012,
+      "sys_cnt": 0,
+      "ctx_sw": 774,
+      "parity": "4803819d27149520",
+      "skip": ""
+    },
+    {
+      "scene": "real_tun",
+      "imp": "tun-rs",
+      "unit": "rt",
+      "iter": 5320,
+      "p50_ns": 10048.751879699248,
+      "p99_ns": 13034.56872180451,
+      "mpps": 0.19902969283582894,
+      "throughput_gbps": 1.987112453272916,
+      "rss_kib": 49012,
+      "sys_cnt": 0,
+      "ctx_sw": 390,
+      "parity": "4803819d27149520",
+      "skip": ""
+    }
+  ]
+}

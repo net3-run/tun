@@ -1,0 +1,44 @@
+[package]
+name = "itun_linux"
+homepage = "https://atomgit.com/net3/tun/blob/main/itun_linux/README.md"
+readme = "README.md"
+description = "High-performance Linux TUN backend with IFF_MULTI_QUEUE, IFF_VNET_HDR, hio watch integration, and AF_NETLINK control"
+keywords = ["linux", "tun", "netlink", "multi-queue", "ipv6"]
+categories = ["network-programming", "os::linux-apis"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+# Test-only constructors and wire-format re-exports for the integration tests.
+test-util = []
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+rustc-args = ["-C", "target-feature=+aes"]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+itun_pkt.workspace = true
+itun_trait.workspace = true
+libc = "0.2.191"
+hio = { workspace = true, features = ["watch"] }
+thiserror = "2"
+
+[dev-dependencies]
+aok = "0.1"
+ctor = "1"
+itun_pkt = { workspace = true, features = ["test-util"] }
+itun_trait = { workspace = true, features = ["test-util"] }
+log = "0.4"
+log_init = "0.1"
+
+[[test]]
+name = "wire"
+required-features = ["test-util"]
+
+[lints]
+workspace = true

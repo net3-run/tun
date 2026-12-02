@@ -1,0 +1,33 @@
+Bao phủ 11 máy chủ; thông lượng trung bình hình học trong kịch bản xử lý gói là 80,82 Gbps.
+
+![itun_pkt So sánh thông lượng xử lý gói trên các máy chủ](https://x-0.kdns.fr/dliDANq0uQI0fK28SPwm2k7V2gg0hlNjWSplzzOTJ0I)
+
+Đơn vị: Gbps; tổng kiểm tra, tập hợp nhận và phân đoạn gửi mỗi loại lấy trung bình hình học của hai mục TCP/UDP.
+
+| Máy chủ | Nền tảng | Phân tích | Tổng kiểm tra |
+| --- | --- | ---: | ---: |
+| 6t | linux/aarch64 | 51.4 | 40.3 |
+| c1 | linux/x86_64 | 126.5 | 150.2 |
+| c2 | linux/x86_64 | 270.8 | 131.3 |
+| c3 | linux/x86_64 | 131 | 157.6 |
+| local | macos/aarch64 | 736 | 472.4 |
+| m2 | macos/aarch64 | 660.5 | 540 |
+| n1 | linux/aarch64 | 307 | 196.6 |
+| s1 | linux/x86_64 | 139.7 | 185.9 |
+| sea | linux/x86_64 | 297 | 123.5 |
+| warm | windows/aarch64 | 295.2 | 91.2 |
+| winyx | windows/x86_64 | 508.4 | 198.9 |
+
+| Máy chủ | Nền tảng | Tập hợp nhận | Phân đoạn gửi |
+| --- | --- | ---: | ---: |
+| 6t | linux/aarch64 | 7.3 | 18 |
+| c1 | linux/x86_64 | 26 | 73.8 |
+| c2 | linux/x86_64 | 40.3 | 57.4 |
+| c3 | linux/x86_64 | 25.4 | 62.3 |
+| local | macos/aarch64 | 82.8 | 124.9 |
+| m2 | macos/aarch64 | 82.9 | 172.7 |
+| n1 | linux/aarch64 | 34.9 | 76.2 |
+| s1 | linux/x86_64 | 34.5 | 73.7 |
+| sea | linux/x86_64 | 25.6 | 70 |
+| warm | windows/aarch64 | 6.6 | 14.6 |
+| winyx | windows/x86_64 | 45.3 | 99.2 |

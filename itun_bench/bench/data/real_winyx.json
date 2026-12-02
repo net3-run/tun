@@ -1,0 +1,56 @@
+{
+  "parity": "d2a5151524acee3e",
+  "meta": {
+    "os": "windows",
+    "arch": "x86_64",
+    "cpu": 8,
+    "model": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel"
+  },
+  "row_li": [
+    {
+      "scene": "serve_local",
+      "imp": "itun",
+      "unit": "rt",
+      "iter": 488166,
+      "p50_ns": 211.70298627925746,
+      "p99_ns": 235.24155717522316,
+      "mpps": 9.447197865040032,
+      "throughput_gbps": 94.32082348455967,
+      "rss_kib": 7492,
+      "sys_cnt": 0,
+      "ctx_sw": 0,
+      "parity": "a5ceaeeffd735a16",
+      "skip": ""
+    },
+    {
+      "scene": "real_tun",
+      "imp": "itun",
+      "unit": "rt",
+      "iter": 2916,
+      "p50_ns": 10320.438957475995,
+      "p99_ns": 18273.52537722908,
+      "mpps": 0.193790206815886,
+      "throughput_gbps": 1.9348014248498058,
+      "rss_kib": 19560,
+      "sys_cnt": 0,
+      "ctx_sw": 0,
+      "parity": "4803819d27149520",
+      "skip": ""
+    },
+    {
+      "scene": "real_tun",
+      "imp": "tun-rs",
+      "unit": "rt",
+      "iter": 3480,
+      "p50_ns": 6367.183908045977,
+      "p99_ns": 17589.89367816092,
+      "mpps": 0.3141106066486745,
+      "throughput_gbps": 3.1360802967803663,
+      "rss_kib": 21348,
+      "sys_cnt": 0,
+      "ctx_sw": 0,
+      "parity": "4803819d27149520",
+      "skip": ""
+    }
+  ]
+}
