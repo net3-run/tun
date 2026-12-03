@@ -1,8 +1,8 @@
-Raw data: [itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data), one JSON report per host, covering all scenarios with deterministic fingerprints.
+Raw data: [itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data). One JSON report per host, covering all scenarios and deterministic fingerprints.
 
 ### Physical NIC
 
-Paired collection on the same host at the same frequency; absolute values on shared hosts fluctuate with external load.
+Paired sampling on the same host at the same frequency; absolute values on shared hosts fluctuate with external load.
 
 Units: P50/P99 in ns, throughput in Gbps.
 
