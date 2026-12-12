@@ -36,14 +36,14 @@ repository = "https://atomgit.com/net3/tun.git"
 hio = { version = "0.1.7", default-features = false }
 hio_buf = { version = "0.1.10" }
 
-itun_trait = { version = "0.1.0", path = "itun_trait" }
-itun_pkt = { version = "0.1.0", path = "itun_pkt" }
-itun_linux = { version = "0.1.0", path = "itun_linux" }
-itun_mac = { version = "0.1.0", path = "itun_mac" }
-itun_win = { version = "0.1.0", path = "itun_win" }
-itun_mock = { version = "0.1.0", path = "itun_mock" }
-itun_mux = { version = "0.1.0", path = "itun_mux" }
-itun = { version = "0.1.0", path = "itun" }
+itun_trait = { version = "0.1.1", path = "itun_trait" }
+itun_pkt = { version = "0.1.1", path = "itun_pkt" }
+itun_linux = { version = "0.1.1", path = "itun_linux" }
+itun_mac = { version = "0.1.1", path = "itun_mac" }
+itun_win = { version = "0.1.1", path = "itun_win" }
+itun_mock = { version = "0.1.1", path = "itun_mock" }
+itun_mux = { version = "0.1.1", path = "itun_mux" }
+itun = { version = "0.1.1", path = "itun" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

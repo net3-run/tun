@@ -10,7 +10,7 @@ Dynamically loads `wintun.dll`, hooks read events into `hio`'s IOCP wait-packet 
 
 The control plane invokes IP Helper by interface LUID, configures MTU, disables duplicate address detection, and manages IPv6 addresses and routes.
 
-- [Performance Benchmark](#performance-benchmark)
+- [Performance Evaluation](#performance-evaluation)
 - [Core Capabilities](#core-capabilities)
   - [Dynamic Wintun Binding](#dynamic-wintun-binding)
   - [Receive Path](#receive-path)
@@ -25,17 +25,17 @@ The control plane invokes IP Helper by interface LUID, configures MTU, disables 
   - [`WinTunQueue`](#wintunqueue)
   - [`WinTunCtl`](#wintunctl)
 - [Dependencies](#dependencies)
-- [Performance Benchmark Details](#performance-benchmark-details)
+- [Performance Evaluation Details](#performance-evaluation-details)
   - [Physical NIC](#physical-nic)
     - [Windows](#windows)
 
-## Performance Benchmark
+## Performance Evaluation
 
-This platform has 1 host paired with tun-rs on the same machine; the geometric mean speedup is 0.62×.
+This platform's 1 host is paired with tun-rs on the same machine; the geometric mean speedup is 0.62×.
 
 ![Windows real NIC throughput comparison (itun vs. tun-rs)](https://x-0.kdns.fr/GSmtHAr-zd6mLPOAk0QdSg6LvC_q00hNDSXOlrEuBHQ)
 
-Unit: Gbps; speedup is the ratio of itun to tun-rs throughput, with values greater than 1 indicating itun is faster.
+Unit: Gbps; Speedup is the throughput ratio of itun to tun-rs—a value greater than 1 indicates itun is faster.
 
 | Host | itun | tun-rs | Speedup |
 | --- | ---: | ---: | ---: |
@@ -181,13 +181,13 @@ Implement `TunCtl`, providing `name`, `if_idx`, `mtu`, `set_mtu`, address and ro
 - [hio](https://atomgit.com/net3/hio): IOCP wait-packet bridge provided by the `watch` feature.
 - [windows-sys](https://crates.io/crates/windows-sys): Wintun loading and IP Helper invocations.
 
-## Performance Benchmark Details
+## Performance Evaluation Details
 
-Raw data: [itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data), one JSON report per host, covering all scenarios with deterministic fingerprints.
+Raw data: [itun_bench/bench/data](https://atomgit.com/net3/tun/tree/main/itun_bench/bench/data). One JSON report per host, covering all scenarios and deterministic fingerprints.
 
 ### Physical NIC
 
-Paired collection on the same host at the same frequency; absolute values on shared hosts fluctuate with external load.
+Paired sampling on the same host at the same frequency; absolute values on shared hosts fluctuate with external load.
 
 Units: P50/P99 in ns, throughput in Gbps.
 

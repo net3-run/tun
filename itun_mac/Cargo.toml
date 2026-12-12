@@ -1,13 +1,12 @@
 [package]
 name = "itun_mac"
+version = "0.1.1"
 homepage = "https://atomgit.com/net3/tun/blob/main/itun_mac/README.md"
 readme = "README.md"
 description = "High-performance macOS utun backend with XNU recvmsg_x/sendmsg_x batching, kqueue hio integration, and native IPv6 control"
 keywords = ["macos", "utun", "kqueue", "ipv6", "tun"]
 categories = ["network-programming", "os::macos-apis"]
 
-[package.version]
-workspace = true
 
 [package.edition]
 workspace = true

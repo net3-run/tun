@@ -1,13 +1,12 @@
 [package]
 name = "itun_pkt"
+version = "0.1.1"
 homepage = "https://atomgit.com/net3/tun/blob/main/itun_pkt/README.md"
 readme = "README.md"
 description = "Zero-copy IPv6 packet pool, header parser, noise filter, checksum, and GRO/GSO engine over hio_buf"
 keywords = ["ipv6", "tun", "gro", "gso", "zero-copy"]
 categories = ["network-programming"]
 
-[package.version]
-workspace = true
 
 [package.edition]
 workspace = true
