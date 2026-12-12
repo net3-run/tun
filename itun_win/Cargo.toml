@@ -33,7 +33,7 @@ log_init = "0.1"
 workspace = true
 
 [target.'cfg(target_os = "windows")'.dependencies]
-ihash = "0.2.4"
+ihash = "0.2.5"
 itun_pkt.workspace = true
 hio = { workspace = true, features = ["watch"] }
 windows-sys = { version = "0.101.0", features = [

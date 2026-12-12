@@ -24,8 +24,8 @@ rustdoc-args = ["--cfg", "docsrs"]
 rustc-args = ["-C", "target-feature=+aes"]
 
 [dependencies]
-elev = { version = "0.1.0", default-features = false, features = ["run", "svc", "acl"], optional = true }
-hotup = { version = "0.1.3", default-features = false, features = ["bin", "cdylib"], optional = true }
+elev = { version = "0.1.1", default-features = false, features = ["run", "svc", "acl"], optional = true }
+hotup = { version = "0.1.4", default-features = false, features = ["bin", "cdylib"], optional = true }
 itun_mock = { workspace = true, optional = true }
 itun_mux = { workspace = true, optional = true }
 itun_pkt.workspace = true

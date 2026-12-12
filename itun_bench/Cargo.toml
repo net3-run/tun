@@ -48,12 +48,12 @@ ignored = ["serde"]
 ignored = ["serde"]
 
 [dependencies]
-ihash = "0.2.4"
+ihash = "0.2.5"
 itun = { workspace = true, features = ["mock", "mux"] }
 itun_pkt = { workspace = true, features = ["test-util"] }
 itun_trait.workspace = true
 hio = { workspace = true, features = ["watch", "sync"] }
-serde = "1.0.229"
+serde = "1.0.230"
 sonic-rs = "0.5.12"
 thiserror = "2"
 tun-rs = { version = "2.8", optional = true, default-features = false }

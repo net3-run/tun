@@ -20,8 +20,8 @@ rustdoc-args = ["--cfg", "docsrs"]
 rustc-args = ["-C", "target-feature=+aes"]
 
 [dependencies]
-coarsetime = "0.1.38"
-ihash = "0.2.4"
+coarsetime = "0.1.39"
+ihash = "0.2.5"
 itun_pkt.workspace = true
 itun_trait.workspace = true
 

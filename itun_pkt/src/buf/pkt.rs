@@ -106,7 +106,11 @@ impl PktBuf {
   #[inline]
   pub fn rx_buf_mut(&mut self, prefix: usize) -> Option<&mut [MaybeUninit<u8>]> {
     let at = self.head.checked_sub(prefix)?;
-    Some(&mut self.buf.as_uninit_mut()[at..])
+    // SAFETY: `PooledBuf::len` stays zero for the whole lifetime of a
+    // `PktBuf` (this type tracks `init_lo..init_hi` itself and never calls
+    // `set_len` or `open_mut`), so the visible prefix the contract protects is
+    // empty.
+    Some(&mut unsafe { self.buf.as_uninit_mut() }[at..])
   }
 
   /// Commits `total` bytes a kernel receive call wrote starting at the pointer

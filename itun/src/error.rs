@@ -2,6 +2,7 @@
 
 use std::{io::Error as IoError, result};
 
+use hio::chan::error::SelectError;
 use itun_trait::TunError;
 use thiserror::Error;
 
@@ -17,6 +18,9 @@ pub enum Error {
   /// Operating-system failure of the runtime or of the device.
   #[error(transparent)]
   Io(#[from] IoError),
+  /// A fan-in receiver could not be registered with its selector.
+  #[error(transparent)]
+  Select(#[from] SelectError),
 }
 
 /// Result whose error is [`enum@Error`].

@@ -30,7 +30,7 @@ default = []
 test-util = []
 
 [dependencies]
-ihash = "0.2.4"
+ihash = "0.2.5"
 thiserror = "2"
 
 [dependencies.itun_trait]

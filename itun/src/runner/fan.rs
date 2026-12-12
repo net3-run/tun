@@ -161,7 +161,7 @@ impl<'a, Q> FanOwnerCore<'a, Q> {
     let reply_share = BATCH_CAP - (BATCH_CAP / (core_cnt + 1)).max(1);
     let mut up_sel = Select::new(SelectMode::Rr);
     for up_rx in up_rx_li {
-      up_sel.add(up_rx);
+      up_sel.add(up_rx)?;
     }
     Ok(Self {
       queue,
