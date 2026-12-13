@@ -26,7 +26,7 @@ ${ ./bench.md }
 
 Address ၏ prefix ပြောင်းလဲလျှင် ၎င်းကို pin ထားသော routes များကို rewrite လုပ်ပြီး၊ address ပြန်တပ်သည့်အခါ preferred source ကို recover လုပ်သည်။ Address ကို permanently remove လုပ်သောအခါ၊ ဤ network ၏ ၎င်းကို pin ထားသော routes များ၏ preferred source များကို clear လုပ်သည်။
 
-### Minimal Deltas and Failure Recovery
+### အနည်းဆုံးတိုးချဲ့မှုနှင့် မအောင်မြင်ပါက ပြင်ဆင်ခြင်း
 
 `MuxDelta` သည် တကယ်ပြောင်းလဲသော entries များကိုသာ carry လုပ်သည်။ addresses/ routes များ add/remove၊ အသစ်သော minimum MTU၊ သို့မဟုတ် "MTU claim လုပ်ခဲ့သော နောက်ဆုံး network က ထွက်သွားပြီ" ဆိုသည့် flag။
 
@@ -39,7 +39,7 @@ Address ၏ prefix ပြောင်းလဲလျှင် ၎င်းကိ
 
 အဆင့်မည်သို့မျှ failure ဖြစ်လျှင် table ကို pending-repair အဖြစ် mark လုပ်သည်။ နောက်တစ်ကြိမ် claim ပြောင်းလဲသောအခါ current entries အားလုံးကို re-report လုပ်ပြီး၊ failed delta တွင် မပြီးဆုံးသော deletes များကို ချိတ်ထည့်သည်။ အမှားဆိုလျှင် detached network များ၏ addresses သို့မဟုတ် routes များသည် device ပေါ်တွင် permanently ကျန်ရှိနေမည်။
 
-`ClaimTable::submit` သည် asynchronous `CtlSink` မှတဆင့် submit လုပ်ပြီး，同一套 freshness validation နှင့် failure accounting ကို reuse လုပ်သည်။ `MuxDelta::submit` သည် table မရှိသော bare submit entry point ဖြစ်သည် - ၎င်းသည် device snapshot များကို compare လုပ်၍မရ၊ delta သည် current ဖြစ်နေဆဲကို verify လုပ်၍မရ၊ `ClaimTable` မရသော places များတွင်သာ သုံးသည်။
+`ClaimTable::submit` သည် async `CtlSink` ကိုတစ်ဆင့် တင်ပေးပြီး freshness စစ်ဆေးမှုနှင့် မအောင်မြင်မှု မှတ်တမ်းတင်မှု တစ်ခုတည်းကို ပြန်အသုံးပြုသည်။ `MuxDelta::submit` သည် table မရှိသည့်အခါ အခြေခံ တင်ပေးမှု entry point ဖြစ်သည်။ ၎င်းသည် device snapshot များကို နှိုင်းယှဉ်၍မရသကဲ့သို့ တိုးချဲ့မှုသည် လက်ရှိအခြေအနေနှင့် ကိုက်ညီနေသေးလားဟုလည်း စစ်ဆေး၍မရသဖြင့် `ClaimTable` ကိုရယူ၍မရသည့်နေရာများတွင်သာ အသုံးပြုနိုင်သည်။
 
 ### Lock-free Steering
 
@@ -109,7 +109,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   let delta_a = table.upsert(net_a, claim_a.clone())?;
   let delta_b = table.upsert(net_b, claim_b.clone())?;
   println!(
-    "net_a +{} addresses +{} routes; net_b +{} addresses +{} routes; effective MTU={:?}),"
+    "net_a +{} လိပ်စာ +{} လမ်းကြောင်း；net_b +{} လိပ်စာ +{} လမ်းကြောင်း；အာဏာသက်ရောက်သည့် MTU={:?}"
     delta_a.add_addr_li.len(),
     delta_a.add_route_li.len(),
     delta_b.add_addr_li.len(),
@@ -251,6 +251,6 @@ fn pin_flow(cache: &mut FlowCache, src: u128, dst: u128, now_sec: u64) -> Option
 - [ihash](https://crates.io/crates/ihash)：prefix tables နှင့် flow cache hashing။
 - [coarsetime](https://crates.io/crates/coarsetime)：flow cache အတွက် coarse-grained clock။
 
-## Performance Benchmark Details
+## စွမ်းဆောင်ရည်စမ်းသပ်မှု အသေးစိတ်အချက်အလက်
 
 ${ ./bench/detail.md }

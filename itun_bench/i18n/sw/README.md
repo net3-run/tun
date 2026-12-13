@@ -83,7 +83,7 @@ Vigeu vya muda wa uendeshaji vinapatikana baada ya `--`:
 - `--json`: kuandika ripoti ya JSON kwenye matokeo ya kawaida, ili skripti ya kukusanya vifaa vingi kuitengeneza.
 - `--real-tun`: kuongeza mazingira ya kifaa halisi yanayohitaji haki maalum.
 - `--sec <sekunde>`: muda wa lengo wa sampuli moja, kutoka `0.001` hadi `1.0`, chache ni `0.05`.
-- `--filter <sehemu>': kushinda mistari ambayo jina la mazingira au jina la utekelezaji linajumuisha sehemu hiyo.
+- `--filter <mfuatano wa herufi>`：Hifadhi tu mistari ambayo jina la tukio au la utekelezaji linajumuisha mfuatano huo wa herufi.
 - `--bench`: alama ambayo Cargo inatoa kwa lengo la `harness = false`, programu haina.
 
 `--features cmp` ni tabia ya wakati wa uchakataji wa Cargo, si kigeu cha uendeshaji; inajenga `tun-rs` utekelezaji wa kulinganisha ndani ya faili la binary.

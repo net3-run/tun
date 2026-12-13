@@ -251,7 +251,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 `MockTunPair` `itun::mock` තුළ පවතී, crate root එකෙන් re-export නොවේ; `CtlServer`, `serve_local`, `run_pinned_with_stop` `itun` root එකෙන් සෘජුව import කරයි.
 
-### Multi-Virtual-Network Single-NIC Distribution
+### එක් නෙට්වර්ක් කාඩ්පතක් හරහා බහු වර්ථුල් නෙට්වර්ක් බෙදාගැනීමේ පාර හැරවීම
 
 පෙරනිමියෙන් සක්‍රීය වූ `mux` module එක `ClaimTable` භාවිතා කර prefix overlaps validate කර අවම control deltas නිකුත් කරයි, `MuxRouter` මගින් flow cache එක අනුව අදාළ virtual network වෙත බෙදා හරියි:
 

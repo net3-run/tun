@@ -110,7 +110,7 @@ Control plane ကို open လုပ်ပြီး，MTU ကို apply လ�
 
 - [itun_trait](https://crates.io/crates/itun_trait)：queue၊ control plane နှင့် address types များ။
 - [itun_pkt](https://crates.io/crates/itun_pkt)：pool၊ IPv6 parsing၊ checksums နှင့် segmentation များ။
-- [hio](https://atomgit.com/net3/hio)：`watch` feature ၏ kqueue ready wait။
+- [hio](https://atomgit.com/net3/hio) က `watch` feature မှ ပေးထားသော kqueue readiness waiting ဖြစ်သည်။
 - [libc](https://crates.io/crates/libc)：Darwin control socket၊ ioctl နှင့် route messages များ။
 
 ## Performance evaluation ချိတ်ဆက်

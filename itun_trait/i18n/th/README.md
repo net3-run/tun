@@ -36,7 +36,7 @@ crate นี้ไม่ถือครองอุปกรณ์ บัฟเ�
 
 `CtlCache` เก็บที่อยู่และ route ที่ติดตั้งแล้วของอุปกรณ์หนึ่งแห่ง ทำให้ `TunCtl::addr_li` และ `TunCtl::route_li` ไม่ต้องอ่าน kernel ทุกครั้ง。
 
-มัน只管รักษา snapshot และ identity rule ส่วน system call, idempotency ของ errno และรูปแบบ normalization ของแต่ละแพลตฟอร์มอยู่ในบัคเอนด์:
+มันดูแลรักษาเฉพาะสแนปชอตและกฎระบุตัวตนเท่านั้น ส่วนการเรียกใช้ระบบ ความเป็น idempotent ของ errno และรูปแบบที่ปรับให้เป็นมาตรฐานของแต่ละแพลตฟอร์มจะถูกจัดการไว้ที่ส่วนหลัง:
 
 - ที่อยู่หนึ่งแห่งคงเหลือ prefix เพียงชนิดเดียว; การลบทำโดยอิงตาม identity ของที่อยู่ ลบทุกรูปแบบ prefix ของที่อยู่นั้น。
 - โดย default destination prefix หนึ่งแห่งคงเหลือ route เพียงหนึ่งสาย; route ที่ถูกจัดการบน Linux แยกตาม destination prefix บวก metric, macOS, Windows และอุปกรณ์จำลอง dedupe ตาม destination prefix。

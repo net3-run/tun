@@ -42,7 +42,7 @@ Aplikační kód závisí pouze na `itun`, není třeba přímo vybírat či kon
 
 ### `serve_local`
 
-Aktuální vlákno独占uje jednu frontu, odesílání a příjem se střídají v jedné iteraci; vhodné pro forward na jedno jádro, testování nebo scénáře, kde volající strana sama spravuje vlákna.
+Každé vlákno má vyhrazenou frontu, odesílání a příjem se v rámci jednoho kola střídají. Vhodné pro přenos na jednom jádře, testování nebo scénáře, kdy vlákna spravuje samotný volající.
 
 Řídicí kanál je konkurentně ovládán na stejném jádru, takže řídicí příkazy podané lokálně nebo z jiného jádra probudí jádro řízení, bez nutnosti periodického pollingování.
 
@@ -52,8 +52,8 @@ Spuštění vázané na jádra dle `queue_cnt`. Virtuální síť pro každé j�
 
 Vztah mezi počtem front a počtem jader:
 
-- Pokud backend vrátí počet front shodný s počtem jader, každé jádro独占uje jednu frontu a ovládá zařízení přímo.
-- Pokud backend暴露uje pouze jednu frontu (`utun`, Wintun), jádro 0 drží zařízení a rozšiřuje balíčky do zbytkových jader podle hash toku.
+- Pokud počet front vrácených backendem odpovídá počtu jader, každé jádro má vyhrazenou frontu a přímo ovládá zařízení.
+- Pokud backend poskytuje pouze jednu frontu (`utun`, Wintun), jádro 0 drží zařízení a podle hashe toku rozděluje pakety mezi ostatní jádra.
 - Pokud počet front není roven počtu jader ani 1 (0, nebo více než jedna, ale nesrovnalý s počtem jader), backend to považuje za nesignalovanou situaci a vrátí chybu, místo aby zbývající fronty násilně rozdělil mezi jádra.
 
 Klíč pro fan-out routing je jednosměrný hash pětice; obě směry stejného spojení dopadnou na různá jádra, proto musí být stav každého toku oddělený podle směru.

@@ -6,7 +6,7 @@
 
 මෙම crate එක device, buffer හෝ runtime එකක් නොදරයි; අතථ්‍ය ජාලය peer වෙත ලිපිනකරණය කරන ආකාරයද නියම නොකරයි.
 
-සියලුම async method `අමු `impl Future` එකක් return කරන අතර, පැහැදිලි `use<..>` capture list එකක් සහිතය; `dyn`, boxed future හෝ `Send` constraint නොමැත: runtime එක thread එකකට core එකක් තනිව භාවිත කරන බැවින් future එකට සම්පූර්ණ කාලය තුළ `!Send` borrow එකක් දරාගත හැක.
+සියලුම අසමතකාල ක්‍රියා පටිපාටි ඉරහැරි `impl Future` ආපසු ලබා දේ; ස්පෘෂ `use<..>` ග්‍රහණ ලැයිස්තුවක් ඇත. `dyn`, බොක්ස් කරන future හෝ `Send` බලපෑම් නොමැත: රන්තායිම් ත්‍රෙඩයකට කොරයක් වෙන් කර ඇති බැවින්, future මුළු කොටසක්ම `!Send` උපයෝගිතාව රඳවාගත හැක.
 
 ## මූලික හැකියාවන්
 
@@ -115,7 +115,7 @@ Backend එකට පොදු address සහ route snapshot. `addr_li` / `route
 
 ### `CtlCmd`
 
-Control command enum: `SetMtu`, `AddAddr`, `DelAddr`, `SyncAddrList`, `AddRoute`, `DelRoute`, `SyncRouteList`.
+පාලන අණ enum: `SetMtu`, `AddAddr`, `DelAddr`, `SyncAddrList`, `AddRoute`, `DelRoute`, `SyncRouteList`.
 
 ### `TunPkt`
 

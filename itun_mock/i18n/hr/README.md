@@ -60,7 +60,7 @@ use itun_mock::MockTunPair;
 use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, PROTO_UDP, PktBatch, PktPool};
 use itun_trait::{Ipv6Cidr, TunBatch, TunCfg, TunCtl, TunError, TunPkt, TunQueue};
 
-//// Izgradnja IPv6/UDP paketa; zamjena uredu filtrira i usmjerava samo prema IPv6 zaglavlju.
+/// Izgradnja IPv6/UDP paketa; zamjena uredu filtrira i usmjerava samo prema IPv6 zaglavlju.
 fn udp_packet(src: Ipv6Addr, dst: Ipv6Addr, payload: &[u8]) -> Vec<u8> {
   let l4_len = 8 + payload.len();
   let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];

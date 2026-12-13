@@ -56,7 +56,7 @@ use itun_trait::{TunCfg, TunCtl};
 
 fn open(cfg: &TunCfg) -> Result<(MacTunCtl, MacTunQueue), Box<dyn std::error::Error>> {
   let queue = MacTunQueue::open(cfg)?;
-  // ផ្នែកបញ្ជា ដំឡើង MTU មុន ហើយ拉起 interface។
+  // ផ្នែកបញ្ជាអនុវត្ត MTU ជាមុន រួចបើកចំហរន្ធអ៊ីនធឺណិត។
   let mut ctl = MacTunCtl::open(queue.name(), cfg.mtu, queue.mtu_bound())?;
   ctl.add_addr("fd00::1/64".parse()?)?;
   Ok((ctl, queue))
@@ -100,7 +100,7 @@ Return MTU ធំបំផុត ដែលអាច ទទួល បាន ដ�
 
 ### `MacTunCtl::open`
 
-បើក ផ្នែកបញ្ជា, ដំឡើង MTU ហើយ 拉起 interface។ `max_mtu` តែង បញ្ជូន `queue.mtu_bound()`។ MTU តូចជាង IPv6 តូចបំផុត នឹង return `InvalidMtu` ធំជាង upper bound នឹង return `NoSpace`។
+បើកផ្នែកបញ្ជា អនុវត្ត MTU រួចបើកចំហរន្ធអ៊ីនធឺណិត។ `max_mtu` ជាទូទៅបញ្ជូន `queue.mtu_bound()`；MTU ទាបជាងតម្លៃអប្បបរមារបស់ IPv6 ត្រឡប់ `InvalidMtu` ខ្ពស់ជាងដែនខាងលើ ត្រឡប់ `NoSpace`។
 
 ### ការ អនុវត្ត `TunCtl` របស់ `MacTunCtl`
 

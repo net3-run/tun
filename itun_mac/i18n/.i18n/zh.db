@@ -2801,7 +2801,7 @@ s2oVbGEcGFtpBP_38huNKA use itun_mac::{MacTunCtl, MacTunQueue};
 F-QyBilJsfnb7sPhQ-ylMA use itun_trait::{TunCfg, TunCtl};
 UN2k1l6AS4JoogP5XRk3nA fn open(cfg: &TunCfg) -> Result<(MacTunCtl, MacTunQueue), Box<dyn std::error::Error>> {
 7ST2WQuVoHffMBTcsPh6_Q let queue = MacTunQueue::open(cfg)?;
-3EuJRFk0PPp6XFtsFJgF5A // ផ្នែកបញ្ជា ដំឡើង MTU មុន ហើយ拉起 interface។
+3EuJRFk0PPp6XFtsFJgF5A // ផ្នែកបញ្ជាអនុវត្ត MTU ជាមុន រួចបើកចំហរន្ធអ៊ីនធឺណិត។
 UNobSN0VJT6FkqpaxtiV9g let mut ctl = MacTunCtl::open(queue.name(), cfg.mtu, queue.mtu_bound())?;
 uk-SX5896aKwm3b3ymVUMg ctl.add_addr("fd00::1/64".parse()?)?;
 7ZBIehAkl0mXsK3iysJZ7g Ok((ctl, queue))
@@ -2828,7 +2828,7 @@ vzAmBkaLUhzB1Y6yX4a6bw Return interface name ដែល kernel បាន បំ�
 DTOjDvtDxCSsCOkjuRi4XA # `MacTunQueue::mtu_bound`
 J-S63vt-snyb_DshGshYUg Return MTU ធំបំផុត ដែលអាច ទទួល បាន ដោយ pool block បច្ចុប្បន្ន និង reserved។ ផ្នែកបញ្ជា ប្រើវា ដើម្បី ប្រឆេត MTU ដែល នឹង ត្រូវ បំបែក ពេល ទទួល។
 W5ohg0kKWg2_ua-LySgzQQ # `MacTunCtl::open`
-SvnD1z3lR_dady1YCyHr4Q បើក ផ្នែកបញ្ជា, ដំឡើង MTU ហើយ 拉起 interface។ `max_mtu` តែង បញ្ជូន `queue.mtu_bound()`។ MTU តូចជាង IPv6 តូចបំផុត នឹង return `InvalidMtu` ធំជាង upper bound នឹង return `NoSpace`។
+SvnD1z3lR_dady1YCyHr4Q បើកផ្នែកបញ្ជា អនុវត្ត MTU រួចបើកចំហរន្ធអ៊ីនធឺណិត។ `max_mtu` ជាទូទៅបញ្ជូន `queue.mtu_bound()`；MTU ទាបជាងតម្លៃអប្បបរមារបស់ IPv6 ត្រឡប់ `InvalidMtu` ខ្ពស់ជាងដែនខាងលើ ត្រឡប់ `NoSpace`។
 XVu9Ojdfrglkhqpa-o2ZDw # ការ អនុវត្ត `TunCtl` របស់ `MacTunCtl`
 bbYFbTeI_T1T30zIaCq-IA ផ្តល់ `name`, `if_idx`, `mtu`, `set_mtu`, ការ បន្ថែម-លុប address និង routing ហើយ read-back។ ការ លុប address និង routing ទាំងអស់ ជា idempotent។ Routing match តាម destination។
 _pwGPvgBQIIMungOEneVFA # ភ្ជាប់ ជាមួយ
@@ -3757,7 +3757,7 @@ bbYFbTeI_T1T30zIaCq-IA `name`၊ `if_idx`၊ `mtu`၊ `set_mtu`၊ address န�
 _pwGPvgBQIIMungOEneVFA # Dependency များ
 q3JsD9J8J_2h5g3YvDSbHg [itun_trait](https://crates.io/crates/itun_trait)：queue၊ control plane နှင့် address types များ။
 VaXxVfQODCJ7JGJSehnVzQ [itun_pkt](https://crates.io/crates/itun_pkt)：pool၊ IPv6 parsing၊ checksums နှင့် segmentation များ။
-kgph0RsS82jgBZJ0gR6kZQ [hio](https://atomgit.com/net3/hio)：`watch` feature ၏ kqueue ready wait။
+kgph0RsS82jgBZJ0gR6kZQ [hio](https://atomgit.com/net3/hio) က `watch` feature မှ ပေးထားသော kqueue readiness waiting ဖြစ်သည်။
 xwJoV1MFhw64or0nv7vPNQ [libc](https://crates.io/crates/libc)：Darwin control socket၊ ioctl နှင့် route messages များ။
 GNakZMKWONZNsIWmoFjxLQ # Performance evaluation ချိတ်ဆက်
 CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
@@ -4981,7 +4981,7 @@ eMKhkdqStX_layki2f3IfQ ஒரு `utun` கட்டுப்பாட்டு 
 DFOw5sqF6DkHOhqLPwRlsw `MacTunQueue` திறக்கும்போது தனிப்பட்ட குறியீடுகள் `recvmsg_x` மற்றும் `sendmsg_x` ஆகியவற்றை அடையாளம் காட்டும்:
 Pf1qj1Msl4RyRFvwn-bk0g குறியீடுகள் கிடைக்கும்போது, ஒரு அழைப்பில் அதிகபட்சம் 64 பேக்கெட்டுகள் நகர்த்தப்படும்.
 2S-W_P_4jM4O9GuTmFNM1g சாண்ட்பாக்ஸ் குறியீடுகளை மறைக்கும்போது, ஒவ்வொரு பேக்கெட்டுக்கும் ஒரு `recvmsg` / `sendmsg` என தானாகவே பின்னேற்றம் செய்யப்படும்.
-M1VB8MfyIgqxmnYWdaZIAQ பெறு தள்ளுபடிகள் முன்பு ஒதுக்கப்பட்ட தொகுப்பு பேக்கெட்டுகளாகும்; இரண்டாவது iovec நேரடியாக பேக்கெட் சுமையைச் சுட்ட示, முதலாவது 4 பைட் விதிப்பேற்று குடும்ப ஸ்க்ராச் பகுதியைச் சுட்ட示. கர்னல் எழுதும்போது உண்மையான நீளமே கொடுத்துவிடப்படும்; நகர்த்தல் இல்லை, பூஜ்ஜியப்படுத்துதல் இல்லை.
+M1VB8MfyIgqxmnYWdaZIAQ சுருக்கமாகச் சொன்னால், சுருக்கமாகச் சொன்னால், சுருக்கமாகச் சொன்னால், சுருக்கமாகச் சொன்னால், சுருக்கமாகச் சொன்னால், சுருக்கமாகச் சொன்னால், சுருக்கமாகச் சொன்னால், சுருக்கமாகச் சொன்னால், சுருக்கமாகச் சொன்னால், சுர
 HiAG7Ky8bG9Q0ccbnwqY4g அனுப்பும்போது ஒவ்வொரு தள்ளுபடியும் IPv6 குடும்பக் குறியீட்டை மீட்டெடுக்கும், பின்னர் இரண்டு iovec துண்டுகளில் அனுப்பும்; ஒரு பெறு சுற்று இந்த ஸ்க்ராச் தள்ளுபடிகளை மேலே எழுதும், எனவே ஒவ்வொரு அனுப்புமும் மீண்டும் எழுதும்.
 pxZMmL2uHmkEnn1Cd8P55Q காலி வரிசைகள் `hio`-ன் kqueue தயார்நிலை காத்திருப்பில் நிறுத்தப்படும்; தற்போது பேக்கெட் பெற்ற வரிசைகள் நிறுத்த முன் சில உடனடி மீள்செயல்களைச் செய்யும். `hio` இல்லையெனில் இயக்கநேரத்தில் `NotSupported` திரும்பப்படும்.
 prWMIREYQXlRdH9kLrElug ஒரு பெறு தள்ளுபடி தாங்கக்கூடிய அதிகபட்ச பிரேம் நீளம் தொகுப்பு துண்டுக்கு தலைப்பு மற்றும் முனை முன்னிருப்புகளைக் குறைக்கவும் தீர்மானிக்கப்படும்; எனவே `mtu_bound` துண்டு அளவை விடச் சிறியதாக இருக்கலாம்; வரம்பை மீறிய பிரேம்கள் பெறப்படாது.

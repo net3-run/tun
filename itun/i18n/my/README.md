@@ -399,6 +399,6 @@ facade layer error- `Tun(TunError)` က contract failure ကို forward၊ `I
 - `hot`- `elev` ကို အတူတကွ re-export၊ `hotup` ကို `itun::hot` အဖြစ်၊ `hotup::abi` ကို `itun::abi` အဖြစ် re-export၊ privilege escalation, system service, dynamic library နှင့် executable file hot upgrade အတွက်။
 - `full`- `mux`, `hot` နှင့် `mock` ကို တစ်ပြိုင်နက် enable။
 
-## Performance benchmark detail
+## စွမ်းဆောင်ရည် စမ်းသပ်မှု အသေးစိတ်
 
 ${ ./bench/detail.md }

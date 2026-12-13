@@ -2619,7 +2619,7 @@ duwKuHnHqrkAnsdz_KDhwg Միջուկի ամբողջական աղյուստով փ
 Y9UOcfDgpV3Za9Ua_Vne3A Հասցեի ջնջումից հետո այն կապված ուղիները միայն մաքրվում են նախընտրված աղբյուրից, տողն ինքնին պահպանվում է։
 Hwc5yiRZ1z5AlRCPT6KZVg # Վիրտուալ ցանցի կյանքի ցիկլ
 BoBdOb1dvggVyt2xg679Ew `Vnet`-ը սահմանում է չորս փուլ՝ ամրագրում, ընդունում, ուղարկման հարցում և անջատում։ Կոնտրոլային մատակարարը փոխանցվում է յուրաքանչյուր կանչի հետ, ի տարբերություն ցանցում պահվելու, հետևաբար ցանցը չի կարող պահել զարդի կյանքից երկար մատակարար։
-TlaDu1IjIFtZJlo1Gw2RZA `VnetSpec`-ի հայտարարած գլխի պահու, պոչի պահու և MTU-ն կարող են լինել միայն `TunCfg`-ի կարգավորված արժեքներից փոքր կամ հավասար։ Ընդունման բուֆերի երկրաչափությունը որոշվում է զարդի կողմից, `run_pին`-ը զարդը բացելուց առաջ մերժում է ավելի լայն հայտարարությունները, `serve_local`-ը չունի `TunCfg` համեմատելու համար, պատասխանատվությունը կանչողին է։
+TlaDu1IjIFtZJlo1Gw2RZA `VnetSpec`-ի հայտարարության գլխավոր մասի համար նախատեսված և վերջնամասի համար նախատեսված ավելորդ տարածքները, ինչպես նաև MTU-ն կարող են լինել միայն `TunCfg`-ի կարգավորման արժեքից փոքր կամ դրան հավասար։ Ընդունվող փաթեթների բուֆերավորման երկրաչափությունը որոշվում է սարքով․ `run_pinned`-ը սարքը բացելուց առաջ կմերժի ավելի լայն հայտարարություններ, իսկ `serve_local`-ը `TunCfg`-ի հետ համեմատելու հնարավորություն չունի, ուստի պատասխանատվությունը կրում է կանչող կողմը։
 1WUqGHIjfp2bnjGYM5leeg # Փաթեթի նկարագրություն և հասցեի տեսակներ
 bhMysmuOyLYvYN_Xwhy1Jg `PktMeta`-ը թանգվում է 16 բայթից ոչ ավելի և կրում է հոսքի հաշ, `NetId`, GSO հատվածի չափ, խտանային ծոտակը և վիճակը։ GSO փաթեթները ունեն երեք վիճակ՝ առանց արտաբերման և լիազույգ խտանային, առանց արտաբերման բայց խտանայինն ուշադիր է, արտաբերմամբ, արտաբերման դեպքում խտանայինի վանճը առաջանում է արտաբերման տեսակից, `needs_csum`-ը այլևս իշխանական չէ։
 3O-_sfuMW2RH_-0qlyZZDg `Ipv6Cidr`-ը պահպանում է ստեղծման ժամանակի հանգամանի ցանցի, քանի որ հասցեի հայտարարությունը պետք է ժանգրված փոխանցվի միջուկի, միայն `network`-ը և `Ipv6Route::masked`-ը մաքված ցանցը դիտարկում են որպես նույնականություն։ `is_claimable`-ը ստուգում է միայն հասցեը, մերժելով հանգամանական, կուլդիստ, loopback և անորոշ հասցեներ, նախագոյացի երկարությունը որոշվում է կանչողի կողմից, backend-ը այդ հայտարարությունների համար միավորված վերադարձնում է `NotSupported`։
@@ -3322,11 +3322,11 @@ oZv2g0nAKgpQbY1WBAhG0w ಸಮಪಾತ ಏಕತಾ ಪದೋಚ್ಚಾರಣ�
 @README.md/ko/eC7NA72sWffEuUI7zXhqIQ
 xji51bYFNmwTu-ZWc6-VJw # itun_trait
 3Xhn02TWDOvA2aCRns5w1g 순수 IPv6 가상 NIC의 데이터 플레인과 제어 플레인 계약 계층입니다.
-Dxjj1UQRUo_KHxoTjez3zw 플랫폼 백엔드, 패킷 처리 엔진, 상위 가상 네트워크는 모두 여기서 정의된 형식과 트레잇에 의존하므로, 각 계층은 한 번만 구현하면 되고底层이 Linux TUN, macOS `utun`, Wintun,内存 시뮬레이션 디바이스인지 알 필요가 없습니다.
+Dxjj1UQRUo_KHxoTjez3zw 플랫폼 백엔드, 패키지 처리 엔진, 상위 계층 가상 네트워크는 모두 여기에 정의된 유형과 기능에만 의존하므로, 각 계층은 한 번만 구현하면 됩니다. 하위 계층이 Linux TUN, macOS `utun`, Wintun, 아니면 메모리 시뮬레이션 장치인지 알 필요가 없습니다.
 tll2PszhJsTDkZlC4dvHgQ 이 crate는 디바이스, 버퍼, 런타임을 소유하지 않으며 가상 네트워크가 대상을 어떻게 어드레싱하는지도 규정하지 않습니다.
 Avft9UAgg1OMHhFrEuJTcw 모든 비동기 메서드는 `use<..>` 캡처 리스트를 갖춘 바운더리 `impl Future`를 반환하며, `dyn`, 박싱 future, `Send` 제약이 없습니다: 런타임은 스레드별 코어를 독점하고, future는 `!Send` 빌로우를 끝까지 보유할 수 있습니다.
 DzzedLtQehuvlq8925quUQ # 핵심 기능
-V_i6rnxlgJ3Q2PpoD1vruQ # 제로拷贝 패킷과 배치
+V_i6rnxlgJ3Q2PpoD1vruQ # 제로 카피 패키지와 배치
 b1X3lXwQRNfXZK8BuBoyPA `TunPkt`는 페이로드 앞뒤에 각각 쓰기 가능한 공간을 확보합니다: 캡슐화 헤더, AEAD nonce, 인증 태그는 모두 제자리에서 읽고 쓰며, 페이로드 바이트는 이동하지 않습니다.
 czashI_iT0y5TC6h2U21FQ `TunBatch`는 도착 순서로 패킷을 실으며 기본 벡터를 재사용합니다; 전송 경로는 `alloc_one`을 직접 호출해 배치가 속한 풀에서 할당하며, 풀 자체에는 접근하지 않습니다.
 5cX0p_XYRj7cLmbFEMBrWA # 비동기 큐
@@ -3336,9 +3336,9 @@ dR0XsTpCSpqhJPsRrMiP7Q # 제어 플레인
 hY0cG2C1HE6HEZItrCWBPw `TunCtl`은 디바이스 코어 위의 동기 핸들, `CtlSink`는 임의의 코어가 보유 가능한 비동기 제출 포트, `CtlCmd`는 두 개가 공유하는 명령 세트(주소 추가/삭제, 라우트 추가/삭제, 전체 테이블 동기화, MTU 조정)입니다.
 COhzlOK5Z1yqWy0jqi7vdw 한 주소는 하나의 접두사만 유지합니다. 삭제는 주소 동일성 기준으로 적용되며, 항목이 이미 없으면 성공으로 간주합니다.
 NRHt_lCqAK29Nby4-Wp2nQ 관리되는 목적 접두사는 하나의 라우트만 유지합니다. 삭제는 동일성 기준으로 적용되며, 이미 없으면 동일하게 성공으로 간주합니다.
-Uu-enp5Xsat8KhcwNXoqPA 시스템이 자체 생성한 엔트리들은 스냅샷에서 파생된 삭제에 의해 제거되지 않으며, 일반 추가/삭제도 시스템 엔트리를改写하지 않습니다.
+Uu-enp5Xsat8KhcwNXoqPA 시스템이 자체적으로 생성한 행은 스냅샷 파생 삭제로 제거되지 않으며, 일반적인 추가/삭제 작업도 시스템 행을 변경하지 않습니다.
 oY7sYeScD7cPGOjMjjpeMQ `sync_addr_li`와 `sync_route_li`는 디바이스 전체 대조입니다: 주소 또는 목적 접두사 기준으로 비교하고 차이만 하달합니다. 동일 주소가 중복되면 마지막 표기가 승자이며, 접두사 변경은 삭제 한 번 plus 추가 한 번입니다.
-omajMImSi9d_n_Yt0cFaVQ 라우트 비교 양측 모두 `norm_route`를 통과합니다. 기본 구현은 목적 접두사를 네트워크 주소로 마스킹하고 미지정 우선 소스를 `None`으로折叠합니다; Linux는 추가로 metric `0`을 커널 기본 우선순위 `1024`로折叠하므로, Linux에서 `metric: 0`은 기본 우선순위를 의미하며 와일드카드가 아닙니다. 구현은 멱등성을 갖춰야 하며 `add_route`, `del_route`, `route_li`가 동일한 형태를 사용하도록 해야 합니다.
+omajMImSi9d_n_Yt0cFaVQ 라우팅 비교의 양쪽 모두 `norm_route`를 거칩니다. 기본 구현은 목적 접두사를 네트워크 주소로 마스킹하고, 지정되지 않은 기본 소스를 `None`으로 정규화합니다. Linux는 추가로 metric `0`을 커널 기본 우선순위 `1024`로 정규화하므로, Linux에서 `metric: 0`은 와일드카드가 아닌 기본 우선순위를 의미합니다. 구현은 멱등해야 하며 `add_route`, `del_route`, `route_li`가 동일한 형태를 사용해야 합니다.
 quZ91vHVCdtKrceCj-MpLQ # 제어 플레인 스냅샷
 NIRUvE8B59KiCQIUYwjZJw `CtlCache`는 디바이스에 설치된 주소와 라우트를 저장하여 `TunCtl::addr_li`와 `TunCtl::route_li`가 매번 커널을 읽을 필요가 없도록 합니다.
 XBsuW3cGXeQgHp9UJZXgzA 이는 스냅샷과 동일성 규칙만 관리하며, 시스템 콜, errno 멱등성, 각 플랫폼의 정규화 형태는 백엔드에 맡깁니다:
@@ -3348,11 +3348,11 @@ duwKuHnHqrkAnsdz_KDhwg 커널 전체 테이블로 교체할 때 완전 중복 �
 Y9UOcfDgpV3Za9Ua_Vne3A 주소 삭제 후 해당 주소를 고정하는 라우트는 우선 소스만 비우며, 엔트리 자체는 보존됩니다.
 Hwc5yiRZ1z5AlRCPT6KZVg # 가상 네트워크 수명 주기
 BoBdOb1dvggVyt2xg679Ew `Vnet`은 마운트, 수신, 송신 폴링, 언마운트 네 단계로 규정합니다. 제어 핸들은 호출 시 전달되며 네트워크에 저장되지 않으므로, 네트워크는 디바이스 수명을 초과하는 핸들을 보유할 수 없습니다.
-TlaDu1IjIFtZJlo1Gw2RZA `VnetSpec`에서 선언하는 헤더 예약, 테일 예약, MTU는 `TunCfg` 설정 값보다 클 수 없습니다. 수신 버퍼의 기하 구조는 디바이스가 결정합니다; `run_pinned`는 디바이스를 열기 전에 더広い 선언을 거부하고, `serve_local`에는 비교할 `TunCfg`가 없어 호출자가 책임집니다.
+TlaDu1IjIFtZJlo1Gw2RZA `VnetSpec`에서 선언한 헤더 예약, 트레일러 예약 및 MTU는 `TunCfg`의 설정값보다 작거나 같아야 합니다. 수신 패키지 버퍼의 기하 구조는 장치가 결정합니다. `run_pinned`는 장치를 열기 전에 더 넓은 선언을 거부하며, `serve_local`은 비교할 `TunCfg`가 없으므로 호출자가 책임집니다.
 1WUqGHIjfp2bnjGYM5leeg # 패킷 설명과 주소 형식
 bhMysmuOyLYvYN_Xwhy1Jg `PktMeta`는 최대 16바이트 고정이며, 플로우 해시, `NetId`, GSO 세그먼트 크기, 체크섬 위치와 상태를 전달합니다. GSO 패킷은 세 가지 상태: 오프로드 없이 체크섬 완전, 오프로드 없이 체크섬 보충 대기, 세그먼트 오프로드 포함; 오프로드 포함 시 체크섬 슬롯은 오프로드 유형으로 유도되며, `needs_csum`은 더 이상 권위가 아닙니다.
 3O-_sfuMW2RH_-0qlyZZDg `Ipv6Cidr`은 생성 시 호스트 비트를 보존합니다. 주소 선언은 원본 그대로 커널에 전달되어야 하기 때문입니다. `network`와 `Ipv6Route::masked`만이 마스크된 네트워크를 동일성으로 사용합니다. `is_claimable`은 주소만 검사하며 링크 로컬, 멀티캐스트, 루프백, 미지정 주소를 거부합니다; 접두사 길이는 호출자가 판단하고, 백엔드는 이러한 선언에 대해 일괄 `NotSupported`를 반환합니다.
-nMAlxycVqNffo6oUN5UxiQ `Ipv6Route`의 `pref_src`는 Linux, macOS에서生效하며, Windows 포워딩 엔트리에는 해당 필드가 없어 캐시 차이 계산에만 참여합니다; `metric`은 Linux, Windows에서生效하며, macOS 라우트 메시지에 해당 필드가 없어 동일하게 캐시 차이 계산에만 참여합니다.
+nMAlxycVqNffo6oUN5UxiQ `Ipv6Route`의 `pref_src`는 Linux 및 macOS에서 유효하며, Windows의 포워딩 행에는 해당 필드가 없어 캐시 차이에만 참여합니다. `metric`은 Linux 및 Windows에서 유효하며, macOS 라우팅 패킷에는 해당 필드가 없어 마찬가지로 캐시 차이에만 참여합니다.
 aDkwn_DA6GeDZ-6CgbIzpQ `TunCfg`의 기본 값은 단일 큐 IPv6 NIC를 바로 열기에 충분합니다: MTU 1500, 헤더 예약 128바이트, 테일 예약 32바이트, 링크 로컬 및 멀티캐스트 노이즈 필터링, `vnet_hdr` 활성화. 이름은 15바이트 이내 영문, 숫자, `_`, `-`, `.`로 제한되며 점이나 공백으로 끝나면 안 됩니다.
 Uh2_tnD7xREykYicpJzVtQ # 최소 구현
 9p3kNXez3wQpLhWFolm-Og 수신 배치만 비우는 네트워크를 구현하고 마운트 시 주소를 하나 선언합니다:
@@ -3381,7 +3381,7 @@ f2nzBYgwrStsq6NyNZlqqw 디바이스 큐입니다. `recv_batch`는 패킷 대기 
 El5peuxwRitQxvpFrSVYrw # `TunCtl`
 yw2Fe-r7r3_liIkZqflUzA 동기 제어 핸들입니다. `apply_cmd`는 `CtlCmd`를 구체적 메서드에 분배하며; `sync_addr_li`와 `sync_route_li`는 최소 차이 대조를 제공하고; `norm_route`는 디바이스가 라우트를 저장하는 형태를 정의합니다.
 qBPLXOgWXwCYp88ErEl20A # `CtlSink`
-n4-SNsNa_IVI69W5Y_OLCg 비동기 제어 제출 포트입니다. `submit`은 명령 하나를 제출하고 디바이스가 적용한 후 완료되며; 나머지 메서드는 `TunCtl`의 동일 이름 연산에 대한 간편封装입니다. 전체 테이블 동기화 역시 디바이스 전체 대조이며, 여러 네트워크가 한 디바이스를 공유할 경우 항목별로 추가/삭제해야 합니다.
+n4-SNsNa_IVI69W5Y_OLCg 비동기 제어 제출 인터페이스. `submit`은 명령을 제출하고 장치가 적용한 후 완료됩니다. 나머지 메서드는 `TunCtl`의 동일 이름 작업에 대한 간결한 래퍼입니다. 전체 테이블 동기화 역시 장치 전체를 대조하는 방식이며, 여러 네트워크가 하나의 장치를 공유할 경우 항목별로 추가 및 삭제해야 합니다.
 v4R26x2j6U7s7ZrRhdnIHQ # `CtlCache`
 BPVpArCfnOq34sbkAnWgtw 백엔드 공통 주소 및 라우트 스냅샷입니다. `addr_li` / `route_li`는 정렬 및 중복 제거 후 읽기 전용 리스트를 반환하고; `replace_addr_li` / `replace_route_li`는 커널 전체 테이블로 교체하며; `record_addr` / `forget_addr`는 주소 동일성 기준으로 접두사 하나를 유지하고, `addr`는 해당 주소의 첫 형태를 가져오고, `contains_addr`는 정확히 그 형태가 있는지 판단합니다; `record_route` / `forget_route`는 목적 접두사 기준으로 라우트 하나를 유지하고, `record_route_at` / `forget_route_at`는 Linux에서 목적 접두사 plus metric 기준으로 유지합니다; `route_other_metric`는 동일 목적에 다른 metric의 구 엔트리를 찾고; `clear_pref_src`는 주소 삭제 후 고정된 라우트의 우선 소스를 비웁니다. 시스템 콜과 errno 처리는 이 형식에 포함되지 않습니다.
 _Txdza-HoQb3afgM6gdm1A # `CtlCmd`
@@ -3395,7 +3395,7 @@ bINJPwdhY43zi7gDi4XeJQ 디바이스 설정입니다. `validate`는 열기 전에
 1srVLS2jJz3q3BF1qPUpLg # `Ipv6Cidr`
 Uy_Qduqa4wPapcKkexG2_Q 주소 plus 접두사 길이입니다. `FromStr` 지원: 단순 주소는 `/128`로, `addr/prefix`는 해당 접두사로 해석됩니다; 접두사가 128을 초과하면 `InvalidCidr`를 반환합니다. `is_claimable`은 주소가 선언 가능한지 판단합니다.
 8XLfjpunHcdhYxVb0eKsvg # `Ipv6Route`
-7o8M5WYmP5ewSsDO6Ke9wQ 목적 접두사, 우선 소스, metric입니다. `masked`는 목적을 네트워크 주소로 마스킹하고 미지정 우선 소스를 `None`으로折叠합니다.
+7o8M5WYmP5ewSsDO6Ke9wQ 목적 접두사, 기본 소스 및 metric. `masked`는 목적을 네트워크 주소로 마스킹하고, 지정되지 않은 기본 소스를 `None`으로 정규화합니다.
 zpAWbk8EHfORry5LjlXHWw # `NetId`
 CjbqTTBlXijXKMZiraUvVw 가상 네트워크 식별자입니다. 패킷과 함께 `PktMeta`에 들어오며, 데멀틱스가 페이로드를 재해석하지 않고 네트워크를 구분할 수 있게 합니다.
 agP618pAYnc2qsq9oMMKSA # `TunError`
@@ -4224,20 +4224,20 @@ czashI_iT0y5TC6h2U21FQ `TunBatch` က arrival order တနဲ့ packet တွ�
 xIYXXX5qiN1MU7RR4V2HfQ `TunQueue` က batch send/receive လုပ်ပေးတယ်。Receive က caller က pass လုပ်ပေးထားတဲ့ batch မှာ append လုပ်ပြီး current ပေါ့မလာတဲ့ quantity ကို return လုပ်တယ်၊ `Ok(0)` က packet မရှိသေးလို့ ဆိုတာ；receive future ကို cancel လုပ်ရင် batch က မူလအတိုင်း ထားပေးရမယ်၊ runtime က shutdown signal နဲ့ race လုပ်လို့။
 eTKyA4pHQGLIcTz9V4qXzQ Send က device က actually consume လုပ်ခဲ့တဲ့ leading entries ဖြစ်တဲ့ count ကို return လုပ်တယ်၊ ကျန်တဲ့ entries က next round မှာ ထားတယ်。Backend က same-flow packet တွေကို merge လုပ်နိုင်လို့၊ count က pass လုပ်ထားတဲ့ packet count ထက် မျှောင့်တတ်တယ်。Send fail လိုက်ရင် partial consume ဖြစ်သွားနိုင်တယ်，caller က batch တစ်ခုလုံးကို drop လုပ်နိုင်တယ်၊ retry မလုပ်ရဘူး，duplicate publish ဖြစ်သွားတာကို ကာကွယ်ဖို့။
 dR0XsTpCSpqhJPsRrMiP7Q # Control plane
-hY0cG2C1HE6HEZItrCWBPw `TunCtl` က device core ပေါ်က里的 synchronous handle，`CtlSink` က any core ကို hold လုပ်နိုင်တဲ့ async submission port၊ `CtlCmd` က နှစ်ခုပေါ့သုံးတဲ့ command set：address add/remove、route add/remove、full-table sync နှင့် MTU adjust။
+hY0cG2C1HE6HEZItrCWBPw `TunCtl` သည် device core ပေါ်ရှိ synchronous handle ဖြစ်ပြီး၊ `CtlSink` သည် မည်သည့် core မှမဆို hold လုပ်နိုင်သော asynchronous submission port ဖြစ်ပြီး၊ `CtlCmd` သည် ၎င်းနှစ်ခုလုံးအတွက် ပုံမှန်အသုံးပြုသော command set ဖြစ်သည် — address ထပ်မံ/ဖယ်ရှား၊ route ထပ်မံ/ဖယ်ရှား၊ table အားလုံး sync၊ MTU adjust။
 COhzlOK5Z1yqWy0jqi7vdw Address တစ်ခုမှာ prefix တစ်မျိုးပဲ retain လုပ်တယ်；delete က address identity နဲ့ apply လုပ်တယ်၊ entry က မရှိသေးရင် success ဖြစ်တယ်။
 NRHt_lCqAK29Nby4-Wp2nQ Managed destination prefix တစ်ခုမှာ route တစ်ခုပဲ retain လုပ်တယ်；delete က identity နဲ့ apply လုပ်တယ်၊ မရှိသေးရင် success ဖြစ်တယ်။
 Uu-enp5Xsat8KhcwNXoqPA System က itself ထားခဲ့တဲ့ rows က snapshot-derived deletion နဲ့ ပါမသွားဘူး；normal add/delete က system rows ကို rewrite မလုပ်ဘူး။
 oY7sYeScD7cPGOjMjjpeMQ `sync_addr_li` နှင့် `sync_route_li` က whole-machine reconciliation：address သို့မဟုတ် destination prefix နဲ့ compare လုပ်ပြီး၊ diff သာ dispatch လုပ်တယ်။Same address က duplicate လိုက်ရင် last spelling က win လုပ်တယ်；prefix ပြောင်းတာက delete တစ်ခါနဲ့ add တစ်ခါ ဖြစ်တယ်။
 omajMImSi9d_n_Yt0cFaVQ Route compare က နှစ်ဘက်လုံးက `norm_route` နဲ့ pass လုပ်တယ်။Default implementation က destination prefix ကို network address မှာ mask လုပ်ပြီး၊ unspecified preferred source ကို `None` သို့ fold လုပ်တယ်；Linux က metric `0` ကို kernel default priority `1024` သို့ fold လုပ်တယ်၊ ဒါကြောင့် Linux မှာ `metric: 0` ဆိုတာ default priority ပဲဖြစ်တယ်၊ wildcard မဟုတ်ဘူး။Implementation က idempotent ဖြစ်ရမယ်၊ နဲ့ `add_route`、`del_route`、`route_li` တွေက same form ကိုသုံးရမယ်။
-quZ91vHVCdtKrceCj-MpLQ # Control plane snapshot
+quZ91vHVCdtKrceCj-MpLQ # ကွန်ရိုင်း ပလိန်း ဆနက်ရှပ်
 NIRUvE8B59KiCQIUYwjZJw `CtlCache` က device တစ်ခုမှာ install လုပ်ထားတဲ့ address နှင့် route တွေကို store လုပ်ထားတယ်၊ ဒါကြောင့် `TunCtl::addr_li` နှင့် `TunCtl::route_li` တွေက kernel ကို ခါတိုင်း ပြန်ဖတ်စရာမလိုတယ်။
 XBsuW3cGXeQgHp9UJZXgzA I က snapshot နှင့် identity rule တွေကိုသာ maintain လုပ်တယ်၊ system calls、errno idempotency နှင့် platform-specific normalization forms က backend မှာထားတယ်：
 DoOMO0zhpQrlMXa9kz9iLw Address တစ်ခုမှာ prefix တစ်မျိုးပဲ retain လုပ်တယ်；delete က address identity နဲ့ apply လုပ်တယ်၊ ဒီ address သက်ဆိုင်တဲ့ prefix forms အားလုံးကို clear လုပ်တယ်။
 L4dOWT7S84r0GrXfeQ0Wrg Default က destination prefix တစ်ခုမှာ route တစ်ခုပဲ retain လုပ်တယ်；Linux က managed routes ကို destination prefix နဲ့ metric နဲ့ differentiate လုပ်တယ်၊ macOS、Windows နှင့် emulated devices က destination prefix နဲ့ dedup လုပ်တယ်။
 duwKuHnHqrkAnsdz_KDhwg Kernel full-table override လုပ်ရင် exact duplicate items တွေကိုသာ remove လုပ်တယ်၊ ဒါကြောင့် kernel မှာ same destinationနဲ့ multiple metric ရှိတဲ့ routes တွေက backend က old rows တွေကို delete လုပ်မချင်းအထိ visible ဖြစ်နေဆဲဖြစ်တယ်။
 Y9UOcfDgpV3Za9Ua_Vne3A Address delete လုပ်ပြီးရင်၊ ဒီ address ကို pin လုပ်ထားတဲ့ routes တွေက preferred source ကိုသာ clear လုပ်တယ်၊ row ကိုယ်တိုင်က retain လုပ်တယ်။
-Hwc5yiRZ1z5AlRCPT6KZVg # Virtual network lifecycle
+Hwc5yiRZ1z5AlRCPT6KZVg # ဗီကျူးအယ် ကွန်ရက် လော့ဖိုင်ဗတ်
 BoBdOb1dvggVyt2xg679Ew `Vnet` က attach、receive、send polling နှင့် detach ဆိုတဲ့ stage ဉါးခုကို specify လုပ်တယ်။Control handle က per-call pass လုပ်တာဖြစ်ပြီး network မှာ store မလုပ်ဘူး၊ ဒါကြောင့် network က device lifetime ထက်ရှည်တဲ့ handle ကို hold မလုပ်နိုင်ဘူး။
 TlaDu1IjIFtZJlo1Gw2RZA `VnetSpec` က declare လုပ်ထားတဲ့ header reserve、tail reserve နှင့် MTU တွေက `TunCfg` နဲ့ configure လုပ်ထားတဲ့ values ထက် မကြီးသင့်ဘူး。Receive buffer geometry က device က decide လုပ်တယ်；`run_pinned` က device ကို မဖွင့်ခင် wider declarations တွေကို reject လုပ်တယ်၊ `serve_local` က `TunCfg` ရှိမလို့ compare လုပ်ဖို့မရဘူး၊ caller က responsible ဖြစ်တယ်။
 1WUqGHIjfp2bnjGYM5leeg # Packet descriptor နှင့် address type
@@ -4276,7 +4276,7 @@ n4-SNsNa_IVI69W5Y_OLCg Async control submission port။`submit` က command တ�
 v4R26x2j6U7s7ZrRhdnIHQ # `CtlCache`
 BPVpArCfnOq34sbkAnWgtw Backend shared address နှင့် route snapshot။`addr_li` / `route_li` တွေက sorted deduplicated read-only lists ပြန်လုပ်တယ်；`replace_addr_li` / `replace_route_li` တွေက kernel full-tableနဲ့ override လုပ်တယ်；`record_addr` / `forget_addr` တွေက address identity နဲ့ prefix တစ်ခုကို maintain လုပ်တယ်၊ `addr` က ဒီ address ရဲ့ first form ကို take လုပ်တယ်၊ `contains_addr` က exact form ရှိမရှိ check လုပ်တယ်；`record_route` / `forget_route` တွေက destination prefix နဲ့ route တစ်ခုကို maintain လုပ်တယ်၊ `record_route_at` / `forget_route_at` တွေက Linux ဟာ destination prefix နဲ့ metric နဲ့ maintain လုပ်ဖို့အတွက်；`route_other_metric` က same destinationနဲ့ different metric ရှိတဲ့ old rows တွေကို find လုပ်တယ်；`clear_pref_src` က address delete လုပ်ပြီးရင် pinned routes ရဲ့ preferred source ကို clear လုပ်တယ်။System calls နှင့် errno handling က ဒီ type ထဲမှာ မပါဝင်ဘူး။
 _Txdza-HoQb3afgM6gdm1A # `CtlCmd`
-DkyRsykDlHKcDPwSx5P28A Control command enum：`SetMtu`、`AddAddr`、`DelAddr`、`SyncAddrList`、`AddRoute`、`DelRoute`、`SyncRouteList`။
+DkyRsykDlHKcDPwSx5P28A ကွန်ရိုင်း အမိန့် enum: `SetMtu`၊ `AddAddr`၊ `DelAddr`၊ `SyncAddrList`၊ `AddRoute`၊ `DelRoute`၊ `SyncRouteList`။
 maC6NzArjlfk2CfNvbqYwg # `TunPkt`
 bKb29b09mTaKalVRNvJggw Single packet header/tail in-place edit interface။Each operation က either success ဖြစ်မလို့မဟုတ်ရင် packet ကို unchanged ထားတယ်：reserve မလုံလောက်ရင် `false` သို့မဟုတ် `None` ပြန်လုပ်တယ်၊ payload ကို truncate မလုပ်ဘူး။
 5aAMWGBXU9naOP-LJH2MEQ # `TunBatch`
@@ -5106,7 +5106,7 @@ xji51bYFNmwTu-ZWc6-VJw # itun_trait
 3Xhn02TWDOvA2aCRns5w1g පිරිසිදු IPv6 අතථ්‍ය ජාල කාඩ්පතක දත්ත තලය සහ පාලන තලය අතර ගිවිසුම් ස්ථරය.
 Dxjj1UQRUo_KHxoTjez3zw වේදිකා පසුතල, packet processing engine සහ ඉහළ තලයේ අතථ්‍ය ජාලය යන සියල්ල මෙහි අර්ථ දක්වා ඇති වර්ග සහ trait මත පමණක් රඳා පවතී; එබැවින් සෑම ස්ථරයක්ම එක් වරක් පමණක් ක්‍රියාත්මක කළ යුතු අතර, යටින් ඇත්තේ Linux TUN, macOS `utun`, Wintun හෝ memory mock device එකක්ද යන්න දැනගැනීම අවශ්‍ය නොවේ.
 tll2PszhJsTDkZlC4dvHgQ මෙම crate එක device, buffer හෝ runtime එකක් නොදරයි; අතථ්‍ය ජාලය peer වෙත ලිපිනකරණය කරන ආකාරයද නියම නොකරයි.
-Avft9UAgg1OMHhFrEuJTcw සියලුම async method `අමු `impl Future` එකක් return කරන අතර, පැහැදිලි `use<..>` capture list එකක් සහිතය; `dyn`, boxed future හෝ `Send` constraint නොමැත: runtime එක thread එකකට core එකක් තනිව භාවිත කරන බැවින් future එකට සම්පූර්ණ කාලය තුළ `!Send` borrow එකක් දරාගත හැක.
+Avft9UAgg1OMHhFrEuJTcw සියලුම අසමතකාල ක්‍රියා පටිපාටි ඉරහැරි `impl Future` ආපසු ලබා දේ; ස්පෘෂ `use<..>` ග්‍රහණ ලැයිස්තුවක් ඇත. `dyn`, බොක්ස් කරන future හෝ `Send` බලපෑම් නොමැත: රන්තායිම් ත්‍රෙඩයකට කොරයක් වෙන් කර ඇති බැවින්, future මුළු කොටසක්ම `!Send` උපයෝගිතාව රඳවාගත හැක.
 DzzedLtQehuvlq8925quUQ # මූලික හැකියාවන්
 V_i6rnxlgJ3Q2PpoD1vruQ # ශුන්‍ය-පිටපත් packet සහ batch
 b1X3lXwQRNfXZK8BuBoyPA `TunPkt` එක payload ඉදිරියෙන් සහ පසුපසින් ලියහැකි ඉඩක් රඳවා තබයි: encapsulation header, AEAD nonce සහ auth tag එකම තැන කියවීම/ලිවීම සිදු වන අතර payload bytes එකක්වත් ගෙන යන්නේ නැත.
@@ -5167,7 +5167,7 @@ n4-SNsNa_IVI69W5Y_OLCg Async control submission port. `submit` එක command �
 v4R26x2j6U7s7ZrRhdnIHQ # `CtlCache`
 BPVpArCfnOq34sbkAnWgtw Backend එකට පොදු address සහ route snapshot. `addr_li` / `route_li` sorted සහ deduped read-only list එකක් return කරයි; `replace_addr_li` / `replace_route_li` kernel full-table overwrite භාවිත කරයි; `record_addr` / `forget_addr` address identity අනුව prefix එකක් නඩත්තු කරයි; `addr` එක එම address එකේ පළමු shape එක ගනී; `contains_addr` exact shape එක පවතීද යන්න තීරණය කරයි; `record_route` / `forget_route` destination prefix අනුව route එකක් නඩත්තු කරයි; `record_route_at` / `forget_route_at` Linux එකට destination prefix සහ metric අනුව නඩත්තු කිරීමට ලබා දේ; `route_other_metric` එකම destination සහ වෙනත් metric ඇති පැරණි row සොයයි; `clear_pref_src` address එක delete කළ පසු pinned routes හි preferred source clear කරයි. Syscalls සහ errno handling මෙම type එකට අයත් නොවේ.
 _Txdza-HoQb3afgM6gdm1A # `CtlCmd`
-DkyRsykDlHKcDPwSx5P28A Control command enum: `SetMtu`, `AddAddr`, `DelAddr`, `SyncAddrList`, `AddRoute`, `DelRoute`, `SyncRouteList`.
+DkyRsykDlHKcDPwSx5P28A පාලන අණ enum: `SetMtu`, `AddAddr`, `DelAddr`, `SyncAddrList`, `AddRoute`, `DelRoute`, `SyncRouteList`.
 maC6NzArjlfk2CfNvbqYwg # `TunPkt`
 bKb29b09mTaKalVRNvJggw Single packet එකක header/tail in-place edit interface. සෑම operation එකක්ම සාර්ථක විය යුතුය, නැතහොත් packet එක නොවෙනස්ව තබයි: reservation ප්‍රමාණවත් නොවූ විට `false` හෝ `None` return කරන අතර payload කිසිවිටෙකත් truncate නොකරයි.
 5aAMWGBXU9naOP-LJH2MEQ # `TunBatch`
@@ -5933,7 +5933,7 @@ oY7sYeScD7cPGOjMjjpeMQ `sync_addr_li` และ `sync_route_li` คือกา�
 omajMImSi9d_n_Yt0cFaVQ การเปรียบเทียบ route ทั้งสองฝั่งผ่าน `norm_route` ทั้งหมด Implementation โดย default จะ mask destination prefix เป็น network address และพับ preferred source ที่ไม่ได้ระบุเป็น `None`; Linux เพิ่มการพับ metric `0` เป็น priority default ของ kernel `1024`, ดังนั้น `metric: 0` บน Linux หมายถิง priority default ไม่ใช่ wildcard Implementation ต้องเป็น idempotent และให้ `add_route`, `del_route`, `route_li` ใช้รูปแบบเดียวกัน。
 quZ91vHVCdtKrceCj-MpLQ # Snapshot ของ control plane
 NIRUvE8B59KiCQIUYwjZJw `CtlCache` เก็บที่อยู่และ route ที่ติดตั้งแล้วของอุปกรณ์หนึ่งแห่ง ทำให้ `TunCtl::addr_li` และ `TunCtl::route_li` ไม่ต้องอ่าน kernel ทุกครั้ง。
-XBsuW3cGXeQgHp9UJZXgzA มัน只管รักษา snapshot และ identity rule ส่วน system call, idempotency ของ errno และรูปแบบ normalization ของแต่ละแพลตฟอร์มอยู่ในบัคเอนด์:
+XBsuW3cGXeQgHp9UJZXgzA มันดูแลรักษาเฉพาะสแนปชอตและกฎระบุตัวตนเท่านั้น ส่วนการเรียกใช้ระบบ ความเป็น idempotent ของ errno และรูปแบบที่ปรับให้เป็นมาตรฐานของแต่ละแพลตฟอร์มจะถูกจัดการไว้ที่ส่วนหลัง:
 DoOMO0zhpQrlMXa9kz9iLw ที่อยู่หนึ่งแห่งคงเหลือ prefix เพียงชนิดเดียว; การลบทำโดยอิงตาม identity ของที่อยู่ ลบทุกรูปแบบ prefix ของที่อยู่นั้น。
 L4dOWT7S84r0GrXfeQ0Wrg โดย default destination prefix หนึ่งแห่งคงเหลือ route เพียงหนึ่งสาย; route ที่ถูกจัดการบน Linux แยกตาม destination prefix บวก metric, macOS, Windows และอุปกรณ์จำลอง dedupe ตาม destination prefix。
 duwKuHnHqrkAnsdz_KDhwg เมื่อ overwrite ตารางทั้งใบจาก kernel จะลบเฉพาะรายการที่ซ้ำสมบูรณ์ ดังนั้น route ที่มี destination เดียวกันแต่ metric หลายค่าใน kernel ยังมองเห็นอยู่ จนกว่าบัคเอนด์จะลบแถวเก่า。
@@ -6056,7 +6056,7 @@ yw2Fe-r7r3_liIkZqflUzA Synchronous control handle. Ipinapamahagi ng `apply_cmd` 
 qBPLXOgWXwCYp88ErEl20A # `CtlSink`
 n4-SNsNa_IVI69W5Y_OLCg Asynchronous control submission interface. Isinusumite ng `submit` ang isang command at natatapos ito pagkatapos itong i-apply ng device; ang iba pang method ay mabilis na wrapper para sa magkakatulad na pangalan na operasyon ng `TunCtl`. Ang full-table synchronization ay reconciliation din ng buong device, kaya kapag maraming network ang nagbabahagi ng isang device, dapat magdagdag at mag-alis nang paisa-isa.
 v4R26x2j6U7s7ZrRhdnIHQ # `CtlCache`
-BPVpArCfnOq34sbkAnWgtw Snapshot ng address at route na magkakasamang ginagamit ng mga backend. Nagbabalik ang `addr_li` / `route_li` ng read-only na listahan na pinagsunud-sunod at inalis ang duplicate; pinapalitan ng `replace_addr_li` / `replace_route_li` ang nilalaman gamit ang buong kernel table; pinapanatili ng `record_addr` / `forget_addr` ang isang prefix ayon sa identity ng address, kinukuha ng `addr` ang unang anyo para sa address na iyon, at tinutukoy ng `contains_addr` kung umiiral ang eksaktong anyo; pinapanatili ng `record_route` / `forget_route` ang isang route ayon sa destination prefix, at ginagamit ang `record_route_at` / `forget_route_at`
+BPVpArCfnOq34sbkAnWgtw Backend shared address at routing snapshot. `addr_li` / `route_li` ay nagbabalik ng nakaayos at deduplicated na read-only list; `replace_addr_li` / `replace_route_li` ay gumagamit ng buong table mula sa kernel para mag-overwrite; `record_addr` / `forget_addr` ay nagpapanatili ng prefix batay sa pagkakakilanlan ng address, kinukuha ng `addr` ang unang shape ng address na iyon, at sinusuri ng `contains_addr` kung umiiral ang eksaktong shape; `record_route` / `forget_route` ay nagpapanatili ng isang route batay sa destination prefix, habang ang `record_route_at` / `forget_route_at` ay para sa Linux upang magdagdag ng metric batay sa destination prefix; hinahanap ng `route_other_metric` ang lumang entry na may parehong destination ngunit ibang metric; at nililinis ng `clear_pref_src` ang naka-pin na preferred source ng route matapos mabura ang address. Ang mga system call at paghawak sa errno ay hindi sakop ng type na ito.
 _Txdza-HoQb3afgM6gdm1A # `CtlCmd`
 DkyRsykDlHKcDPwSx5P28A Enumerasyon ng mga control command: `SetMtu`, `AddAddr`, `DelAddr`, `SyncAddrList`, `AddRoute`, `DelRoute`, `SyncRouteList`.
 maC6NzArjlfk2CfNvbqYwg # `TunPkt`

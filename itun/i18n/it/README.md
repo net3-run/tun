@@ -58,7 +58,7 @@ Corrispondenza tra numero di code e numero di core:
 
 La chiave di routing del fan-out è un hash del 5-tupla unidirezionale; i due direzioni della stessa connessione cadono su core diversi, quindi lo stato per flusso va mantenuto separatamente per direzione.
 
-Quando il canale della链路 fan-out è pieno, si tratta come drop sulla NIC, senza bloccare il core di controllo. Le risposte in uplink occupano al massimo circa `64 - 64/(n_core+1)` per batch, lasciando spazio per l'uscita del core stesso.
+Quando il canale del percorso di fan-out è pieno, si gestisce come drop a livello NIC, senza bloccare il core di controllo. Ogni batch di risposte in uplink occupa al massimo circa `64 - 64/(n_core+1)`, lasciando spazio all'uscita di questo stesso core.
 
 Le uscite di collegamento diretto, owner del fan-out e core di lavoro sono pollate in modo concorrente con ricezione/downstream: anche quando `poll_tun_tx` resta `Pending` a lungo, si continua a ricevere pacchetti e a rispondere all'arresto; deve essere cancellabile. Dopo `Ok(0)`, il ri-polling avviene al prossimo evento di ricezione, risposta o downstream.
 

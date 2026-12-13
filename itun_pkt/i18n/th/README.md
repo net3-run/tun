@@ -26,9 +26,9 @@ ${ ./bench.md }
 
 `Ipv6View::parse` ตรวจขอบเขต IPv6 header ขนาดคงที่หนึ่งครั้ง แล้วตัด view ให้ตรงกับความยาว payload ที่ประกาศใน header; คืนค่า `None` หาก version ไม่ใช่ 6 หรือความยาวที่ประกาศเกินบัฟเฟอร์
 
-`flow_hash` hash เฉพาะฟิลด์ที่ไม่เปลี่ยนตามแพ็กเก็ตใบเดียว: flow label, ไอดีต้นทาง/ปลายทาง, next header และพอร์ต TCP/UDP/SCTP ที่紧跟หลัง header ขนาดคงที่ ความยาว payload, traffic class และ hop count ไม่เกี่ยวข้อง ดังนั้นแพ็กเก็ตขนาดต่างกันใน flow เดียวจะตกในคิวเดียวกัน
+`flow_hash` จะแฮชเฉพาะฟิลด์ที่ไม่เปลี่ยนแปลงตามแต่ละแพ็กเก็ต ได้แก่ flow label, ที่อยู่ต้นทาง/ปลายทาง, next header รวมถึงพอร์ต TCP/UDP/SCTP ที่อยู่ติดกับ fixed-length header ทันที ส่วน payload length, traffic class และ hop count จะไม่ถูกนำมาคำนวณ ดังนั้นแพ็กเก็ตขนาดต่างๆ ของโฟลว์เดียวกันจึงถูกจัดลงคิวเดียวกัน
 
-การอ่านพอร์ตต้องการให้ transport header 紧跟 header ขนาดคงที่; เมื่อมี extension header `src_port` และ `dst_port` คืนค่า `None` ไม่ทำ header walk
+การอ่านพอร์ตกำหนดให้ transport header ต้องอยู่ติดกับ fixed-length header ทันที หากมี extension header อยู่ `src_port` และ `dst_port` จะคืนค่า `None` โดยไม่มีการเลื่อนตำแหน่ง header
 
 `should_keep` กรองตามไIDIปลายทางเท่านั้น เพราะไIDIปลายทางกำหนดว่าแพ็กเก็ตส่งมาหาโฮสต์นี้หรือไม่ `FilterCfg::strict` โยนทั้ง `fe80::/10` และ `ff00::/8`; แพ็กเก็ตที่ไม่ใช่ IPv6 โยนเสมอ
 

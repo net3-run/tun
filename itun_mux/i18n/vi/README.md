@@ -20,7 +20,7 @@ Trong cùng một tuyên bố, một địa chỉ chỉ giữ tiền tố rộng
 
 `ClaimTable::upsert` thực hiện toàn bộ kiểm tra trước, sau đó ghi nhận một lần:
 
-- Địa chỉ phải có thể tuyên bố; địa chỉ liên kết cục bộ, đa播, vòng lặp và không xác định sẽ trả về `NotSupported`.
+- Địa chỉ phải có thể khai báo; các địa chỉ chỉ liên kết, đa hướng, vòng lặp và chưa chỉ định sẽ trả về `NotSupported`.
 - Nguồn ưu tiên của định tuyến phải thuộc địa chỉ của mạng này, nếu không sẽ trả về `Conflict`. Kernel sẽ gỡ nguồn ưu tiên của định tuyến khi địa chỉ biến mất; nếu mạng khác xóa địa chỉ đó sẽ khiến bản tuyên bố này vĩnh viễn tiến trước thiết bị, và không có gia tăng nào sau đó có thể sửa được.
 - Tuyên bố mới không được chồng lấn địa chỉ, tiền tố định tuyến của các mạng còn lại, nếu không sẽ trả về `Conflict`; tuyên bị từ chối sẽ không ghi nhận một phần.
 

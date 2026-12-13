@@ -185,7 +185,7 @@ GRO와 mux가 공유하는 플로우 아이덴티티입니다. `FlowKey::new(src
 ### 체크섬 도우미 함수
 
 - `inet_csum(data, initial)`: 바이트 구간을 RFC 1071에 따라 호출자의 64비트 초기 합에 누적합니다.
-- `csum_fold(acc)`: 64비트 누적기를 16비트 1의补 합으로 폴딩합니다.
+- `csum_fold(acc)`：64비트 누적기를 16비트 1의 보수 합으로 축소합니다.
 - `ipv6_pseudo_sum(src, dst, l4_len, proto)`: IPv6 가상 헤더의 부분 합입니다.
 - `compute_partial_csum(...)`: 오프로드 디바이스가 바로 이어서 계산할 수 있는 체크섬 시드를 반환합니다.
 

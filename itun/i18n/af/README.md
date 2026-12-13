@@ -15,7 +15,7 @@ ${ ./bench.md }
 - [itun_trait](https://crates.io/crates/itun_trait): IPv6-toestelbeheer, dinamiese adres/roetewisselings, `TunQueue`- en `Vnet`-assinkontrakte.
 - [itun_pkt](https://crates.io/crates/itun_pkt): Null-opgepoefde enkelkern-`PktPool` (standaard 128 byte kop-reservering en 32 byte stert-reservering), IPv6-ontleding en -filtering, RFC 1071-sommetalle en GRO/GSO-enjin.
 - [itun_linux](https://crates.io/crates/itun_linux): `IFF_MULTI_QUEUE` onafhanklike wagtye per kern, `IFF_VNET_HDR` TCP/UDP GSO/GRO-uitskakeling, `AF_NETLINK`-beheer en `IFA_F_NODAD`.
-- [itun_mac](https://crates.io/crates/itun_mac): `utun` saam met `recvmsg_x` / `sendmsg_x`-gevektorde批量 TX/RX en BSD `ioctl` / `PF_ROUTE`.
+- [itun_mac](https://crates.io/crates/itun_mac)：`utun` in kombinasie met `recvmsg_x` / `sendmsg_x` vir bulk-vektoriseerde stuur- en ontvangoperasies en BSD `ioctl` / `PF_ROUTE`.
 - [itun_win](https://crates.io/crates/itun_win): Wintun gedeelde-geheue-ring gekoppel aan IOCP vir pakkets wagting, IP Helper geconfigureer met `DadTransmits = 0`.
 - [itun_mock](https://crates.io/crates/itun_mock): Privilege-vrye, deterministiese, tweerigting-simulering-netwerkkaart.
 - [itun_mux](https://crates.io/crates/itun_mux): Voorskoot-oorlaptingverifikasietabel, minimale beheer-deltas en enkelkern-vloei-bewaar-afleier (standaard geaktiveer met die `mux`-eigenskap).

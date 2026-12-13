@@ -2,9 +2,9 @@
 
 ![Hostlar üzrə uçdan-uca loopback ötürmə qabiliyyətinin müqayisəsi](https://x-0.kdns.fr/OWFovag5BN3t51HHkZ2RyLwCqYwA7O_OYCSRHV1uBCI)
 
-Vahid: Gbps; paket emalı bütün paket emalı ssenarilərinin həndəsi ortası,分流 iki ssenarinin həndəsi ortası kimi götürülür.
+Vahid: Gbps; paket emalı üçün bütün paket emalı ssenarilərinin həndəsi ortası, trafik bölüşdürməsi üçün isə iki ssenarinin həndəsi ortası götürülür.
 
-| Host | Platforma | Paket emalı |分流 | Loopback |
+| Host | Platforma | Paket emalı | Trafik bölüşdürməsi | Dövrə |
 | --- | --- | ---: | ---: | ---: |
 | 6t | linux/aarch64 | 20.34 | 4.50 | 14.59 |
 | c1 | linux/x86_64 | 72.48 | 30.11 | 69.79 |

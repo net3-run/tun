@@ -12,7 +12,7 @@ ${ ./bench.md }
 
 ## Core Capabilities
 
-### Zero-Clear Buffers
+### ශුන්‍ය-කරන බෆරය
 
 `PktPool` packets වලට අවශ්‍ය size tiers 4 කෙකට `hio_buf::BufPool` narrow කරයි; `alloc_one` කින් allocation එක සම්පූර්ණ වේ.
 
@@ -22,7 +22,7 @@ Head සහ tail reserves pointer offsets වේ: `push_head` / `pull_head`, `pu
 
 Default head reserve 128 bytes, tail reserve 32 bytes, batch එකකට slots 64 pre-allocate කරයි. `block_byte` දී ඇති geometry fit වන pool block size return කරයි; `block_cap` එම block හි head/tail reserves ඉවත් කළ පසු payload capacity return කරයි; `cfg_fits_block` receive geometry maximum pool block (IPv6 fixed header ඇතුළුව) අතරට fit වන්නේදැයි check කරයි; `max_block_byte` pool block maximum return කරයි.
 
-### Parsing and Filtering
+### විශ්ලේෂණය සහ පෙරීම
 
 `Ipv6View::parse` fixed-length IPv6 header එකට boundary check එකක් කරයි, header හි declare කළ payload length අනුව view clip කරයි; version 6 නොවන විට හෝ declared length buffer එක ඉක්මවා ගිය විට `None` return කරයි.
 
@@ -182,7 +182,7 @@ Single `gso_split` expansion හි segment limit, fixed 2048.
 
 Batch එකේ GSO හෝ pending checksum packets සියල්ල direct wire-ready regular packets වලට rewrite කරයි. Offload packets නොමැති විට overhead packet එකකට descriptor check එකක් පමණි.
 
-### Checksum Helper Functions
+### සත්‍යාපන සහායක ශ්‍රිත
 
 - `inet_csum(data, initial)`: RFC 1071 අනුව byte range එකක් caller හි 64-bit initial sum එකට accumulate කරයි.
 - `csum_fold(acc)`: 64-bit accumulator 16-bit one's complement sum එකට fold කරයි.
@@ -193,7 +193,7 @@ Batch එකේ GSO හෝ pending checksum packets සියල්ල direct wi
 
 `IPV6_HDR_LEN` 40; `PROTO_TCP`, `PROTO_UDP`, `PROTO_ICMPV6` 6, 17, 58 වන අතර, packet construction සහ parsing decisions සඳහා භාවිතා වේ.
 
-### Geometry and Filtering Helper Functions
+### ජ්‍යාමිතික සහ පෙරීමේ සහායක ශ්‍රිත
 
 - `block_byte(headroom, tailroom, mtu)`: දී ඇති geometry fit වන pool block byte count return කරයි; fit නොවන විට `None` return කරයි.
 - `block_cap(headroom, tailroom, mtu)`: එම pool block හි head/tail reserves ඉවත් කළ පසු payload capacity return කරයි; fit නොවන විට `None` return කරයි.
@@ -201,7 +201,7 @@ Batch එකේ GSO හෝ pending checksum packets සියල්ල direct wi
 - `max_block_byte()`: Pool block maximum.
 - `should_keep(pkt, cfg)`: Packet එක retain කළ යුතු දැයි parse කර නිර්ණය කරයි; `FilterCfg::strict()` link-local සහ multicast destination addresses drop කරයි.
 
-### Test Packet Builders
+### පරීක්ෂණ ගොඩනැගුම්කරු
 
 `test-util` feature `udp6`, `udp6_flow`, `tcp6`, සහ `echo_swap` export කරයි. සියවස් checksum-correct packets generate කර, tests, examples, සහ benchmark suites සඳහා reuse සඳහා; release build වලට ඇතුළත් නොවේ.
 
@@ -211,6 +211,6 @@ Batch එකේ GSO හෝ pending checksum packets සියල්ල direct wi
 - [hio_buf](https://crates.io/crates/hio_buf): Page-aligned block pool සහ size tiering.
 - [ihash](https://crates.io/crates/ihash): Flow hashing.
 
-## Performance Evaluation Details
+## කාර්යසාධන ඇගයීමේ විස්තර
 
 ${ ./bench/detail.md }

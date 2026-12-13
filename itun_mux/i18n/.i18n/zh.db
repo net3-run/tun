@@ -204,7 +204,7 @@ yGVI8BzvRiO1PN3kefiUsg use core::error::Error;
 FJJeJKEM-StHfO64Zy2pcA use itun_mux::{ClaimTable, MuxClaim, MuxRouter};
 noKudZnxkOusjfP3oPAnDA use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, PROTO_UDP, PktBatch, PktPool};
 ZcNCTMjtmL9N1WuxlKd_lw use itun_trait::{Ipv6Cidr, Ipv6Route, NetId, TunBatch, TunError, TunPkt};
-FIaKMfuCu_sJFmkKooNYWQ //// Konstrueer 'n IPv6/UDP-pakket; stroomverdeling lees slegs adresse en toets nie oordraglaag-kontrolesomme nie.
+FIaKMfuCu_sJFmkKooNYWQ /// Konstrueer 'n IPv6/UDP-pakket; stroomverdeling lees slegs adresse en toets nie oordraglaag-kontrolesomme nie.
 7wZjjsGjqKUHsjCQkcQOUA fn udp_packet(src: Ipv6Addr, dst: Ipv6Addr, payload: &[u8]) -> Vec<u8> {
 VhxFoBrTgpANvSv6-uc4JA let l4_len = 8 + payload.len();
 OjaD50nvH9NgzvPLqJWN8w let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];
@@ -3928,7 +3928,7 @@ jPA9Zfj4I8osSL6qvhWk5g Ní mór seachtracha ná réamhshuiteacha rúta na ndáil
 ZxGE2d5lUVztIbcZAbMnfA Má athraíonn seachtrach a réamhshuiteach, déanfar gach rúta atá seanaithe a athscríobh chomh maith, ionas go mbainfidh an bunphrím a bhuachaill tar éis an seachtraigh a chur ar ais; nuair a dhíoltar seachtrach go buan, glanfaidh na rútaí atá seanaithe ag an líonra an bunphrím.
 iS9ud2EKIUpbu-w5Wt1lqg # An t-athrú is lú agus deisiú theip
 IFPFgeN6VwY9AyYvw2yqFA Ní iompraíonn `MuxDelta` ach earráin a athraíonn go díreach: seachtracha a chur leis nó a dhíol, rútaí a chur leis nó a dhíol, MTU nua is lú, nó comhartha "go bhfuil an líonra deireanach a d'fhág MTU imithe."
-Y54elV-pmrsDDbelM6-bJg Deighiltear an t-athrú arís ar an lámhínne feiste síncrona, agus an tríú comhghrád é an MTU nuair a oscailtear an feiste: nuair a imíonn an líonra deireanach a d'fhág MTU, úsáidtear é chun an cóimhéad a athchóiriú.
+Y54elV-pmrsDDbelM6-bJg `ClaimTable::sync_ctl` athshocraíonn an t-incheadú incheadaithe ar lámhán an gléis shíncrithe, agus is é an tríú paraiméadar é MTU an ghléis nuair a osclaítear í: nuair a fhágann an ngréasán deireanach a d'ghléidigh MTU é, úsáidtear é chun athsholáthú a dhéanamh.
 X23VWID5B6KC1sWCj8pkpA Sula deighiltear, seiceáiltear go bhfuil an t-athrú fós ag tarraingt leis an tábla reatha, MTU a roinnt san áireamh. Má ghin dáil nua t-athrú in aghaidh ama, cealaíonn an t-athrú sean `Superseded`, ní chuirfidh sé an feiste ar ais go staid sheanduine.
 HZGwOm5lZogmHYO8SOmfSQ Cuirtear seachtracha agus rútaí i bhfeidhm ar dtús, agus MTU ag an deireadh; má dhiúltaíonn an feiste MTU ar bith, ní chuirfidh sé seachtracha ná rútaí an athraithe chéanna i gcónaí.
 6xdG8bZnpQRCS-txkmERBQ Díoltar sula gcuirtear leis, ní bhainfidh seachtrach le dhá thine gan mhian; earráin atá imithe ar an bhfeiste déanta astu, mar sin is idempótach é an t-athrú céanna a deighil arís.
@@ -4091,7 +4091,7 @@ jPA9Zfj4I8osSL6qvhWk5g Chan fhaighear còmhdach eadar an dearbhadh ùr agus seò
 ZxGE2d5lUVztIbcZAbMnfA Nuair a dh'atharraicheas ro-ràin seòladh, sgrìobhadh e slighean a tha ga chumail còmhla, gus am bi tùs-toisich a' tilleadh nuair a thèid an seòladh a chur air ais; nuair a nìthear seòladh air a bhrath, glanidh slighean an lìonra tùs-toisich aca.
 iS9ud2EKIUpbu-w5Wt1lqg # An t-àiche as lugha agus dèanamh cinnteach far a bheil call
 IFPFgeN6VwY9AyYvw2yqFA Chan eil `MuxDelta` a' giùlan ach na nì a dh'fhuair atharrachadh fhèin: seòladaichean is slighean air an cur ris no air an toirt air falbh, MTU as ìsle ùr, no comharra gu bheil "an lìonra mu dheireadh a tha a' dearbhadh MTU air falbh".
-Y54elV-pmrsDDbelM6-bJg A' nochdadh an àiche air làimhseachadair inneal co-sheòmailteach, 's e MTU an inneal nuair a chaidh fosgladh a' chiad pharamadair: nuair a dh'fhalbhas an lìonra mu dheireadh a tha a' dearbhadh MTU, thathar ga chleachdadh airson ath-nuadhachadh.
+Y54elV-pmrsDDbelM6-bJg `ClaimTable::sync_ctl` a' rìghead an t-ath-nuadhachadh gu làmh-innse an uidheim sioncronachaidh, 's e an treas paramadair an MTU nuair a chaidh an t-uidheam fhosgladh: nuair a dh'fhàgas an lìonra mu dheireadh a dhearbh an MTU, thèid a chleachdadh gus a chur air ais.
 X23VWID5B6KC1sWCj8pkpA Anns an ath-ghiùlan, thathar a' dearbhadh gun deach an t-àiche a choimhead ri cruinneachadh an-dràsta, a' gabhail a-steach MTU ro-innleachd. Ma gheibhear àiche ùr bhon a chaidh dearbhadh a dhèanamh an eadar-ama, a' cur air ais `Superseded` an àiche seana, gun a bhith a' putadh an inneal air ais don stàtdh sheann.
 HZGwOm5lZogmHYO8SOmfSQ A' cur seòladaichean is slighean air an cridhe an toiseach, MTU mu dheireadh; nuair a dh'fhaighes an inneal MTU, chan eil seòladaichean is slighean an àiche aig an aon àm air an suidheachadh.
 6xdG8bZnpQRCS-txkmERBQ Tha toirt air falbh ro cur ris, cha b' eil seòladh a' nochdadh dà thursan; tha nì aig an inneal mu thràth ga leum, mar sin tha ath-ghiùlan an aon àiche cumantas.
@@ -5257,7 +5257,7 @@ yGVI8BzvRiO1PN3kefiUsg use core::error::Error;
 FJJeJKEM-StHfO64Zy2pcA use itun_mux::{ClaimTable, MuxClaim, MuxRouter};
 noKudZnxkOusjfP3oPAnDA use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, PROTO_UDP, PktBatch, PktPool};
 ZcNCTMjtmL9N1WuxlKd_lw use itun_trait::{Ipv6Cidr, Ipv6Route, NetId, TunBatch, TunError, TunPkt};
-FIaKMfuCu_sJFmkKooNYWQ ///// Կազմում է IPv6/UDP փաթեթ։ Բաշխումը կարդում է միայն ֆորմաները, փոխանցման շերտի ստուգիչ գումարը չի ստուգում։
+FIaKMfuCu_sJFmkKooNYWQ /// Կազմում է IPv6/UDP փաթեթ։ Բաշխումը կարդում է միայն ֆորմաները, փոխանցման շերտի ստուգիչ գումարը չի ստուգում։
 7wZjjsGjqKUHsjCQkcQOUA fn udp_packet(src: Ipv6Addr, dst: Ipv6Addr, payload: &[u8]) -> Vec<u8> {
 VhxFoBrTgpANvSv6-uc4JA let l4_len = 8 + payload.len();
 OjaD50nvH9NgzvPLqJWN8w let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];
@@ -6072,7 +6072,7 @@ yGVI8BzvRiO1PN3kefiUsg use core::error::Error;
 FJJeJKEM-StHfO64Zy2pcA use itun_mux::{ClaimTable, MuxClaim, MuxRouter};
 noKudZnxkOusjfP3oPAnDA use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, PROTO_UDP, PktBatch, PktPool};
 ZcNCTMjtmL9N1WuxlKd_lw use itun_trait::{Ipv6Cidr, Ipv6Route, NetId, TunBatch, TunError, TunPkt};
-FIaKMfuCu_sJFmkKooNYWQ //// IPv6/UDP პაკეტის შექმნა; განაწილება მხოლოდ მისამართებს კითხულობს, ტრანსპორტის სიბრტყის კონტროლის ჯამს არ ამოწმებს.
+FIaKMfuCu_sJFmkKooNYWQ /// IPv6/UDP პაკეტის შექმნა; განაწილება მხოლოდ მისამართებს კითხულობს, ტრანსპორტის სიბრტყის კონტროლის ჯამს არ ამოწმებს.
 7wZjjsGjqKUHsjCQkcQOUA fn udp_packet(src: Ipv6Addr, dst: Ipv6Addr, payload: &[u8]) -> Vec<u8> {
 VhxFoBrTgpANvSv6-uc4JA let l4_len = 8 + payload.len();
 OjaD50nvH9NgzvPLqJWN8w let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];
@@ -8490,7 +8490,7 @@ JdkQzFesegYKYkD_YV_3_g Address သည် claimable ဖြစ်ရမည်။ l
 hEUEfQXBCosK8czwAefVyw Route ၏ preferred source သည် ဤ network ၏ address ဖြစ်ရမည်၊ အမှားဆိုရင် `Conflict` ကို return လုပ်သည်။ Address ပျောက်သွားသောအခါ kernel သည် route ၏ preferred source ကို release လုပ်မည်ဖြစ်သည်။ အခြား network က ထို address ကို remove လုပ်လိုက်လျှင် ဤ claim သည် device ထက် permanently ahead ဖြစ်သွားမည်ဖြစ်ပြီး၊ subsequent delta မည်သို့မျှ repair လုပ်၍မရပါ။
 jPA9Zfj4I8osSL6qvhWk5g အသစ် claim သည် အခြား network များ၏ addresses, route prefixes နင့် overlap မရှိရပါ။ အမှားဆိုရင် `Conflict` ကို return လုပ်သည်။ ငြင်းပယ်ခံရသော claim သည် partially apply မဖြစ်ပါ။
 ZxGE2d5lUVztIbcZAbMnfA Address ၏ prefix ပြောင်းလဲလျှင် ၎င်းကို pin ထားသော routes များကို rewrite လုပ်ပြီး၊ address ပြန်တပ်သည့်အခါ preferred source ကို recover လုပ်သည်။ Address ကို permanently remove လုပ်သောအခါ၊ ဤ network ၏ ၎င်းကို pin ထားသော routes များ၏ preferred source များကို clear လုပ်သည်။
-iS9ud2EKIUpbu-w5Wt1lqg # Minimal Deltas and Failure Recovery
+iS9ud2EKIUpbu-w5Wt1lqg # အနည်းဆုံးတိုးချဲ့မှုနှင့် မအောင်မြင်ပါက ပြင်ဆင်ခြင်း
 IFPFgeN6VwY9AyYvw2yqFA `MuxDelta` သည် တကယ်ပြောင်းလဲသော entries များကိုသာ carry လုပ်သည်။ addresses/ routes များ add/remove၊ အသစ်သော minimum MTU၊ သို့မဟုတ် "MTU claim လုပ်ခဲ့သော နောက်ဆုံး network က ထွက်သွားပြီ" ဆိုသည့် flag။
 Y54elV-pmrsDDbelM6-bJg `ClaimTable::sync_ctl` သည် delta ကို synchronous device handle တွင် replay လုပ်သည်။ ဖုန်း ၃ သည် device open လုပ်ချိန်က MTU ဖြစ်သည်။ MTU claim လုပ်ခဲ့သော နောက်ဆုံး network က ထွက်သွားသောအခါ ၎င်းကို restore လုပ်ရန် အသုံးပြုသည်။
 X23VWID5B6KC1sWCj8pkpA Replay ခလက်သွားခင် delta သည် လက်ရှိ table နှင့် ကိုက်ညီနေဆဲဖြစ်ကြောင်း (shared MTU ပါဝင်) verify လုပ်သည်။ ဤကြားက အသစ် claim များက delta များ ထပ်ပေါ်လာခဲ့လျှင်၊ သဟယ် delta သည် `Superseded` ကို return လုပ်ပြီး device ကို သဟယ် state များသို့ push မလုပ်ပါ။
@@ -8498,7 +8498,7 @@ HZGwOm5lZogmHYO8SOmfSQ Addresses နှင့် routes များကို �
 6xdG8bZnpQRCS-txkmERBQ Delete များသည် add များက အရှေ့တွင် ဖြစ်ပြီး၊ address များသည် transiently နှစ်ကြိမ် ပေါ်မလာပါ။ Device က မှတ်သားထားပြီးသော entries များကို skip လုပ်သည်၊ ထို့ကြောင့် တစ်ခုတည်းသော delta ကို replay လုပ်ခြင်းသည် idempotent ဖြစ်သည်။
 edNSD9A5eRkq2qonaWDrpQ Address ကို delete လုပ်သောအခါ pinned routes များ၏ preferred source များကို clear လုပ်သည်၊ ထို့ကြောင့် routes snapshot ကို address phase ပြီးမှ read လုပ်ပြီး၊ subsequent adds များက ထို rows များကို rewrite လုပ်နိုင်သည်။
 6B0zsHCquBEtPUGUqD8DDg အဆင့်မည်သို့မျှ failure ဖြစ်လျှင် table ကို pending-repair အဖြစ် mark လုပ်သည်။ နောက်တစ်ကြိမ် claim ပြောင်းလဲသောအခါ current entries အားလုံးကို re-report လုပ်ပြီး၊ failed delta တွင် မပြီးဆုံးသော deletes များကို ချိတ်ထည့်သည်။ အမှားဆိုလျှင် detached network များ၏ addresses သို့မဟုတ် routes များသည် device ပေါ်တွင် permanently ကျန်ရှိနေမည်။
-TEXNQ8n8_NQrq2OywVnxKA `ClaimTable::submit` သည် asynchronous `CtlSink` မှတဆင့် submit လုပ်ပြီး，同一套 freshness validation နှင့် failure accounting ကို reuse လုပ်သည်။ `MuxDelta::submit` သည် table မရှိသော bare submit entry point ဖြစ်သည် - ၎င်းသည် device snapshot များကို compare လုပ်၍မရ၊ delta သည် current ဖြစ်နေဆဲကို verify လုပ်၍မရ၊ `ClaimTable` မရသော places များတွင်သာ သုံးသည်။
+TEXNQ8n8_NQrq2OywVnxKA `ClaimTable::submit` သည် async `CtlSink` ကိုတစ်ဆင့် တင်ပေးပြီး freshness စစ်ဆေးမှုနှင့် မအောင်မြင်မှု မှတ်တမ်းတင်မှု တစ်ခုတည်းကို ပြန်အသုံးပြုသည်။ `MuxDelta::submit` သည် table မရှိသည့်အခါ အခြေခံ တင်ပေးမှု entry point ဖြစ်သည်။ ၎င်းသည် device snapshot များကို နှိုင်းယှဉ်၍မရသကဲ့သို့ တိုးချဲ့မှုသည် လက်ရှိအခြေအနေနှင့် ကိုက်ညီနေသေးလားဟုလည်း စစ်ဆေး၍မရသဖြင့် `ClaimTable` ကိုရယူ၍မရသည့်နေရာများတွင်သာ အသုံးပြုနိုင်သည်။
 p7zi1cajn1reAxXOO5zzGQ # Lock-free Steering
 mdudsDRxuwMZAF2pMIOmkQ `MuxRouter` သည် prefix length အရ hash buckets တည်ဆောက်ပြီး၊ အရှည်ဆုံး prefix ကနေ အတိုဆုံးသို့ query လုပ်သည်။ တစ်ခုတည်းသော flow ၏ source address က destination prefix ထဲမပါလျှင်၊ matching network တွင်ပါဝင်ရမည်။
 H9xxzcq5IJb86kzidaclvQ TX/RX paths နှစ်ခုလုံး lock မယူ၊ atomic variables မကြည့်၊ per-packet heap allocation မလုပ်၊ intermediate staging batches မသွား -
@@ -8549,7 +8549,7 @@ j21ELDJqvPhU-Z9QJRU6Bg route_li: vec![Ipv6Route::new("2001:db8:b::/64".parse()?,
 stWDHtLdZTzRYME_IgjYJw let delta_a = table.upsert(net_a, claim_a.clone())?;
 qj8zps1ITnjtIbIKTjCj_Q let delta_b = table.upsert(net_b, claim_b.clone())?;
 w6GTIAScVXgOIf5wn_ui1Q println!(
-e35FRwkneELVmsToBeb89g "net_a +{} addresses +{} routes; net_b +{} addresses +{} routes; effective MTU={:?}),"
+e35FRwkneELVmsToBeb89g "net_a +{} လိပ်စာ +{} လမ်းကြောင်း；net_b +{} လိပ်စာ +{} လမ်းကြောင်း；အာဏာသက်ရောက်သည့် MTU={:?}"
 cSUbi5Bq-F3RDgbzxTEYWQ delta_a.add_addr_li.len(),
 gTFeSSjzgLLihCimeHUw5w delta_a.add_route_li.len(),
 KwL4FUVmZTENuLX2mYsx-g delta_b.add_addr_li.len(),
@@ -8635,7 +8635,7 @@ v-3qB32wwCbggCrIp-P_0w [itun_trait](https://crates.io/crates/itun_trait)：addre
 HeW8hIUBkc7PY_94Jzh8fg [itun_pkt](https://crates.io/crates/itun_pkt)：IPv6 parsing、packet batches နှင့် flow cache key `FlowKey`။
 3IabZF1qmolOIO1nYp-IHg [ihash](https://crates.io/crates/ihash)：prefix tables နှင့် flow cache hashing။
 INcVgrks9Os8V8F14k0sZg [coarsetime](https://crates.io/crates/coarsetime)：flow cache အတွက် coarse-grained clock။
-GNakZMKWONZNsIWmoFjxLQ # Performance Benchmark Details
+GNakZMKWONZNsIWmoFjxLQ # စွမ်းဆောင်ရည်စမ်းသပ်မှု အသေးစိတ်အချက်အလက်
 CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
 @README.md/ne/FAIyR-TAy3W361KfyFAy0A
 G-Zv8a0hDonPhONRWkq52w # itun_mux
@@ -11914,7 +11914,7 @@ hEUEfQXBCosK8czwAefVyw แหล่งที่มาหลักของทา
 jPA9Zfj4I8osSL6qvhWk5g คำอ้างสิทธิ์ใหม่ต้องไม่ทับซ้อนกับที่อยู่และคำหน้าทางการของเครือข่ายอื่น มิฉะนั้นจะคืนค่า `Conflict`; คำอ้างสิทธิ์ที่ถูกปฏิเสธจะไม่ถูกบันทึกเพียงครึ่งเดียว
 ZxGE2d5lUVztIbcZAbMnfA เมื่อที่อยู่เปลี่ยนคำหน้า ทางการที่ตรึงอยู่กับที่อยู่นั้นจะถูกเขียนใหม่ด้วย ทำให้แหล่งที่มาหลักฟื้นขึ้นเมื่อถูกติดตั้งคืน เมื่อถูกลบถาวร ทางการที่เครือข่ายนั้นตรึงไว้จะถูกล้างแหล่งที่มาหลัก
 iS9ud2EKIUpbu-w5Wt1lqg # ส่วนเพิ่มที่น้อยที่สุดและการกู้ความล้มเหลว
-IFPFgeN6VwY9AyYvw2yqFA `MuxDelta` จะนำรายการที่เปลี่ยนแปลงจริงเท่านั้น: เพิ่ม/ลบที่อยู่ เพิ่ม/ลบทางการ MTU ต่ำสุดใหม่ หรือเครื่องหมายว่า "เครือข่ายสุดท้ายที่ประกาศ MTU ได้出去了"
+IFPFgeN6VwY9AyYvw2yqFA `MuxDelta` จะบรรจุเฉพาะรายการที่มีการเปลี่ยนแปลงจริงเท่านั้น ได้แก่ การเพิ่มหรือลบแอดเดรส การเพิ่มหรือลบเส้นทาง ค่า MTU ต่ำสุดใหม่ หรือแท็กที่ระบุว่า “เครือข่ายที่ประกาศค่า MTU ครั้งล่าสุดได้ออกจากไปแล้ว”
 Y54elV-pmrsDDbelM6-bJg `ClaimTable::sync_ctl` จะเล่นส่วนเพิ่มบนดิสก์อุปกรณ์ซิงโครนัส พารามิเตอร์ลำดับสามคือ MTU เมื่ออุปกรณ์เปิด: เมื่อเครือข่ายสุดท้ายที่ประกาศ MTU ไปแล้วจะใช้ค่านี้ในการฟื้นคืน
 X23VWID5B6KC1sWCj8pkpA ก่อนเล่น จะตรวจสอบก่อนว่าส่วนเพิ่มยังตรงกับตารางปัจจุบัน รวมถึง MTU ที่ใช้ร่วมกัน หากในระหว่างนั้นมีคำอ้างสิทธิ์ใหม่สร้างส่วนเพิ่มแล้ว ส่วนเพิ่มเก่าจะคืนค่า `Superseded` และจะไม่ดึงอุปกรณ์กลับไปสถานะเก่า
 HZGwOm5lZogmHYO8SOmfSQ ที่อยู่และทางการจะบันทึกก่อน MTU จะส่งเป็นสุดท้าย; เมื่ออุปกรณ์ปฏิเสธ MTU ใด ๆ จะไม่ได้ทำให้ที่อยู่และทางการในส่วนเพิ่มเดียวกันค้างไปด้วย
@@ -13213,7 +13213,7 @@ CDqRG9FWpKNfiUAwiY4ZgA # Tuyên bố loại trừ
 EVrB1wEGaY4IE-pX_mZtvw `MuxClaim` mô tả các địa chỉ cục bộ, định tuyến và MTU mà một mạng sẽ chiếm dụng. Danh sách ở cả hai phía đều được xử lý như tập hợp: sắp xếp, loại trùng trước khi so sánh; thứ tự do bên gọi đưa ra không ảnh hưởng đến gia tăng.
 m6rnCsjNrfyTsMSlBCJnEg Trong cùng một tuyên bố, một địa chỉ chỉ giữ tiền tố rộng nhất, một tiền tố đích chỉ giữ metric thấp nhất; điều này nhất quán với mục mà kernel cuối cùng giữ lại.
 DOoWmWuJsPybGpGGHTMM6Q `ClaimTable::upsert` thực hiện toàn bộ kiểm tra trước, sau đó ghi nhận một lần:
-JdkQzFesegYKYkD_YV_3_g Địa chỉ phải có thể tuyên bố; địa chỉ liên kết cục bộ, đa播, vòng lặp và không xác định sẽ trả về `NotSupported`.
+JdkQzFesegYKYkD_YV_3_g Địa chỉ phải có thể khai báo; các địa chỉ chỉ liên kết, đa hướng, vòng lặp và chưa chỉ định sẽ trả về `NotSupported`.
 hEUEfQXBCosK8czwAefVyw Nguồn ưu tiên của định tuyến phải thuộc địa chỉ của mạng này, nếu không sẽ trả về `Conflict`. Kernel sẽ gỡ nguồn ưu tiên của định tuyến khi địa chỉ biến mất; nếu mạng khác xóa địa chỉ đó sẽ khiến bản tuyên bố này vĩnh viễn tiến trước thiết bị, và không có gia tăng nào sau đó có thể sửa được.
 jPA9Zfj4I8osSL6qvhWk5g Tuyên bố mới không được chồng lấn địa chỉ, tiền tố định tuyến của các mạng còn lại, nếu không sẽ trả về `Conflict`; tuyên bị từ chối sẽ không ghi nhận một phần.
 ZxGE2d5lUVztIbcZAbMnfA Thay tiền tố của địa chỉ sẽ viết lại cùng với định tuyến đang ghim nó, để nguồn ưu tiên được khôi phục sau khi địa chỉ được gắn lại; khi địa chỉ bị xóa vĩnh viễn, định tuyến của mạng đó đang ghim nó sẽ xóa nguồn ưu tiên.
@@ -14363,7 +14363,7 @@ cat2eixoECW25l3LQQb4wA | winyx | windows/x86_64 | 41 | 22.9 |
 S4vHcGd-DPbEyL55A89-wA Host 11 ခုကို လွှမ်းခြုံထားသည်။ Flow cache hit sharding ၏ geometric mean throughput သည် 22.39 Gbps ဖြစ်ပါသည်။
 oPaGsLwNNWb727qvDYtQLw ![itun_mux - host တစ်ခုချင်းစီ၏ flow cache sharding throughput နှိုင်းယှဉ်ခြင်း](https://x-0.kdns.fr/VU9lRGlg88KwOmlkZuL5iUjyJibLS0fC8G2Z6H9VXiI)
 BFMtKU0w54o2xMCKSuvZWQ ယူနစ် - Gbps။
-Uw7yR5HoZzo1hP6AIFQLng | Host | Platform | Cache Hit | Prefix Miss |
+Uw7yR5HoZzo1hP6AIFQLng | ဟိုက်စ် | ပလက်ဖောင်း | ကက်ရှ် တိုက်ဆိုင်မှု | ပရီဖစ် မတိုက်ဆိုင်မှု |
 Dkq5O5bJZGi6FVnSeEVhvA | 6t | linux/aarch64 | 5.8 | 3.5 |
 iKytMdDGaTFeMVSil6b9yg | c1 | linux/x86_64 | 41.5 | 21.8 |
 o6AYTcD7bcxzgfHNZqyhJQ | c2 | linux/x86_64 | 25.1 | 13.5 |

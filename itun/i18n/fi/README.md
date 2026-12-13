@@ -2,7 +2,7 @@
 
 [hio](https://atomgit.com/net3/hio):n pohjainen monialustainen IPv6-virtuaalikortin vaikutuskirjasto.
 
-Piilottaa liiketoimintakoodilta Linux-, macOS- ja Windows-ydinliittymien erot, ja tarjoaa ydiniin kiinnitetyn vastaanotto–lähetyssiirron, yksiydinpaketipoolin, ajonaikaisen osoite- ja reititysohjauksen sekä mahdollisuuden, että yksi virtuaalikortti承载 useaa virtuaaliverkkoa.
+Piilota sovelluskoodilta Linux-, macOS- ja Windows-käyttöjärjestelmien ydinrajapintojen erot ja tarjoa ydiniin sidotut lähetys- ja vastaanottosyklit, ydiniukohtaiset pakkikerrat, ajonaikaiset osoite- ja reitityshallinnat sekä mahdollisuus käyttää yhtä virtuaalista verkkokorttia useiden virtuaaliverkkojen kantamiseen.
 
 Verkon, tunnelin ja siirrotason protokollatoteutukset vaativat vain tämän craten; alustan backendiä ei tarvitse valita suoraan.
 
@@ -394,7 +394,7 @@ Vaikutuskerrosvirheet: `Tun(TunError)` siirtää sopimusvirheet, `Io(std::io::Er
 
 ## Valinnaiset ominaisuudet
 
-- `mux` (oletus): luo uudelleen `itun_mux`:n nimellä `itun::mux`, jotta yhdellä kortilla voidaan承载 usea virtuaaliverkkoa.
+- `mux` (oletus): uudelleenvie `itun_mux` nimellä `itun::mux` ja käyttää yhtä verkkokorttia useiden virtuaaliverkkojen kantamiseen.
 - `mock`: luo uudelleen `itun_mock`:n nimellä `itun::mock`, tarjoaa etuoikeudetollisen testilaitteen. `MockTunPair` voidaan tuoda vain täältä.
 - `hot`: luo `elev`:n sellaisenaan; luo `hotup`:n nimellä `itun::hot` ja `hotup::abi`:n nimellä `itun::abi`, etuoikeuksien nostoon, järjestelmäpalveluun, dynaamisten kirjastojen ja suoritettavien ohjelmien kuumapäivitykseen.
 - `full`: ottaa käyttöön `mux`-, `hot`- ja `mock`-ominaisuudet samanaikaisesti.

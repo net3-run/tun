@@ -1056,7 +1056,7 @@ zo3cw1gTQFdCdB3XbaUVcQ `UDP_GSO_SEG_MAX` হলো কর্নেলের এ�
 UoJK5hqJsnuRMuDrIwDOHQ # ট্রান্সমিট সেকশনিং
 _8GYz-aPC4qgrzSeGfEUiw `gso_split` একটি TCP/UDP সুপারপ্যাককে `PktMeta::gso_size` অনুযায়ী বিভাজন করে আউটপুট ব্যাচে যোগ করে, শেষ সেকশন অবশিষ্ট বাইট নেয়; প্রতিটি সেকশন সোর্স প্যাকের `net_id` ও `flow_hash` উত্তরাধিকার করে এবং GSO ডেসক্রিপ্টর মুছে ফেলে। `gso_split_with` প্রতি সেকশনের হেড-টেইল রিজার্ভেশন নির্ধারণ করতে দেয়, যাতে ক্যো নিজের জ্যামিতি কমিটমেন্ট পূরণ করতে পারে।
 EMkg6BesFpPEnkeHAl3nGQ `GSO_SEG_MAX` একবারের এক্সপ্যানশনে সেকশন সংখ্যার সীমা নির্ধারণ করে, যাতে অত্যন্ত ক্ষুদ্র `gso_size` একটি প্যাককে লাখো বার অ্যালাকেশনে পরিণত না করে। শূন্য পেলোড সুপারপ্যাক একটি সাধারণ প্যাক তৈরি করে। TCP সেকশন সিকোয়েন্স নম্বর বাড়ায় এবং শুধুমাত্র শেষ সেকশনে `FIN`/`PSH` ধরে রাখে; প্রথম সেকশনে `CWR` ধরে রাখে।
--XbeoemW6kA_q3bjrglchw সেকশনিং ব্যর্থ হলে, আউটপুট ব্যাচে ইতিমধ্যে যোগ করা লিডিং সেকশনগুলো依然存在, কলারকে ব্যাচটি রোলব্যাক বা ড্রপ করতে হবে, অমূল্য অবস্থায় থাকা প্যাক লাইনে পাঠানো যাবে না।
+-XbeoemW6kA_q3bjrglchw বিভাজন ব্যর্থ হলে, ইতিমধ্যে আউটপুট ব্যাচে যোগ করা প্রাথমিক অংশটি বিদ্যমান থাকে। কলারকে অবশ্যই ওই ব্যাচটি রোলব্যাক বা বাতিল করতে হবে; অসম্পূর্ণ ফলাফল চালু করা যাবে না।
 SeWm92Eh934B_9VcUJIQnw `wire_ready` পুরো ব্যাচকে অফলোড-মুক্ত সরাসরি পাঠানোর মতো রূপে রিরাইট করে: সুপারপ্যাক মূল ক্রমে সেকশনে প্রতিস্থাপিত হয়, অপেক্ষমাণ চেকসাম ইন-প্লেস পূরণ হয়। রিরাইট করা যায় এমন প্যাক ব্যাচ থেকে সরিয়ে ফেলা হয়, পুরো রাউন্ড ব্যর্থ করা হয় না, কারণ অবশিষ্ট প্রতিটি প্যাক অবশ্যই অপরিবর্তিত অবস্থায় লাইনে যেতে পারবে। ব্যাচে কোনো অফলোড প্যাক না থাকলে শুধুমাত্র একটি ডেসক্রিপ্টর চেক করা হয়, ডেটা স্পর্শ করা হয় না।
 z3zqudsaRPhvIdJMgImMtQ # টেস্ট টুল
 pJsymcKuiPff20-9qkXHvw `test-util` ফিচার চেকসাম-সঠিক `udp6`, `udp6_flow`, `tcp6` প্যাক বিল্ডার প্রদান করে, এবং অ্যাড্রেস ও পোর্ট ইনটারচেং করে চেকসাম পুনর্গণনা করা `echo_swap`, টেস্ট, উদাহরণ ও বেঞ্চমার্ক স্যুটের জন্য শেয়ার করা হয়।
@@ -3360,7 +3360,7 @@ zo3cw1gTQFdCdB3XbaUVcQ `UDP_GSO_SEG_MAX` é o límite de segmentos que o núcleo
 UoJK5hqJsnuRMuDrIwDOHQ # Segmentación de envío
 _8GYz-aPC4qgrzSeGfEUiw `gso_split` corta un superpaquete TCP/UDP segundo `PktMeta::gso_size` e engádoo ao lote de saída; o último segmento toma os bytes restantes; cada segmento herda `net_id` e `flow_hash` do paquete orixe e limpa o descriptor GSO. `gso_split_with` permite especificar as reservas de cabeceira e rabo de cada segmento, para que a cola cumpra a súa propia promesa de xeometría.
 EMkg6BesFpPEnkeHAl3nGQ `GSO_SEG_MAX` limita o número de segmentos despregados nunha única operación, evitando que un `gso_size` moi pequeno faga crecer un paquete a decenas de miles de asignacións. Un superpaquete con carga cero xera aínda un paquete normal. Os segmentos TCP incrementan o número de secuencia e só manteñen `FIN`/`PSH` no último segmento; o primeiro segmento retén `CWR`.
--XbeoemW6kA_q3bjrglchw Cando a segmentación falla, os segmentos de cabecera xa engadidos ao lote de saída仍存在; o chamador debe desfacer ou descartar o lote, sen pór en produción un produto a medio facer.
+-XbeoemW6kA_q3bjrglchw Cando a segmentación falla, o segmento inicial que xa se engadiu ao lote de saída segue presente; o chamador debe reverter ou descartar ese lote, e non pode publicar un produto a medio facer.
 SeWm92Eh934B_9VcUJIQnw `wire_ready` reescribe o lote completo á forma que un dispositivo sen descarga pode enviar directamente: os superpaquetes substitúense polos seus segmentos na orde orixinal, e as sumas de verificación pendentes completánsen in situ. Os paquetes que non se poden reescribir elimínanse do lote en vez de falir a ronda completa, porque cada paquete restante debe poder saír á rede tal cal. Cando non hai paquetes de descarga no lote, só se fai unha comprobación de descriptor, sen tocar os datos.
 z3zqudsaRPhvIdJMgImMtQ # Ferramentas de proba
 pJsymcKuiPff20-9qkXHvw A característica `test-util` proporciona construtores de paquetes `udp6`, `udp6_flow`, `tcp6` con sumas de verificación correctas, e `echo_swap` que intercambia enderezos e portos e recalcula a suma de verificación, compartidos entre probas, exemplos e suites de referencia.
@@ -5355,7 +5355,7 @@ r4IX7OpMRIb-7TLaEZClgg # `wire_ready`
 Ff5XEmFlK_V-k4xDkoVPfA 배치 내 GSO 또는 체크섬 보충이 필요한 모든 패킷을 바로 온라인에 올릴 수 있는 일반 패킷으로 변환합니다. 오프로드 패킷이 없으면 오버헤드는 패킷당 설명자 검사 한 번에 불과합니다.
 XD2D5MOgaFdoEU6m4AW5EQ # 체크섬 도우미 함수
 vkgCmZpX5cLuQTPLktN3FA `inet_csum(data, initial)`: 바이트 구간을 RFC 1071에 따라 호출자의 64비트 초기 합에 누적합니다.
-7MSimENElTHgFjKnovgB8g `csum_fold(acc)`: 64비트 누적기를 16비트 1의补 합으로 폴딩합니다.
+7MSimENElTHgFjKnovgB8g `csum_fold(acc)`：64비트 누적기를 16비트 1의 보수 합으로 축소합니다.
 lhsRP10IevcJYMPaj081Cg `ipv6_pseudo_sum(src, dst, l4_len, proto)`: IPv6 가상 헤더의 부분 합입니다.
 QLYF3Xaf3YZ2UuapkZv-fQ `compute_partial_csum(...)`: 오프로드 디바이스가 바로 이어서 계산할 수 있는 체크섬 시드를 반환합니다.
 JahKxy2Ly7mCFb7Wjb0iZA # 프로토콜 상수
@@ -6662,12 +6662,12 @@ pjggN53dYBoPQpZtSwO-7g [hio_buf](https://crates.io/crates/hio_buf) ပေါ်�
 hSPAURM6WzjoR7hZLeSyMA # Performance Benchmark
 Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
 DzzedLtQehuvlq8925quUQ # Core Capabilities
-HKxJn9lHFw9oWCbQ9DmqZg # Zero-Clear Buffer
+HKxJn9lHFw9oWCbQ9DmqZg # သုညသတ်မှတ် ဘူဖာ
 HzVQtKFvTglddubwoDtKkw `PktPool` သည် `hio_buf::BufPool` ကို ပက်ကက် အတွက် လိုအပ်သော size tier ၄ ခုအဖြစ် ကျေမာထားပြီး၊ `alloc_one` တစ်ကြိမ်ဖြင့် allocation ပြီးဆုံးသည်။
 zStOcoTFBOenF3wixzfwNg `PktBuf` သည် payload စမှတ်၊ အရှည်နှင့် initialized range `init_lo..init_hi` ကို မှတ်တမ်းတင်သည်။ အသစ် block များကို သုညထည့်ခြင်းမရှိ။ API သည် uninitialized bytes များကို `&[u8]` အဖြစ် ပြသရမည်ဖြစ်လျှင်သာ ထို boundary များကို ပြည့်စွဲပေးသဖြင့်၊ receive path သည် သုညထည့် traffic ကို လုံးဝ မဖန်တီးမည်။
 kgZROfac2xgHQ2vHMFNSaw Header နှင့် tail reserve များသည် pointer offset များဖြစ်သည်။ `push_head` / `pull_head`၊ `push_tail` / `pull_tail` edits များသည် payload ကို မရွှေ့ဘဲ၊ `spare_head_mut` နှင့် `spare_tail_mut` သည် commit နမ့် reserve area တွင် တိုက်ရိုက် ရိုက်သည်။
 b3VOD_cmge3ca4fNTB-g-w Default head reserve 128 bytes၊ tail reserve 32 bytes၊ batch တစ်ခုတိုင်း slots 64 ကို သီးသန့် pre-allocate လုပ်သည်။ `block_byte` သည် ပေးထားသော geometry အတွက် pool block size ကို ပြန်လည်ပေးပြီး၊ `block_cap` သည် ထို block ကို head/tail reserve များကို ခြုံထုတ်ပြီးသည့် payload capacity ကို ပြန်လည်ပေးသည်၊ `cfg_fits_block` သည် receive geometry သည် နာမာ pool block တွင် (IPv6 fixed-length header ပါဝင်) ဝင်နိုင်မည်ကို စစ်ဆေးပြီး၊ `max_block_byte` သည် pool block ceiling ကို ပြန်လည်ပေးသည်။
-NfPNcyIToi40u8XhCmnIpw # Parsing and Filtering
+NfPNcyIToi40u8XhCmnIpw # ဖြေရှင်းခြင်းနှင့် စစ်ထုတ်ခြင်း
 SBoBx3OG94MAje8AxRHQ6A `Ipv6View::parse` သည် fixed-length IPv6 header အတွက် boundary check တစ်ကြိမ် လုပ်ပြီး၊ header တွင် ညွှန်းထားသော payload length အတိုင်း view ကို ခိုင်းသည်။ version 6 မဟုတ် သို့မဟုတ် ညွှန်းထားသော length သည် buffer ထက် ကျော်လွန်လျှင် `None` ပြန်လည်ပေးသည်။
 dGAfqgqEUIidqfXf5B406A `flow_hash` သည် ပက်ကက် တစ်ခုချင်းစီအလိုက် မပြောင်းလဲသော fields များကိုသာ hash လုပ်သည်။ flow label၊ source/destination addresses၊ next header၊ နှင့် fixed-length header နှင့် တိုက်ရိုက် ချိတ်ဆက်သော TCP/UDP/SCTP ports များ။ Payload length၊ traffic class နှင့် hop limit များ မပါဝင်သဖြင့်၊ တစ် flow တည်းအတွင်း သimens တန်ကြာသော ပက်ကက်များသည် တစ် queue တည်းတွင် ရောက်သည်။
 kSuJ-Q-X6XKiTXb1YeM6kw Port များ ပြန်လည်ရယူရန် transport-layer header သည် fixed-length header နှင့် တိုက်ရိုက် ချိတ်ဆက်ရမည်။ Extension headers ပါရှိလျှင် `src_port` နှင့် `dst_port` များသည် `None` ပြန်လည်ပေးပြီး header walking မလုပ်သည်။
@@ -6761,26 +6761,26 @@ hFcOREnjzYCFODBMJCoDhQ # `GSO_SEG_MAX`
 gASU0Xm1bYe-8K7nmGEvQA `gso_split` တစ်ကြိမ်အတွက် segments များအထာဆုံးရေ၊ 2048 အဖြစ် fixed လုပ်ထားသည်။
 r4IX7OpMRIb-7TLaEZClgg # `wire_ready`
 Ff5XEmFlK_V-k4xDkoVPfA Batch တွင် GSO သို့မဟုတ် မပြည့်သေးသော checksum များပါသော ပက်ကက်အားလုံးကို တိုက်ရိုက် လမ်းပို့နိုင်သော ပုံမှန် ပက်ကက်များအဖြစ် ပြန်ရိုက်သည်။ Offload ပက်ကက် မရှိလျှင် overhead သည် ပက်ကက် တစ်ခုတည်းအတွက် descriptor check တစ်ကြိမ်သာ ဖြစ်သည်။
-XD2D5MOgaFdoEU6m4AW5EQ # Checksum Helper Functions
+XD2D5MOgaFdoEU6m4AW5EQ # စစ်ဆေးချက်နှင့် အကူအညီဖန်ရှင်များ
 vkgCmZpX5cLuQTPLktN3FA `inet_csum(data, initial)`: Bytes range တစ်ခုကို RFC 1071 အတိုင်း caller ၏ 64-bit initial sum သို့ ပေါင်းထည့်သည်။
 7MSimENElTHgFjKnovgB8g `csum_fold(acc)`: 64-bit accumulator ကို 16-bit one's-complement sum အဖြစ် fold လုပ်သည်။
-lhsRP10IevcJYMPaj081Cg `ipv6_pseudo_sum(src, dst, l4_len, proto)`: IPv6 pseudo-header ၏ partial sum။
+lhsRP10IevcJYMPaj081Cg `ipv6_pseudo_sum(src, dst, l4_len, proto)`：IPv6 ဟန်ဆောင်ဦးခေါင်း၏ အပိုင်းပေါင်း။
 QLYF3Xaf3YZ2UuapkZv-fQ `compute_partial_csum(...)`: Offload device သည် တိုက်ရိုက် ဆက်လက်တွက်ချက်နိုင်သော checksum seed ကို ပြန်လည်ပေးသည်။
 JahKxy2Ly7mCFb7Wjb0iZA # Protocol Constants
 rgJXqO5pfQPeHijYDKgEMg `IPV6_HDR_LEN` သည် 40 ဖြစ်ပြီး၊ `PROTO_TCP`၊ `PROTO_UDP`၊ `PROTO_ICMPV6` များသည် 6၊ 17၊ 58 တစ်ခုချင်းစီ ဖြစ်ကာ၊ packet တည်ဆောက်ခြင်းနှင့် ချေတာရှင်းခြင်း ဆုံးဖြတ်ချက်များအတွက် သုံးသည်။
-qe20ITGT3y7yuCiLGnstKg # Geometry and Filtering Helpers
+qe20ITGT3y7yuCiLGnstKg # ဂျီဩမေတြီနှင့် စစ်ထုတ်အကူအညီဖန်ရှင်များ
 ZMH7EJ2X4ExYGGcywxGpcg `block_byte(headroom, tailroom, mtu)`: ဤ geometry အတွက် pool block byte count ကို ပြန်လည်ပေးပြီး၊ ဝင်နေရပါက `None` ပြန်လည်ပေးသည်။
 ha1-tKm9LR6wXHEgmsBeCw `block_cap(headroom, tailroom, mtu)`: ထို pool block ကို head/tail reserve များကို ခြုံထုတ်ပြီးသည့် payload capacity ကို ပြန်လည်ပေးပြီး၊ ဝင်နေရပါက `None` ပြန်လည်ပေးသည်။
 8l6xVRmjgfLhClidBjIsPQ `cfg_fits_block(headroom, tailroom, mtu)`: Receive geometry သည် နာမာ pool block တွင် ဝင်နိုင်မည်ကို စစ်ဆေးပြီး၊ IPv6 fixed-length header ကို ပေါင်းတွက်ပြီးပါပြီ။
 lMUjpv34h08_ONwfUC1SAA `max_block_byte()`: Pool block ceiling။
 _QwWL4LkpFVggWDC8bRn3Q `should_keep(pkt, cfg)`: ပက်ကက် တစ်ခုကို ချေတာရှင်းပြီး ထိန်းသိမ်းမည်ကို ဆုံးဖြတ်သည်။ `FilterCfg::strict()` သည် link-local နှင့် multicast destination address များကို drop လုပ်သည်။
-6_gM7DTtOOVoDDeuPelaoQ # Test Packet Builders
+6_gM7DTtOOVoDDeuPelaoQ # စမ်းသပ်မှု packet တည်ဆောက်ကိရိယာ
 O5QJwmRQbuaU0jkPBrydsQ `test-util` feature သည် `udp6`၊ `udp6_flow`၊ `tcp6` နှင့် `echo_swap` ကို export လုပ်သည်။ များသည် checksum မှန်ကန်သော ပက်ကက်များကို ဖန်တီးပေးပြီး၊ tests၊ examples နှင့် benchmark suite များအတွက် ပြန်လည်သုံးခွင့်ပေးကာ၊ release build တွင် မပါဝင်။
 _pwGPvgBQIIMungOEneVFA # Dependencies
 5idw78h39po5JUoYC2dFcQ [itun_trait](https://crates.io/crates/itun_trait): ပက်ကက်နှင့် batch များ၏ contract၊ `PktMeta` နှင့် `TunError`။
 KaSOUh_dIuLyeG0mlN5eNA [hio_buf](https://crates.io/crates/hio_buf): Page-aligned block pool နှင့် size tiering။
 LQjyJmxbVdy4NuBi5q6ZCw [ihash](https://crates.io/crates/ihash): Flow hash။
-GNakZMKWONZNsIWmoFjxLQ # Performance Benchmark Details
+GNakZMKWONZNsIWmoFjxLQ # စွမ်းဆောင်ရည်တိုင်းတာမှုအသေးစိတ်
 CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
 @README.md/ne/Dm0d--vnUIhE1saGc6QOiQ
 Ojq0kQDchBj0zD20XpUnwA # itun_pkt
@@ -8070,12 +8070,12 @@ pjggN53dYBoPQpZtSwO-7g [hio_buf](https://crates.io/crates/hio_buf) මත පද
 hSPAURM6WzjoR7hZLeSyMA # Performance Evaluation
 Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
 DzzedLtQehuvlq8925quUQ # Core Capabilities
-HKxJn9lHFw9oWCbQ9DmqZg # Zero-Clear Buffers
+HKxJn9lHFw9oWCbQ9DmqZg # ශුන්‍ය-කරන බෆරය
 HzVQtKFvTglddubwoDtKkw `PktPool` packets වලට අවශ්‍ය size tiers 4 කෙකට `hio_buf::BufPool` narrow කරයි; `alloc_one` කින් allocation එක සම්පූර්ණ වේ.
 zStOcoTFBOenF3wixzfwNg `PktBuf` payload start, length සහ initialized range `init_lo..init_hi` record කරයි. නව blocks zero-clear නොවේ; API uninitialized bytes `&[u8]` ලෙස expose කිරීමට අවශ්‍ය විට පමණක් corresponding bounds fill කරයි, එමනුසාරًا receive path හි zero-clear traffic කිසිදු නොලැබේ.
 kgZROfac2xgHQ2vHMFNSaw Head සහ tail reserves pointer offsets වේ: `push_head` / `pull_head`, `push_tail` / `pull_tail` edits payload move නොකරයි; `spare_head_mut` සහ `spare_tail_mut` commit කිරීමට පෙර reserved areas වලට direct write කරයි.
 b3VOD_cmge3ca4fNTB-g-w Default head reserve 128 bytes, tail reserve 32 bytes, batch එකකට slots 64 pre-allocate කරයි. `block_byte` දී ඇති geometry fit වන pool block size return කරයි; `block_cap` එම block හි head/tail reserves ඉවත් කළ පසු payload capacity return කරයි; `cfg_fits_block` receive geometry maximum pool block (IPv6 fixed header ඇතුළුව) අතරට fit වන්නේදැයි check කරයි; `max_block_byte` pool block maximum return කරයි.
-NfPNcyIToi40u8XhCmnIpw # Parsing and Filtering
+NfPNcyIToi40u8XhCmnIpw # විශ්ලේෂණය සහ පෙරීම
 SBoBx3OG94MAje8AxRHQ6A `Ipv6View::parse` fixed-length IPv6 header එකට boundary check එකක් කරයි, header හි declare කළ payload length අනුව view clip කරයි; version 6 නොවන විට හෝ declared length buffer එක ඉක්මවා ගිය විට `None` return කරයි.
 dGAfqgqEUIidqfXf5B406A `flow_hash` single packet එකකින් වෙනස් නොවන fields පමණක් hash කරයි: flow label, source/destination addresses, next header, සහ fixed header පසු ඇති TCP/UDP/SCTP ports. Payload length, traffic class සහ hop limit ඇතුළත් නොවන අතර, එමනුසාරًا එකම flow හි විවිධ size packets එකම queue වලට පතිත වේ.
 kSuJ-Q-X6XKiTXb1YeM6kw Port reading transport header fixed header එකෙන් සෘජුව අනුගමනය විය යුතුය; extension headers ඇති විට `src_port` සහ `dst_port` `None` return කරන අතර, header walking කිසිදු නොසිදු වේ.
@@ -8169,26 +8169,26 @@ hFcOREnjzYCFODBMJCoDhQ # `GSO_SEG_MAX`
 gASU0Xm1bYe-8K7nmGEvQA Single `gso_split` expansion හි segment limit, fixed 2048.
 r4IX7OpMRIb-7TLaEZClgg # `wire_ready`
 Ff5XEmFlK_V-k4xDkoVPfA Batch එකේ GSO හෝ pending checksum packets සියල්ල direct wire-ready regular packets වලට rewrite කරයි. Offload packets නොමැති විට overhead packet එකකට descriptor check එකක් පමණි.
-XD2D5MOgaFdoEU6m4AW5EQ # Checksum Helper Functions
+XD2D5MOgaFdoEU6m4AW5EQ # සත්‍යාපන සහායක ශ්‍රිත
 vkgCmZpX5cLuQTPLktN3FA `inet_csum(data, initial)`: RFC 1071 අනුව byte range එකක් caller හි 64-bit initial sum එකට accumulate කරයි.
 7MSimENElTHgFjKnovgB8g `csum_fold(acc)`: 64-bit accumulator 16-bit one's complement sum එකට fold කරයි.
 lhsRP10IevcJYMPaj081Cg `ipv6_pseudo_sum(src, dst, l4_len, proto)`: IPv6 pseudo header හි partial sum.
 QLYF3Xaf3YZ2UuapkZv-fQ `compute_partial_csum(...)`: Offload hardware direct continue computation සඳහා checksum seed return කරයි.
 JahKxy2Ly7mCFb7Wjb0iZA # Protocol Constants
 rgJXqO5pfQPeHijYDKgEMg `IPV6_HDR_LEN` 40; `PROTO_TCP`, `PROTO_UDP`, `PROTO_ICMPV6` 6, 17, 58 වන අතර, packet construction සහ parsing decisions සඳහා භාවිතා වේ.
-qe20ITGT3y7yuCiLGnstKg # Geometry and Filtering Helper Functions
+qe20ITGT3y7yuCiLGnstKg # ජ්‍යාමිතික සහ පෙරීමේ සහායක ශ්‍රිත
 ZMH7EJ2X4ExYGGcywxGpcg `block_byte(headroom, tailroom, mtu)`: දී ඇති geometry fit වන pool block byte count return කරයි; fit නොවන විට `None` return කරයි.
 ha1-tKm9LR6wXHEgmsBeCw `block_cap(headroom, tailroom, mtu)`: එම pool block හි head/tail reserves ඉවත් කළ පසු payload capacity return කරයි; fit නොවන විට `None` return කරයි.
 8l6xVRmjgfLhClidBjIsPQ `cfg_fits_block(headroom, tailroom, mtu)`: Receive geometry maximum pool block වලට fit වන්නේදැයි check කරයි; IPv6 fixed header ඇතුළත්.
 lMUjpv34h08_ONwfUC1SAA `max_block_byte()`: Pool block maximum.
 _QwWL4LkpFVggWDC8bRn3Q `should_keep(pkt, cfg)`: Packet එක retain කළ යුතු දැයි parse කර නිර්ණය කරයි; `FilterCfg::strict()` link-local සහ multicast destination addresses drop කරයි.
-6_gM7DTtOOVoDDeuPelaoQ # Test Packet Builders
+6_gM7DTtOOVoDDeuPelaoQ # පරීක්ෂණ ගොඩනැගුම්කරු
 O5QJwmRQbuaU0jkPBrydsQ `test-util` feature `udp6`, `udp6_flow`, `tcp6`, සහ `echo_swap` export කරයි. සියවස් checksum-correct packets generate කර, tests, examples, සහ benchmark suites සඳහා reuse සඳහා; release build වලට ඇතුළත් නොවේ.
 _pwGPvgBQIIMungOEneVFA # Dependencies
 5idw78h39po5JUoYC2dFcQ [itun_trait](https://crates.io/crates/itun_trait): Packet සහ batch contracts, `PktMeta` සහ `TunError`.
 KaSOUh_dIuLyeG0mlN5eNA [hio_buf](https://crates.io/crates/hio_buf): Page-aligned block pool සහ size tiering.
 LQjyJmxbVdy4NuBi5q6ZCw [ihash](https://crates.io/crates/ihash): Flow hashing.
-GNakZMKWONZNsIWmoFjxLQ # Performance Evaluation Details
+GNakZMKWONZNsIWmoFjxLQ # කාර්යසාධන ඇගයීමේ විස්තර
 CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
 @README.md/sk/Dm0d--vnUIhE1saGc6QOiQ
 Ojq0kQDchBj0zD20XpUnwA # itun_pkt
@@ -9357,8 +9357,8 @@ kgZROfac2xgHQ2vHMFNSaw พื้นที่สำรองหัวและท
 b3VOD_cmge3ca4fNTB-g-w ค่าเริ่มต้น reserve หัว 128 ไบต์ ท้าย 32 ไบต์ สำรองล่วงหน้า 64 สล็อตต่อหนึ่งแบทช์ `block_byte` คืนค่าขนาดบล็อกพูลที่เรขาคณิตที่กำหนดตกอยู่ `block_cap` คืนค่าความจุ payload ของบล็อกนั้นหลังหัก head/tail reserve `cfg_fits_block` ตรวจว่าเรขาคณิตรับแพ็กเก็ตเข้าบล็อกพูลใหญ่สุดได้หรือไม่ (รวม IPv6 header ขนาดคงที่) `max_block_byte` ให้ค่าสูงสุดของบล็อกพูล
 NfPNcyIToi40u8XhCmnIpw # การวิเคราะห์และการกรอง
 SBoBx3OG94MAje8AxRHQ6A `Ipv6View::parse` ตรวจขอบเขต IPv6 header ขนาดคงที่หนึ่งครั้ง แล้วตัด view ให้ตรงกับความยาว payload ที่ประกาศใน header; คืนค่า `None` หาก version ไม่ใช่ 6 หรือความยาวที่ประกาศเกินบัฟเฟอร์
-dGAfqgqEUIidqfXf5B406A `flow_hash` hash เฉพาะฟิลด์ที่ไม่เปลี่ยนตามแพ็กเก็ตใบเดียว: flow label, ไอดีต้นทาง/ปลายทาง, next header และพอร์ต TCP/UDP/SCTP ที่紧跟หลัง header ขนาดคงที่ ความยาว payload, traffic class และ hop count ไม่เกี่ยวข้อง ดังนั้นแพ็กเก็ตขนาดต่างกันใน flow เดียวจะตกในคิวเดียวกัน
-kSuJ-Q-X6XKiTXb1YeM6kw การอ่านพอร์ตต้องการให้ transport header 紧跟 header ขนาดคงที่; เมื่อมี extension header `src_port` และ `dst_port` คืนค่า `None` ไม่ทำ header walk
+dGAfqgqEUIidqfXf5B406A `flow_hash` จะแฮชเฉพาะฟิลด์ที่ไม่เปลี่ยนแปลงตามแต่ละแพ็กเก็ต ได้แก่ flow label, ที่อยู่ต้นทาง/ปลายทาง, next header รวมถึงพอร์ต TCP/UDP/SCTP ที่อยู่ติดกับ fixed-length header ทันที ส่วน payload length, traffic class และ hop count จะไม่ถูกนำมาคำนวณ ดังนั้นแพ็กเก็ตขนาดต่างๆ ของโฟลว์เดียวกันจึงถูกจัดลงคิวเดียวกัน
+kSuJ-Q-X6XKiTXb1YeM6kw การอ่านพอร์ตกำหนดให้ transport header ต้องอยู่ติดกับ fixed-length header ทันที หากมี extension header อยู่ `src_port` และ `dst_port` จะคืนค่า `None` โดยไม่มีการเลื่อนตำแหน่ง header
 MW4vN9CDxarIHGFYNbQF-Q `should_keep` กรองตามไIDIปลายทางเท่านั้น เพราะไIDIปลายทางกำหนดว่าแพ็กเก็ตส่งมาหาโฮสต์นี้หรือไม่ `FilterCfg::strict` โยนทั้ง `fe80::/10` และ `ff00::/8`; แพ็กเก็ตที่ไม่ใช่ IPv6 โยนเสมอ
 -clF1Wnlanld-whAUlrdEA # ไIDI flow
 E0Rqms0ZPge1TRyRK0NQNA `FlowKey` เป็นไIDI flow ที่ GRO กับ mux ใช้ร่วมกัน `FlowKey::new(src, dst)` สร้าง key ที่ประกอบด้วยแค่คู่ address จากสอง `u128` `addr_hash` คืนค่า hash ของคู่ address ซึ่ง flow cache ของ mux ใช้เลือกกลุ่ม ฟิลด์เหล่านี้เป็นส่วน internal ไม่อยู่ใน public interface
@@ -12082,7 +12082,7 @@ KPpF8CiV98GbkS1_1rcbrg | winyx | windows/x86_64 | 45.3 | 99.2 |
 kazuJIkhtJcWyeSX8fJmBA host 11 လုံးကို ဖုံးအုပ်သည်။ ပက်ကက် processing အခြေအနေတွင် ဂျီအိုမေထရီ ပျမ်းမျှ throughput သည် 80.82 Gbps ဖြစ်သည်။
 uzxrwlSBM7_AkYlI2BdiZA ![itun_pkt host အသီးသီး ပက်ကက် ဆက်သွယ်မှု throughput နှိုင်းယှဉ်မှု](https://x-0.kdns.fr/dliDANq0uQI0fK28SPwm2k7V2gg0hlNjWSplzzOTJ0I)
 dEy3_TwcBLgECKgfwEhYTQ ယူနစ် - Gbps။ checksum, receive aggregation နှင့် send segmentation တစ်ခုစီအတွက် TCP/UDP နှစ်ခု၏ ဂျီအိုမေထရီ ပျမ်းမျှကို ယူသည်။
-tpsLU2OIeK5pDdk4f82hhg | Host | Platform | Parsing | Checksum |
+tpsLU2OIeK5pDdk4f82hhg | မက်စင် | ပလက်ဖောင်း | ပါရှ် | ချက်ကဆမ် |
 -YciArR2qzlHuxOLK-_e2A | 6t | linux/aarch64 | 51.4 | 40.3 |
 8ST6pSYBxEkNqUGEGAc-tg | c1 | linux/x86_64 | 126.5 | 150.2 |
 4GbvO6C7wDOyKzGKcItrmg | c2 | linux/x86_64 | 270.8 | 131.3 |
@@ -12094,7 +12094,7 @@ tFXGwmUDPjO_EGM7n6Sbnw | s1 | linux/x86_64 | 139.7 | 185.9 |
 LKQdGKdmu6SQNaifqTgNKw | sea | linux/x86_64 | 297 | 123.5 |
 Bc8Zru20wONUL4akQy0QyQ | warm | windows/aarch64 | 295.2 | 91.2 |
 Om51h84vYL1K2jaygZMIdQ | winyx | windows/x86_64 | 508.4 | 198.9 |
-xklUTqza09k7Vtzp0WAv9Q | Host | Platform | Receive Aggregation | Send Segmentation |
+xklUTqza09k7Vtzp0WAv9Q | မက်စင် | ပလက်ဖောင်း | လက်ခံစုပေါင်းခြင်း | ပေးပို့ခွဲခြမ်းခြင်း |
 Y0-c8gLwuM6kqetXQz0D-Q | 6t | linux/aarch64 | 7.3 | 18 |
 O5cqeCt45272B6_Y7i9YTw | c1 | linux/x86_64 | 26 | 73.8 |
 eAJ5mtUTP2Lhd8H_t0ByAA | c2 | linux/x86_64 | 40.3 | 57.4 |

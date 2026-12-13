@@ -32,7 +32,7 @@ cargo bench -p itun_bench --bench tun_bench -- --real-tun
 
 ## Suite
 
-### Packet processing suite
+### ပက်ကေ့ချ် စီမံခန့်ခွဲရေး အစုံတစ်စု
 
 device မဖွင့်ဘဲ `itun_pkt` နှင့် `itun_mux` ၏ hot path ကို တိုက်ရိုက် ချိန်သည်။
 
@@ -45,7 +45,7 @@ device မဖွင့်ဘဲ `itun_pkt` နှင့် `itun_mux` ၏ hot pa
 | `mux_cache_hit` | flow cache hit ဖြစ်ပြီးနောက် dispatching | `batch` |
 | `mux_lpm_miss` | cache မှလွှတ်ပြီး longest prefix match သွားသည် | `batch` |
 
-### End-to-end suite
+### အစမှအဆုံး အစုံတစ်စု
 
 default scenario `serve_local` သည် `MockTunPair` ပေါ်တွင် full loopback ကို run ပြီး - peer မှ request ထည့်၊ virtual network သည် address နှင့် port များကို exchange လုပ်ပြီး ပြန်ပို့၊ peer မှ reply ကို consume လုပ်သည်။ round-trip တစ်ကြိမ်တွင် device receive, filter, pool allocation, network dispatch နှင့် device send များအားလုံး ကွက်ထိသည်။
 
@@ -67,7 +67,7 @@ row တစ်ခုတိုင်းတွင် report လုပ်သည်:
 
 - `p50_ns` / `p99_ns`: unit-of-work တစ်ခုလျှင် median နှင့် 99th percentile ခဲ့ချိန်။
 - `mpps` / `throughput_gbps`: median sample ၏ packet count နှင့် byte count မှ တွက်သည်။
-- `rss_kib`: process peak resident memory။
+- `rss_kib`：ပရိုဆက်၏ အမြင့်ဆုံး အမြဲတမ်းမှတ်ဉာဏ်။
 - `sys_cnt` / `ctx_sw`: voluntary နှင့် involuntary context switch; Windows တွင် corresponding count မရှိ၍၊ column နှစ်ခုလုံး သာကွာ ၀ ဖြစ်သည်။
 - `parity`: ဤ scenario ၏ output ၏ deterministic fingerprint။
 
@@ -75,7 +75,7 @@ end-to-end scenario နှစ်ခု၏ fingerprint များသည် devi
 
 target round-trip count သက်တောက်ခြင်း၊ device ဖွင့်မိခြင်း၊ measurement အတွင်း ဖြစ်ပျက်သော error - ၎င်း row များအားလုံး skip ဖြင့် mark လုပ်ပြီး၊ report fingerprint comparison တွင် မပါဝင်။
 
-## Command line parameters
+## ကွန်မန်းလိုင်း ပါရာမီတာများ
 
 runtime parameters များသည် `--` အောက်တွင် ရှိသည်:
 
@@ -133,7 +133,7 @@ field descriptions:
 
 skip rows များသည် report fingerprint ထဲ မဝင်ပါ; permission failure တစ်ခု သို့ device busy ဖြစ်ခြင်းသည် output က မသေချာတော့ခြင်း မဟုတ်ပါ၊ collection script သည် scenario များထဲ skip ဖြစ်သွားသော 것과 အကြောင်းရင်းများကို သီးခြား နှိုင်းယှဉ်လုပ်မည်။
 
-## Multi-host collection
+## မူလစက်များစွာမှ စုဆောင်းခြင်း
 
 `bench/bench.js` သည် `~/.config/action/bench.js` ၏ host list ဖြင့် host တစ်ခုချင်း native compile လုပ်ပြီး collect လုပ်ကာ၊ raw report များကို `bench/data/<host>.json` တွင် ဖော်ပြသွင်းသည်၊ cross-host fingerprint များကို verify လုပ်ပြီး charts များကို upload လုပ်ကာ၊ benchmark ချိန်သော crate တိုင်း၏ `i18n/zh/bench.md` နှင့် `bench/detail.md` တွင် overview နှင့် details များကို render လုပ်သည်: `itun`, `itun_pkt`, `itun_mux`, `itun_bench` နှင့် real NIC row များနှင့် သက်ဆိုင်သော `itun_linux`, `itun_mac`, `itun_win`။
 
@@ -173,6 +173,6 @@ report တွင် အခက်ဆုံးသော silent error ဖြစ်�
 cargo test -p itun_bench --features test-util
 ```
 
-## Performance Benchmark Details
+## စွမ်းဆောင်ရည် စစ်ဆေးမှု အသေးစိတ်
 
 ${ ./bench/detail.md }

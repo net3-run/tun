@@ -61,7 +61,7 @@ A agregación respeta o límite de lonxitude de carga de 16 bits de IPv6 e o lí
 
 `GSO_SEG_MAX` limita o número de segmentos despregados nunha única operación, evitando que un `gso_size` moi pequeno faga crecer un paquete a decenas de miles de asignacións. Un superpaquete con carga cero xera aínda un paquete normal. Os segmentos TCP incrementan o número de secuencia e só manteñen `FIN`/`PSH` no último segmento; o primeiro segmento retén `CWR`.
 
-Cando a segmentación falla, os segmentos de cabecera xa engadidos ao lote de saída仍存在; o chamador debe desfacer ou descartar o lote, sen pór en produción un produto a medio facer.
+Cando a segmentación falla, o segmento inicial que xa se engadiu ao lote de saída segue presente; o chamador debe reverter ou descartar ese lote, e non pode publicar un produto a medio facer.
 
 `wire_ready` reescribe o lote completo á forma que un dispositivo sen descarga pode enviar directamente: os superpaquetes substitúense polos seus segmentos na orde orixinal, e as sumas de verificación pendentes completánsen in situ. Os paquetes que non se poden reescribir elimínanse do lote en vez de falir a ronda completa, porque cada paquete restante debe poder saír á rede tal cal. Cando non hai paquetes de descarga no lote, só se fai unha comprobación de descriptor, sen tocar os datos.
 

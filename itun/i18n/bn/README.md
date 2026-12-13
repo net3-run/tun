@@ -175,7 +175,7 @@ impl<C: CtlSink> Vnet<PktBatch, C> for EchoVnet {
 
   async fn on_tun_rx(&mut self, batch: &mut PktBatch, ctl: &C) -> TunResult<()> {
     while let Some(mut pkt) = batch.pop() {
-      // reserve-এর尾部 এন-প্লেসে encapsulation marker যোগ করা, payload data move করার প্রয়োজন নেই।
+      // রিজার্ভ করা শেষ অংশে ইন-প্লেসভাবে এনক্যাপসুলেশন ট্যাগ যোগ করুন, পেমলোড ডেটা স্থানান্তর করার প্রয়োজন নেই।
       if let Some(tail) = pkt.spare_tail_mut(TAG.len()) {
         tail.copy_from_slice(&TAG);
         pkt.push_tail(TAG.len());

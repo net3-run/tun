@@ -30,7 +30,7 @@ Má athraíonn seachtrach a réamhshuiteach, déanfar gach rúta atá seanaithe 
 
 Ní iompraíonn `MuxDelta` ach earráin a athraíonn go díreach: seachtracha a chur leis nó a dhíol, rútaí a chur leis nó a dhíol, MTU nua is lú, nó comhartha "go bhfuil an líonra deireanach a d'fhág MTU imithe."
 
-Deighiltear an t-athrú arís ar an lámhínne feiste síncrona, agus an tríú comhghrád é an MTU nuair a oscailtear an feiste: nuair a imíonn an líonra deireanach a d'fhág MTU, úsáidtear é chun an cóimhéad a athchóiriú.
+`ClaimTable::sync_ctl` athshocraíonn an t-incheadú incheadaithe ar lámhán an gléis shíncrithe, agus is é an tríú paraiméadar é MTU an ghléis nuair a osclaítear í: nuair a fhágann an ngréasán deireanach a d'ghléidigh MTU é, úsáidtear é chun athsholáthú a dhéanamh.
 
 - Sula deighiltear, seiceáiltear go bhfuil an t-athrú fós ag tarraingt leis an tábla reatha, MTU a roinnt san áireamh. Má ghin dáil nua t-athrú in aghaidh ama, cealaíonn an t-athrú sean `Superseded`, ní chuirfidh sé an feiste ar ais go staid sheanduine.
 - Cuirtear seachtracha agus rútaí i bhfeidhm ar dtús, agus MTU ag an deireadh; má dhiúltaíonn an feiste MTU ar bith, ní chuirfidh sé seachtracha ná rútaí an athraithe chéanna i gcónaí.

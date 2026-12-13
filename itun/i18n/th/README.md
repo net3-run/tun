@@ -56,7 +56,7 @@ Control channel ถูกขับแบบ concurrent บน core เดีย�
 - เมื่อ backend expose queue แค่เส้นเดียว (`utun`, Wintun) core 0 ถืออุปกรณ์ และใช้ flow hash fan-out package ไป core อื่น.
 - จำนวน queue ที่ไม่ใช่จำนวน core และไม่ใช่ 1 (0, หรือมากกว่า 1 แต่ไม่เท่ากับจำนวน core) ถือว่า backend ไม่รองรับ จะ error ตรง ๆ ไม่พยายามแบ่ง queue ที่เหลือให้หลาย core.
 
-Routing key สำหรับ fan-out คือ unidirectional 5-tuple hash ทิศทางสองด้านของ connection เดียวกันจะ落到 core ต่างกัน ดังนั้น per-flow state ต้องแยกตามทิศทาง.
+คีย์การกำหนดเส้นทางแบบ fan-out เป็นแฮชห้าส่วนแบบทิศทางเดียว ซึ่งทำให้ทิศทางทั้งสองของคอนเนคชันเดียวกันตกไปอยู่ที่คอร์ที่แตกต่างกัน ดังนั้นสถานะของแต่ละโฟลว์จึงต้องถูกแยกตามทิศทาง
 
 เมื่อ channel ของ fan-out path เต็ม จะจัดการเหมือน NIC drop package โดยไม่ block control core คำตอบขาออกแต่ละ batch ใช้ไม่เกิน `64 - 64/(จำนวน core+1)` เพื่อเว้นที่สำหรับทางออกของ core เอง.
 

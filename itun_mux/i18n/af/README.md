@@ -72,7 +72,7 @@ use itun_mux::{ClaimTable, MuxClaim, MuxRouter};
 use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, PROTO_UDP, PktBatch, PktPool};
 use itun_trait::{Ipv6Cidr, Ipv6Route, NetId, TunBatch, TunError, TunPkt};
 
-//// Konstrueer 'n IPv6/UDP-pakket; stroomverdeling lees slegs adresse en toets nie oordraglaag-kontrolesomme nie.
+/// Konstrueer 'n IPv6/UDP-pakket; stroomverdeling lees slegs adresse en toets nie oordraglaag-kontrolesomme nie.
 fn udp_packet(src: Ipv6Addr, dst: Ipv6Addr, payload: &[u8]) -> Vec<u8> {
   let l4_len = 8 + payload.len();
   let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];

@@ -30,7 +30,7 @@ Nuair a dh'atharraicheas ro-ràin seòladh, sgrìobhadh e slighean a tha ga chum
 
 Chan eil `MuxDelta` a' giùlan ach na nì a dh'fhuair atharrachadh fhèin: seòladaichean is slighean air an cur ris no air an toirt air falbh, MTU as ìsle ùr, no comharra gu bheil "an lìonra mu dheireadh a tha a' dearbhadh MTU air falbh".
 
-A' nochdadh an àiche air làimhseachadair inneal co-sheòmailteach, 's e MTU an inneal nuair a chaidh fosgladh a' chiad pharamadair: nuair a dh'fhalbhas an lìonra mu dheireadh a tha a' dearbhadh MTU, thathar ga chleachdadh airson ath-nuadhachadh.
+`ClaimTable::sync_ctl` a' rìghead an t-ath-nuadhachadh gu làmh-innse an uidheim sioncronachaidh, 's e an treas paramadair an MTU nuair a chaidh an t-uidheam fhosgladh: nuair a dh'fhàgas an lìonra mu dheireadh a dhearbh an MTU, thèid a chleachdadh gus a chur air ais.
 
 - Anns an ath-ghiùlan, thathar a' dearbhadh gun deach an t-àiche a choimhead ri cruinneachadh an-dràsta, a' gabhail a-steach MTU ro-innleachd. Ma gheibhear àiche ùr bhon a chaidh dearbhadh a dhèanamh an eadar-ama, a' cur air ais `Superseded` an àiche seana, gun a bhith a' putadh an inneal air ais don stàtdh sheann.
 - A' cur seòladaichean is slighean air an cridhe an toiseach, MTU mu dheireadh; nuair a dh'fhaighes an inneal MTU, chan eil seòladaichean is slighean an àiche aig an aon àm air an suidheachadh.

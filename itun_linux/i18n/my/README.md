@@ -12,7 +12,7 @@ ${ ./bench.md }
 
 ## Core capabilities
 
-### Devices and queues
+### စက်ပစ္စည်းများနှင့် Queue များ
 
 `LinuxTun::open` သည် TUN interface တစ်ခုကို create လုပ်ပြီး control handle နှင့် configured count အလိုက် open လုပ်ထားသော queue များကို return လုပ်သည်။ ပထမ queue သည် interface ကို create လုပ်ပြီး kernel က name assign လိုက်ပေးသည်။ ကျန် queue များသည် same interface သို့ attach လုပ်သည်။ Queue count upper limit သည် 256 ဖြစ်သည်။
 
@@ -149,6 +149,6 @@ Device သည် `TUN_F_USO6` ကို accept လုပ်မလုပ်ကိ
 - [hio](https://atomgit.com/net3/hio) - `watch` feature မှ provide လုပ်သော file descriptor ready wait။
 - [libc](https://crates.io/crates/libc) - TUN ioctl နှင့် netlink system call များ။
 
-## Performance evaluation details
+## စွမ်းဆောင်ရည်စမ်းသပ်မှုအသေးစိတ်
 
 ${ ./bench/detail.md }

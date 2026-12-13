@@ -142,4 +142,4 @@ Single receive queue ၏ capacity၊ 64 fixed ဖြစ်သည်။
 
 - [itun_trait](https://crates.io/crates/itun_trait) - Device၊ queues၊ control plane နှင့် virtual network contracts။
 - [itun_pkt](https://crates.io/crates/itun_pkt) - Pool blocks၊ IPv6 parsing နှင့် noise filtering။
-- [hio](https://atomgit.com/net3/hio) - `sync` feature ၏ single-thread wakeup primitives။
+- [hio](https://atomgit.com/net3/hio)：`sync` feature မှ ပေးထားသော single-threaded wakeup primitive။

@@ -40,7 +40,7 @@ cargo bench -p itun_bench --bench tun_bench -- --real-tun
 | --- | --- | --- |
 | `ipv6_parse` | 고정 길이 IPv6 헤더 파싱 및 목적 주소 필터링, 라우팅 가능·링크 로컬·멀티캐스트 패킷 혼합 | `pkt` |
 | `l4_csum_tcp` / `l4_csum_udp` | TCP/UDP 체크섬 재계산 | `pkt` |
-| `gro_tcp` / `gro_udp` | 동일 플로우 분段的 수신 집계 | `batch` |
+| `gro_tcp` / `gro_udp` | 동일한 흐름의 여러 분할 수신 패킷을 집계 | `batch` |
 | `gso_tcp` / `gso_udp` | 슈퍼패킷 하나에 대한 송신 분단 | `split` |
 | `mux_cache_hit` | 플로우 캐시 히트 이후 트래픽 분기 | `batch` |
 | `mux_lpm_miss` | 캐시 클리어 후 최장 접두어 일치 실행 | `batch` |

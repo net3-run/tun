@@ -3984,7 +3984,7 @@ hSPAURM6WzjoR7hZLeSyMA # 성능 평가
 Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
 DzzedLtQehuvlq8925quUQ # 핵심 기능
 ieaoY9pdUXRT809kekjHog # 디바이스와 큐
-kvPEAbBF1-w7v5opQNy1NA `LinuxTun::open` 은 TUN 인터페이스 하나를 생성하고, 제어 핸들과 설정된 개수만큼 열린 큐를 반환한다. 첫 번째 큐가 인터페이스 생성을 담당하며 이름은 커널이 할당하고, 나머지 큐는 동일한 인터페이스에附加（附加）된다; 큐 수의 상한은 256 이다.
+kvPEAbBF1-w7v5opQNy1NA `LinuxTun::open`은 TUN 인터페이스를 하나 생성하고, 제어 핸들과 설정된 수만큼 열린 큐를 반환합니다. 첫 번째 큐는 인터페이스 생성과 커널에 의한 이름 할당을 담당하며, 나머지 큐는 동일한 인터페이스에 첨부됩니다. 큐 수의 상한은 256입니다.
 LsVY8HQcb2SIkDE8wpCk1A `vnet_hdr` 를 활성화하면 각 큐가 패킷 헤더 예약 영역에서 10 바이트 `virtio_net_hdr` 를 읽고 쓰며, 헤더 예약은 반드시 최소 10 바이트여야 한다.
 MB3XUiG6CtA9md13IEEQUA 디바이스를 열 때 오프로드 기능을 협상한다:
 Jk7Ub3XV7yro_g35JO-mLQ `TUN_F_CSUM`, `TUN_F_TSO6`, `TUN_F_USO6` 를 요청한다.
@@ -3996,7 +3996,7 @@ arKEhbXLwhq60pwGQ4Y0jQ # 수신
 qzGY7rmKlS-Yt7_owDO0XA `vnet_hdr` 를 활성화하면 두 구간 `readv` 를 사용한다: 첫 번째 구간은 패킷 헤더 예약 영역으로 바로 읽어들이고, 두 번째 구간은 재사용 가능한 64 KiB 오버플로 버퍼로 이어진다. 첫 번째 iovec 을 초과하는 GSO 슈퍼 패킷은 이를 담을 수 있는 풀 블록으로 한 번만 복사한 뒤 정상적으로 제출한다.
 H7oJlnPp4ETJgAWwVs34MA 패킷을 수신한 후:
 qa16KfkWc5O8RJiuevRYlw virtio 헤더를 디코딩하고 10 바이트 프레임을 벗겨낸다; 파싱할 수 없는 프레임은 즉시 버린다.
-0q_rK3PZ7wYKhbSV0pYitw GSO 디스크립터가 있는 패킷은 큐 지오메트리에 따라 일반 세그먼트로 분할하며, 분할에 실패하면 이미追加（追加）된 세그먼트를 롤백한다.
+0q_rK3PZ7wYKhbSV0pYitw GSO 디스크립터가 포함된 패킷은 큐의 구조에 따라 일반 세그먼트로 분할되며, 분할에 실패하면 이미 추가된 세그먼트는 롤백됩니다.
 sQdKAXA6DCxMqe1Iex0htw `needs_csum` 패킷은 제자리에서 체크섬을 보완하고 플래그를 지운다.
 LF2TFOy74XQcg7jeCxmajg 목적지 주소에 따라 링크 로컬/멀티캐스트 필터링을 수행한 뒤 플로우 해시를 계산한다.
 bhxUOGJU1wED98CIKOfLQA 방금 패킷을 수신한 큐는 즉시 재시도를 몇 번 더 수행한 뒤 대기 상태로 전환하여, 매 배치마다 한 번씩 발생하는 스케줄링 왕복을 줄인다; 유휴 큐는 첫 번째 빈 읽기 후에 바로 대기 상태로 들어간다.
@@ -5050,7 +5050,7 @@ TqG1Rm9MYUHEBZllUGtLfg Linux ပေါ်တွင် per-core exclusive queue �
 hSPAURM6WzjoR7hZLeSyMA # Performance evaluation
 Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
 DzzedLtQehuvlq8925quUQ # Core capabilities
-ieaoY9pdUXRT809kekjHog # Devices and queues
+ieaoY9pdUXRT809kekjHog # စက်ပစ္စည်းများနှင့် Queue များ
 kvPEAbBF1-w7v5opQNy1NA `LinuxTun::open` သည် TUN interface တစ်ခုကို create လုပ်ပြီး control handle နှင့် configured count အလိုက် open လုပ်ထားသော queue များကို return လုပ်သည်။ ပထမ queue သည် interface ကို create လုပ်ပြီး kernel က name assign လိုက်ပေးသည်။ ကျန် queue များသည် same interface သို့ attach လုပ်သည်။ Queue count upper limit သည် 256 ဖြစ်သည်။
 LsVY8HQcb2SIkDE8wpCk1A `vnet_hdr` ကို enable လုပ်ထားပါက queue တစ်ခုစီသည် packet header reserved area ထဲတွင် 10-byte `virtio_net_hdr` ကို read/write လုပ်သည်။ Header reservation သည် minimal 10 bytes အနည်းဆုံး ဖြစ်ရမည်။
 MB3XUiG6CtA9md13IEEQUA Device ကို open လုပ်ရင်း offload capabilities များကို negotiate လုပ်သည် -
@@ -5137,7 +5137,7 @@ q3JsD9J8J_2h5g3YvDSbHg [itun_trait](https://crates.io/crates/itun_trait) - queue
 QorXxgC8hBZ7O3EGT4GA0Q [itun_pkt](https://crates.io/crates/itun_pkt) - pool၊ IPv6 parsing၊ checksum နှင့် GRO/GSO။
 iU78LnnWtd7xzBUx0q89hg [hio](https://atomgit.com/net3/hio) - `watch` feature မှ provide လုပ်သော file descriptor ready wait။
 eQ2PHi_qPl3nf0COHyslDA [libc](https://crates.io/crates/libc) - TUN ioctl နှင့် netlink system call များ။
-GNakZMKWONZNsIWmoFjxLQ # Performance evaluation details
+GNakZMKWONZNsIWmoFjxLQ # စွမ်းဆောင်ရည်စမ်းသပ်မှုအသေးစိတ်
 CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
 @README.md/ne/ZdLx1VvZBjfm5KRivzu-dg
 301UfmnCa_Wn8KgWXKV6tw # itun_linux

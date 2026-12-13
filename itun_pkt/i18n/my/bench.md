@@ -4,7 +4,7 @@ host 11 လုံးကို ဖုံးအုပ်သည်။ ပက်က�
 
 ယူနစ် - Gbps။ checksum, receive aggregation နှင့် send segmentation တစ်ခုစီအတွက် TCP/UDP နှစ်ခု၏ ဂျီအိုမေထရီ ပျမ်းမျှကို ယူသည်။
 
-| Host | Platform | Parsing | Checksum |
+| မက်စင် | ပလက်ဖောင်း | ပါရှ် | ချက်ကဆမ် |
 | --- | --- | ---: | ---: |
 | 6t | linux/aarch64 | 51.4 | 40.3 |
 | c1 | linux/x86_64 | 126.5 | 150.2 |
@@ -18,7 +18,7 @@ host 11 လုံးကို ဖုံးအုပ်သည်။ ပက်က�
 | warm | windows/aarch64 | 295.2 | 91.2 |
 | winyx | windows/x86_64 | 508.4 | 198.9 |
 
-| Host | Platform | Receive Aggregation | Send Segmentation |
+| မက်စင် | ပလက်ဖောင်း | လက်ခံစုပေါင်းခြင်း | ပေးပို့ခွဲခြမ်းခြင်း |
 | --- | --- | ---: | ---: |
 | 6t | linux/aarch64 | 7.3 | 18 |
 | c1 | linux/x86_64 | 26 | 73.8 |

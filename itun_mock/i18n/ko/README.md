@@ -60,7 +60,7 @@ use itun_mock::MockTunPair;
 use itun_pkt::{DEF_HEADROOM, DEF_TAILROOM, IPV6_HDR_LEN, PROTO_UDP, PktBatch, PktPool};
 use itun_trait::{Ipv6Cidr, TunBatch, TunCfg, TunCtl, TunError, TunPkt, TunQueue};
 
-//// IPv6/UDP 패킷을 구성합니다. 시뮬레이션 장치는 IPv6 헤더만으로 필터링 및 트래픽 분배를 수행합니다.
+/// IPv6/UDP 패킷을 구성합니다. 시뮬레이션 장치는 IPv6 헤더만으로 필터링 및 트래픽 분배를 수행합니다.
 fn udp_packet(src: Ipv6Addr, dst: Ipv6Addr, payload: &[u8]) -> Vec<u8> {
   let l4_len = 8 + payload.len();
   let mut wire = vec![0_u8; IPV6_HDR_LEN + l4_len];

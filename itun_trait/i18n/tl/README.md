@@ -111,7 +111,7 @@ Asynchronous control submission interface. Isinusumite ng `submit` ang isang com
 
 ### `CtlCache`
 
-Snapshot ng address at route na magkakasamang ginagamit ng mga backend. Nagbabalik ang `addr_li` / `route_li` ng read-only na listahan na pinagsunud-sunod at inalis ang duplicate; pinapalitan ng `replace_addr_li` / `replace_route_li` ang nilalaman gamit ang buong kernel table; pinapanatili ng `record_addr` / `forget_addr` ang isang prefix ayon sa identity ng address, kinukuha ng `addr` ang unang anyo para sa address na iyon, at tinutukoy ng `contains_addr` kung umiiral ang eksaktong anyo; pinapanatili ng `record_route` / `forget_route` ang isang route ayon sa destination prefix, at ginagamit ang `record_route_at` / `forget_route_at`
+Backend shared address at routing snapshot. `addr_li` / `route_li` ay nagbabalik ng nakaayos at deduplicated na read-only list; `replace_addr_li` / `replace_route_li` ay gumagamit ng buong table mula sa kernel para mag-overwrite; `record_addr` / `forget_addr` ay nagpapanatili ng prefix batay sa pagkakakilanlan ng address, kinukuha ng `addr` ang unang shape ng address na iyon, at sinusuri ng `contains_addr` kung umiiral ang eksaktong shape; `record_route` / `forget_route` ay nagpapanatili ng isang route batay sa destination prefix, habang ang `record_route_at` / `forget_route_at` ay para sa Linux upang magdagdag ng metric batay sa destination prefix; hinahanap ng `route_other_metric` ang lumang entry na may parehong destination ngunit ibang metric; at nililinis ng `clear_pref_src` ang naka-pin na preferred source ng route matapos mabura ang address. Ang mga system call at paghawak sa errno ay hindi sakop ng type na ito.
 
 ### `CtlCmd`
 

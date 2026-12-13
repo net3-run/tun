@@ -587,7 +587,7 @@ KL8GhP1sj_qiwPvQ6xbFWw অনুমতি নোপোৱা হ'ষ্টে �
 JzMuGd0AlXheOoK3_3MBWw `tun-rs` তুলনা কেৱল `cmp` ফিচাৰ স'লেই থাকে। ই একেই IPv6 ঠিকনা, MTU আৰু UDP লুপবেক ত্ৰাফিক ব্যৱহাৰ কৰে, মাপন পৰিধি `itun` শাৰীৰ সৈতে সমান, সেয়ে একেই হ'ষ্টৰ শাৰী সম্ভৱত তুলনা কৰিব পাৰি।
 mAKG-dHj351dlDatu_itxQ এই suite-ৰ মুঠ সংক্ষেপণ ৰাখৰ সূৰুত 「প্ৰফৰ্মেন্স পৰীক্ষা」ত পোৱা যায়; সকলো সংহাৰ আৰু প্ৰকৃত নেটকাৰ্ড বিৱৰণ ৰাখৰ মূৰত 「প্ৰফৰ্মেন্স পৰীক্ষা বিৱৰণ」ত পোৱা যায়; প্ৰতিটো crate-ৰ অনুৰূপ অধ্যায় একেটা round-ৰ তথ্যৰ পৰা সৃষ্টি কৰা হয়।
 -HuqRz9hpjSPBXRYoDRO-Q # পৰীক্ষা
-iqc6CMaTdZYhQY7qpDlBvw ৰিপ'ৰ্টত অৱজ্ঞাতভাৱে ভুল হ'বলৈ অধিক প্ৰৱণ গাণিতিক গণনা `tests/-ত কভাৰ কৰা: P50/P99 ইণ্টাৰপ'লেচন, হাৰ ৰূপান্তৰ, আৰু skip শাৰী ৰিপ'ৰ্ট আঙুলিছপত অংশ ন'ব। `test-util` ফিচাৰ স'লৈ চলাওক:
+iqc6CMaTdZYhQY7qpDlBvw ৰিপ’ৰ্টত সহজেই নিৰৱে ভুল ঘটাব পৰা গাণিতিক গণনাসমূহ `tests/`-এ কভাৰ কৰে: P50/P99 ইণ্টাৰপ’লেচন, হাৰৰ ৰূপান্তৰ, আৰু ৰিপ’ৰ্ট ফিঙ্গাৰপ্ৰিণ্টত অংশ নলোৱা লাইনসমূহ বাদ দিয়া। `test-util` ফিচাৰ সক্ৰিয় কৰি চলাওক:
 IvYB-8GN3Em4pXgppeN0-w ```sh
 9NbiZEknu3iJ7EdTsmU0gA cargo test -p itun_bench --features test-util
 j9puHgaNvpb1sY_XsgqlVw ```
@@ -915,7 +915,7 @@ jrmPspe4HdCWF_tCwRBKDg "skip": ""
 j9puHgaNvpb1sY_XsgqlVw ```
 MN_-xXB8lsqY8jVpUAZjEw Числените полета са само позиционни, не са резултати от измервания.
 7IVL8hNNrc4RI_jj-Vo_hQ Описание на полета:
-9LuqDkr4zxsv5iKsWxKszQ `parity`: Покрива само непъпукнатите редове `сценарий/реализация:отпечатък на изхода`, сортирани и хасхири; не зависи от времето, така че различни主机 и сборки дават еднаква стойност при съвпадащ изход.
+9LuqDkr4zxsv5iKsWxKszQ `parity`: покрива само `сцена/реализация:отпечатък на изхода` за непрепуснатите редове, след сортиране се изчислява хаш, не зависи от времето на изпълнение, следователно различни хостове и различни изграждания получават еднаква стойност, стига изходът да е идентичен.
 RxAz3Iqxc6F9tf4AuOcW5w `meta`: Операционна система, архитектура, наличен паралелизъм и установеният по възможност модел на процесора.
 qjBTiZIzKSV8bMYLodQCAQ `unit`: Брой изпълнения на едно измерително време, напр. един пакет, една серия или едно сегментиране.
 g7NOKaB1AfO70eidoiYBjQ `iter`: Брой единици в една проба.
@@ -1874,7 +1874,7 @@ g7NOKaB1AfO70eidoiYBjQ `iter`: αριθμός μονάδων ανά δείγμα
 JrBY8lC8jLn7bDhgqujWeg `skip`: μη-κενό σημαίνει ότι η γραμμή δεν μετρήθηκε, τα υπόλοιπα αριθμητικά πεδία είναι μηδέν.
 AbPXIFDkfG0vI7-mjg6ddg Οι skip γραμμές δεν συμμετέχουν στο αποτύπωμα της έκθεσης: αποτυχία δικαιωμάτων ή απασχολημένη συσκευή δεν σημαίνει αβεβέβαινη έξοδο· το σενάριο συλλογής συγκρίνει ξεχωριστά ποια σενάρια skip-άρθηκαν και γιατί.
 bF-i29cC-kHoKlmUkAIaxA # Συλλογή σε πολλούς host
-mecn5ySRdcHCJxq5l6t4wA Το `bench/bench.js` ακολουθεί τη λίστα ξενώνων στο `~/.config/action/bench.js`, εκτελεί native μεταφράση και συλλογή σε κάθε ξενώνα ξεχωριστά, γράφει τις πρωτογενείς αναφορές στο `bench/data/<ξενώνας>.json`, επαληθεύει τα fingerprints μεταξύ ξενώνων και στη συνέχεια ανεβάζει τα διαγράμματα, ενώ αποδίδει περίλη
+mecn5ySRdcHCJxq5l6t4wA Ο `bench/bench.js` εκτελεί κατά παραγγελία και συλλέγει δεδομένα για κάθε υπολογιστή ξεχωριστά, βάσει της λίστας υπολογιστών που βρίσκεται στο `~/.config/action/bench.js`. Γράφει τις πρωτότυπες αναφορές στο `bench/data/<υπολογιστής>.json`, επαληθεύει τα δακτυλικά αποτυπώματα μεταξύ των υπολογιστών και ανεβάζει τα διαγράμματα. Παράλληλα, αποδίδει μια σύνοψη και λεπτομερείς πληροφορίες στα αρχεία `i18n/zh/bench.md` και `bench/detail.md` για κάθε αξιολογούμενο crate: `itun`, `itun_pkt`, `itun_mux`, `itun_bench`, καθώς και τις αντίστοιχες καταχωρίσεις πραγματικών δικτυακών καρτών `itun_linux`, `itun_mac` και `itun_win`.
 IvYB-8GN3Em4pXgppeN0-w ```sh
 AvCwaIKrn0GSZfrrzCy5cw ./itun_bench/bench/bench.js                 # όλοι οι host στη λίστα
 RR9-MO1cXy6Xe8F1YYEseA ./itun_bench/bench/bench.js --local         # μόνο ο τοπικός host
@@ -4648,7 +4648,7 @@ hSPAURM6WzjoR7hZLeSyMA # វិភាគកម្រិតប្រតិបត�
 Gg9tu7ev0fmbvOYk-7djzg ${ ./bench.md }
 TYO8cHCdy-zMF1xrlvlcHQ # ការប្រើប្រាស់មូលដ្ឋាន
 IvYB-8GN3Em4pXgppeN0-w ```sh
-rqU8kdQuDF3F_S5dqpVxQw # 执行ក្រុមទាំងពីរនិងចេញទិន្នន័យជា JSON
+rqU8kdQuDF3F_S5dqpVxQw # ដំណើរការស៊ីតពីរ និងបញ្ចេញជាទម្រង់ JSON
 HJSPAZb7IkqQEF7-rFhBLQ cargo run --profile bench --example bench -p itun_bench -- --json all
 0e3HPT39nwIOgoFkXgHm5Q # វាស់ត្រឹមការដំណើរការប៉ាគេត
 itj-MJlbPjJcU698-PvYJA cargo run --profile bench --example bench -p itun_bench -- pkt --json
@@ -4671,8 +4671,8 @@ KauUUAwlDky-IxhdvmxhmA | `gso_tcp` / `gso_udp` | បំបែក super-packet �
 0YEerlZ44jNqBqeDBKvJQQ | `mux_cache_hit` | បំបែកលោតនាពេល flow cache ត្រូវ | `batch` |
 bS14DOIROfLCeXa5S2i-6Q | `mux_lpm_miss` | ដើរ longest prefix match បន្ទាប់ពីសម្អាត cache | `batch` |
 a7vO14Dhq61iYJLpBLaaEw # ក្រុមវិភាគពីចុងទៅចុង
-ewucC0uMUZPfyJ8OlcQO1A ស្ថានភាព default `serve_local` 执行 loopback ពេញលើ `MockTunPair`៖ ខាងម្ខាង inject កំណើត បណ្ដាពណ៌ virtual ប្តូរអាត់សន្ទ និង port ហើយចម្អង់វិញ ខាងម្ខាង consume ចម្អង់។ វដ្តមួយដើរឆ្លងកាត់ ឧបករណ៍ចាប់ប៉ាគេត ចម្អាត ចែក pool បណ្ដាពណ៌បំបែក និងឧបករណ៍ផ្ញើ។
-5h_y-_IxKaREABP0L0AO7g `--real-tun` បន្ថែមស្ថានភាព `real_tun` 执行 loopback ដូចគ្នាលើឧបករណ៍ពិត៖
+ewucC0uMUZPfyJ8OlcQO1A បរិបទលដ្បិត `serve_local` ដំណើរការវិលវិញពេញលេញលើ `MockTunPair`៖ ខាងម្លេះបញ្ចូលសំណើ បណ្តាញនិម្មិតប្តូរអាសយដ្ឋាន និងច្រក រួចផ្ញើត្រឡប់ ខាងម្លេះទទួលយកចម្លើយ។ ដំណើរវិលវិញម្តងគ្របដណ្តប់លើការទទួលវគ្គសាររបស់ឧបករណ៍ ការចម្រាញ់ ការចែកចាយពីហ្វូង ការចែកចាយតាមបណ្តាញ និងការផ្ញើរបស់ឧបករណ៍។
+5h_y-_IxKaREABP0L0AO7g `--real-tun` បន្ថែមបរិបទ `real_tun` ដំណើរការវិលវិញដូចគ្នាលើឧបករណ៍ពិត៖
 -bh1l8PXiwDdLRAQJKur1g Linux៖ ការរៀបចំពីរ គឺ `itun+vnet_hdr` និង `itun`។
 6yRepH134Cln9RCW-EqmDQ macOS៖ `itun` លើ `utun`។
 YoAvO3BvKMjVrcfJq66zYQ Windows៖ `itun` លើ Wintun។
@@ -4904,7 +4904,7 @@ Y9QLfH29Q2xM_o_bjV9gHg 디바이스를 열지 않고 `itun_pkt`와 `itun_mux`의
 SlN-rtYXQE1zajzbYlBVqg | 시나리오 | 내용 | 단위 |
 CdqmZZyWvnmRIygWz7lMRQ | `ipv6_parse` | 고정 길이 IPv6 헤더 파싱 및 목적 주소 필터링, 라우팅 가능·링크 로컬·멀티캐스트 패킷 혼합 | `pkt` |
 4NXiS-av1gupdso13Oh07A | `l4_csum_tcp` / `l4_csum_udp` | TCP/UDP 체크섬 재계산 | `pkt` |
-M5MMUc4MLJwrf_cJrt-Gpg | `gro_tcp` / `gro_udp` | 동일 플로우 분段的 수신 집계 | `batch` |
+M5MMUc4MLJwrf_cJrt-Gpg | `gro_tcp` / `gro_udp` | 동일한 흐름의 여러 분할 수신 패킷을 집계 | `batch` |
 KauUUAwlDky-IxhdvmxhmA | `gso_tcp` / `gso_udp` | 슈퍼패킷 하나에 대한 송신 분단 | `split` |
 0YEerlZ44jNqBqeDBKvJQQ | `mux_cache_hit` | 플로우 캐시 히트 이후 트래픽 분기 | `batch` |
 bS14DOIROfLCeXa5S2i-6Q | `mux_lpm_miss` | 캐시 클리어 후 최장 접두어 일치 실행 | `batch` |
@@ -6208,7 +6208,7 @@ _HuHzU6SouqD4f1xrWhZRA cargo bench -p itun_bench --bench pkt_bench
 LdL9IJ2zblkUFt9vHjP-ug cargo bench -p itun_bench --bench tun_bench -- --real-tun
 j9puHgaNvpb1sY_XsgqlVw ```
 GI3SR4Rlzyti0n_QiAN9vg # Suite
-vmi5Fng6dBwHCW6mFvNgrw # Packet processing suite
+vmi5Fng6dBwHCW6mFvNgrw # ပက်ကေ့ချ် စီမံခန့်ခွဲရေး အစုံတစ်စု
 Y9QLfH29Q2xM_o_bjV9gHg device မဖွင့်ဘဲ `itun_pkt` နှင့် `itun_mux` ၏ hot path ကို တိုက်ရိုက် ချိန်သည်။
 SlN-rtYXQE1zajzbYlBVqg | scenario | အသေးစိတ် | unit |
 CdqmZZyWvnmRIygWz7lMRQ | `ipv6_parse` | fixed-length IPv6 header ကို parse လုပ်ပြီး destination address ဖြင့် filter၊ routable, link-local နှင့် multicast packet များအရောအနှော | `pkt` |
@@ -6217,7 +6217,7 @@ M5MMUc4MLJwrf_cJrt-Gpg | `gro_tcp` / `gro_udp` | same-flow segment များ�
 KauUUAwlDky-IxhdvmxhmA | `gso_tcp` / `gso_udp` | super packet တစ်ခု၏ send segmentation | `split` |
 0YEerlZ44jNqBqeDBKvJQQ | `mux_cache_hit` | flow cache hit ဖြစ်ပြီးနောက် dispatching | `batch` |
 bS14DOIROfLCeXa5S2i-6Q | `mux_lpm_miss` | cache မှလွှတ်ပြီး longest prefix match သွားသည် | `batch` |
-a7vO14Dhq61iYJLpBLaaEw # End-to-end suite
+a7vO14Dhq61iYJLpBLaaEw # အစမှအဆုံး အစုံတစ်စု
 ewucC0uMUZPfyJ8OlcQO1A default scenario `serve_local` သည် `MockTunPair` ပေါ်တွင် full loopback ကို run ပြီး - peer မှ request ထည့်၊ virtual network သည် address နှင့် port များကို exchange လုပ်ပြီး ပြန်ပို့၊ peer မှ reply ကို consume လုပ်သည်။ round-trip တစ်ကြိမ်တွင် device receive, filter, pool allocation, network dispatch နှင့် device send များအားလုံး ကွက်ထိသည်။
 5h_y-_IxKaREABP0L0AO7g `--real-tun` သည် scenario `real_tun` ကို ထပ်ဖြည့်ပြီး၊ real device ပေါ်တွင် တူညီသော loopback ကို run ပြီး:
 -bh1l8PXiwDdLRAQJKur1g Linux: `itun+vnet_hdr` နှင့် `itun` configuration နှစ်ခု။
@@ -6230,12 +6230,12 @@ OwiL2oqmdkOYqSiqlQzz7w suite နှစ်ခုစလုံးသည် device �
 IDpAK48JzrO2aOdArkzrvg row တစ်ခုတိုင်းတွင် report လုပ်သည်:
 OFMvZr2jrCPcRHjOpFWS9w `p50_ns` / `p99_ns`: unit-of-work တစ်ခုလျှင် median နှင့် 99th percentile ခဲ့ချိန်။
 ejv_6BxouMLDBhr5R6nf0w `mpps` / `throughput_gbps`: median sample ၏ packet count နှင့် byte count မှ တွက်သည်။
-alL7EpM9LZOIIuovi7t86A `rss_kib`: process peak resident memory။
+alL7EpM9LZOIIuovi7t86A `rss_kib`：ပရိုဆက်၏ အမြင့်ဆုံး အမြဲတမ်းမှတ်ဉာဏ်။
 SJVlsmvpqpbChwYDjMKstA `sys_cnt` / `ctx_sw`: voluntary နှင့် involuntary context switch; Windows တွင် corresponding count မရှိ၍၊ column နှစ်ခုလုံး သာကွာ ၀ ဖြစ်သည်။
 t3d3rNQOaZuXoaIfhrvZzg `parity`: ဤ scenario ၏ output ၏ deterministic fingerprint။
 E4xLPwFmPXyLIP29Nx3Ryw end-to-end scenario နှစ်ခု၏ fingerprint များသည် device မှာ actually ပြန်ပို့သော bytes မှ ရယူပြီး၊ ၎င်းကြောင့် ပြန်ပို့မှုမှားလျှင် fingerprint ပြောင်းသွားပြီး၊ ပြန်ပို့မှုမရှိလျှင် row ထဲ skip ဖြစ်သွားမည်။
 DPB2GGTAdf_3P-9pFTO7kw target round-trip count သက်တောက်ခြင်း၊ device ဖွင့်မိခြင်း၊ measurement အတွင်း ဖြစ်ပျက်သော error - ၎င်း row များအားလုံး skip ဖြင့် mark လုပ်ပြီး၊ report fingerprint comparison တွင် မပါဝင်။
-85w3nHWVsuIW9sanIqthRg # Command line parameters
+85w3nHWVsuIW9sanIqthRg # ကွန်မန်းလိုင်း ပါရာမီတာများ
 OuCbOjt9NAT-3GH06BlCnw runtime parameters များသည် `--` အောက်တွင် ရှိသည်:
 FvaRcy7OqCEIItDvwI2IRg positional arguments `pkt`, `tun`, `all`: suite ရွေးရန်၊ default မှာ `all`။
 UGHtzeT_sCzYheEavWjmTg `--json`: stdout တွင် JSON report တစ်ဦးကို print လုပ်ပြီး၊ multi-host collection script များအတွက် parse လုပ်ရန်။
@@ -6276,7 +6276,7 @@ qjBTiZIzKSV8bMYLodQCAQ `unit`: timing unit တစ်ခုလျှင် execut
 g7NOKaB1AfO70eidoiYBjQ `iter`: sample တစ်ခုတစ်ခုလျှင် ပါဝင်သော unit count။
 JrBY8lC8jLn7bDhgqujWeg `skip`: မကွာဆေးလျှင် ၎င်း row မှာ measure မလုပ်သည့်အချက်ကို ပြသပြီး၊ ကျန် numeric fields များသည် ၀ ဖြစ်သည်။
 AbPXIFDkfG0vI7-mjg6ddg skip rows များသည် report fingerprint ထဲ မဝင်ပါ; permission failure တစ်ခု သို့ device busy ဖြစ်ခြင်းသည် output က မသေချာတော့ခြင်း မဟုတ်ပါ၊ collection script သည် scenario များထဲ skip ဖြစ်သွားသော 것과 အကြောင်းရင်းများကို သီးခြား နှိုင်းယှဉ်လုပ်မည်။
-bF-i29cC-kHoKlmUkAIaxA # Multi-host collection
+bF-i29cC-kHoKlmUkAIaxA # မူလစက်များစွာမှ စုဆောင်းခြင်း
 mecn5ySRdcHCJxq5l6t4wA `bench/bench.js` သည် `~/.config/action/bench.js` ၏ host list ဖြင့် host တစ်ခုချင်း native compile လုပ်ပြီး collect လုပ်ကာ၊ raw report များကို `bench/data/<host>.json` တွင် ဖော်ပြသွင်းသည်၊ cross-host fingerprint များကို verify လုပ်ပြီး charts များကို upload လုပ်ကာ၊ benchmark ချိန်သော crate တိုင်း၏ `i18n/zh/bench.md` နှင့် `bench/detail.md` တွင် overview နှင့် details များကို render လုပ်သည်: `itun`, `itun_pkt`, `itun_mux`, `itun_bench` နှင့် real NIC row များနှင့် သက်ဆိုင်သော `itun_linux`, `itun_mac`, `itun_win`။
 IvYB-8GN3Em4pXgppeN0-w ```sh
 AvCwaIKrn0GSZfrrzCy5cw ./itun_bench/bench/bench.js                 # list ထဲရှိ host အားလုံး
@@ -6303,7 +6303,7 @@ iqc6CMaTdZYhQY7qpDlBvw report တွင် အခက်ဆုံးသော sil
 IvYB-8GN3Em4pXgppeN0-w ```sh
 9NbiZEknu3iJ7EdTsmU0gA cargo test -p itun_bench --features test-util
 j9puHgaNvpb1sY_XsgqlVw ```
-GNakZMKWONZNsIWmoFjxLQ # Performance Benchmark Details
+GNakZMKWONZNsIWmoFjxLQ # စွမ်းဆောင်ရည် စစ်ဆေးမှု အသေးစိတ်
 CYgPjLUQIfddh0jAgfPW5Q ${ ./bench/detail.md }
 @README.md/ne/Sb-jM2rXPYJzCLeEnVGhcA
 IivvqmZplgqky_5Fhku70Q # itun_bench
@@ -6954,8 +6954,8 @@ OuCbOjt9NAT-3GH06BlCnw ਰਨਟਾਈਮ ਪੈਰਾਮੀਟਰ `--` ਤੋ�
 FvaRcy7OqCEIItDvwI2IRg ਪੋਜ਼ੀਸ਼ਨਲ ਪੈਰਾਮੀਟਰ `pkt`, `tun`, `all`: ਸੂਟ ਚੁਣੋ, ਡੀਫ਼ਾਲਟ `all`।
 UGHtzeT_sCzYheEavWjmTg `--json`: ਸਟੈਂਡਰਡ ਆਉਟਪੁੱਟ 'ਤੇ JSON ਰਿਪੋਰਟ ਛਾਪੋ, ਮਲਟੀ-ਹੋਸਟ ਸੰਗ੍ਰਿਹ ਸਕ੍ਰਿਪਟਾਂ ਲਈ ਪਰਸ ਕਰਨ ਲਈ।
 DzmnkOHAIlmB192xOHzpfQ `--real-tun`: ਅਧਿਕਾਰ-ਲੋੜ ਵਾਲੇ ਅਸਲ ਡਿਵਾਈਸ ਸੀਨ ਯੋਗ ਕਰੋ।
-0094rJH2028N6O6sATL2Tw `--sec <seconds>: ਇੱਕ ਸੈਂਪਲ ਦਾ ਟਾਰਗਟ-ਵਿੰਡੋ, ਰੇਂਜ਼ `0.001` ਤੋਂ `1.0`, ਡੀਫ਼ਾਲਟ `0.05`।
-RohpgOJJZFrORuhYfgAjmg `--filter <substring>: ਸਿਰਫ਼ ਉਹ ਲਾਈਨਾਂ ਰੱਖੋ ਜਿਨ੍ਹਾਂ ਦੇ ਸੀਨ-ਨਾਮ ਜਾਂ ਇੰਪਲੀਮੈਂਟੇਸ਼ਨ-ਨਾਮ ਵਿੱਚ ਉਹ ਸਬਸਟ੍ਰਿੰਟ ਹੋਵੇ।
+0094rJH2028N6O6sATL2Tw `--sec <秒>`：ਇੱਕ ਨਮੂਨੇ ਲਈ ਟੀਚਾ ਵਿੰਡੋ, ਰੇਂਜ `0.001` ਤੋਂ `1.0` ਤੱਕ, ਡਿਫਾਲਟ `0.05`.
+RohpgOJJZFrORuhYfgAjmg `--filter <子串>`：ਕੇਵਲ ਉਹਨਾਂ ਲਾਈਨਾਂ ਨੂੰ ਰੱਖੋ ਜਿਨ੍ਹਾਂ ਦਾ ਸੀਨ ਨਾਂ ਜਾਂ ਇੰਪਲੀਮੈਂਟੇਸ਼ਨ ਨਾਂ ਇਸ ਉਪ-ਸਟਰਿੰਗ ਨੂੰ ਸ਼ਾਮਲ ਕਰਦਾ ਹੋਵੇ.
 W126uSm65L6tjHXKwTkIyg `--bench`: Cargo ਦੁਆਰਾ `harness = false` ਟਾਰਗਟ ਲਈ ਭੇਜਿਆ ਮਾਰਕਰ; ਪ੍ਰੋਗਰਮ ਇਸਨੂੰ ਇਗੋਰ ਕਰਦਾ ਹੈ।
 TC-HdzxNpwl2o8JRbvy8ZA `--features cmp` Cargo ਕੰਪਾਈਲ-ਟਾਈਮ ਫੀਚਰ ਹੈ, ਰਨਟਾਈਮ ਪੈਰਾਮੀਟਰ ਨਹੀਂ; ਇਹ `tun-rs` ਦੀ ਤੁਲਨਾ-ਇੰਪਲੀਮੈਂਟੇਸ਼ਨ ਨੂੰ ਬਾਈਨਰੀ ਵਿੱਚ ਕੰਪਾਈਲ ਕਰਦਾ ਹੈ।
 0rFAjfP-XlGQGcey25r77Q ਅਜ਼ਾਹਿਰਾਇ ਪੈਰਾਮੀਟਰ ਸਟੈਂਡਰਡ-ਏਰਰ 'ਤੇ ਛਾਪੇ ਜਾਕੇ ਇਗੋਰ ਕੀਤੇ ਜਾਂਦੇ ਹਨ; ਵ੍ਰੈਪਿੰਗ ਸਕ੍ਰਿਪਟ ਆਪਣੇ ਪੈਰਾਮੀਟਰ ਯੋਗ ਕਰ ਸਕਦੀ ਹੈ ਬਿਨਾਂ ਲੰਮੇ ਸਮੇਂ ਦੇ ਸੰਗ੍ਰਿਹ ਨੂੰ ਰੋਕੇ।
@@ -7420,7 +7420,7 @@ OwiL2oqmdkOYqSiqlQzz7w Оба набора подсчитывают по фак�
 IDpAK48JzrO2aOdArkzrvg Каждая строка отчёта содержит:
 OFMvZr2jrCPcRHjOpFWS9w `p50_ns` / `p99_ns`: медианное и 99-процентное время на единицу работы.
 ejv_6BxouMLDBhr5R6nf0w `mpps` / `throughput_gbps`: вычисляются из числа пакетов и байт медианного образца.
-alL7EpM9LZOIIuovi7t86A `rss_kib`: пиковая常驻-память процесса.
+alL7EpM9LZOIIuovi7t86A `rss_kib`: пиковый объём резидентной памяти процесса.
 SJVlsmvpqpbChwYDjMKstA `sys_cnt` / `ctx_sw`: добровольные и недобровольные переключения контекста; в Windows соответствующих счётчиков нет, обе колонки всегда равны нулю.
 t3d3rNQOaZuXoaIfhrvZzg `parity`: детерминированный отпечаток вывода данного сценария.
 E4xLPwFmPXyLIP29Nx3Ryw Отпечатки обоих end-to-end сценариев берутся из байтов, действительно возвращённых устройством, поэтому возврат неверных пакетов изменит отпечаток, а отсутствие ответа помечает строку как пропущенную.
@@ -8264,7 +8264,7 @@ FvaRcy7OqCEIItDvwI2IRg Vigeu vya nafasi `pkt`, `tun`, `all`: kuchagua seti, chac
 UGHtzeT_sCzYheEavWjmTg `--json`: kuandika ripoti ya JSON kwenye matokeo ya kawaida, ili skripti ya kukusanya vifaa vingi kuitengeneza.
 DzmnkOHAIlmB192xOHzpfQ `--real-tun`: kuongeza mazingira ya kifaa halisi yanayohitaji haki maalum.
 0094rJH2028N6O6sATL2Tw `--sec <sekunde>`: muda wa lengo wa sampuli moja, kutoka `0.001` hadi `1.0`, chache ni `0.05`.
-RohpgOJJZFrORuhYfgAjmg `--filter <sehemu>': kushinda mistari ambayo jina la mazingira au jina la utekelezaji linajumuisha sehemu hiyo.
+RohpgOJJZFrORuhYfgAjmg `--filter <mfuatano wa herufi>`：Hifadhi tu mistari ambayo jina la tukio au la utekelezaji linajumuisha mfuatano huo wa herufi.
 W126uSm65L6tjHXKwTkIyg `--bench`: alama ambayo Cargo inatoa kwa lengo la `harness = false`, programu haina.
 TC-HdzxNpwl2o8JRbvy8ZA `--features cmp` ni tabia ya wakati wa uchakataji wa Cargo, si kigeu cha uendeshaji; inajenga `tun-rs` utekelezaji wa kulinganisha ndani ya faili la binary.
 0rFAjfP-XlGQGcey25r77Q Vigeu visivyotajwa huandikwa kwenye makosa ya kawaida kisha huondolewa, skripti ya nje inaweza kuongeza vigeu vya yenyewe bila kusitisha kukusanya kwa muda mrefu.
@@ -8716,7 +8716,7 @@ M5MMUc4MLJwrf_cJrt-Gpg | `gro_tcp` / `gro_udp` | การรวม segment ฝ�
 KauUUAwlDky-IxhdvmxhmA | `gso_tcp` / `gso_udp` | การแบ่ง segment ฝั่งส่งของ super packet | `split` |
 0YEerlZ44jNqBqeDBKvJQQ | `mux_cache_hit` | การ routing หลัง stream cache hit | `batch` |
 bS14DOIROfLCeXa5S2i-6Q | `mux_lpm_miss` | หลังล้าง cache ใช้ longest prefix match | `batch` |
-a7vO14Dhq61iYJLpBLaaEw # Suite End-to-end
+a7vO14Dhq61iYJLpBLaaEw # ชุด End-to-End
 ewucC0uMUZPfyJ8OlcQO1A สถานการณ์ default `serve_local` รัน full loopback บน `MockTunPair`: ฝั่งตรงข้าม inject request, virtual network แลกเปลี่ยน address และ port แล้วส่งกลับ, ฝั่งตรงข้าม consume response หนึ่ง round-trip ครอบคลุม device receive, filtering, pool allocation, network dispatch และ device send
 5h_y-_IxKaREABP0L0AO7g `--real-tun` เพิ่มสถานการณ์ `real_tun` รัน loopback เดียวกันบน device จริง:
 -bh1l8PXiwDdLRAQJKur1g Linux: configuration สองแบบ คือ `itun+vnet_hdr` และ `itun`
@@ -10008,8 +10008,8 @@ dIx_S_ynwctyRPZKpRfr0Q | জ্যামিতিক গড় | - | - | - | 1.0
 @bench.md/az/R4B5OA9LFGg4H96sBo-49g
 Uj-rRLbdFain6shAqJ_BnA 11 host əhatə olunur; paket emalının həndəsi orta ötürmə qabiliyyəti 80.82 Gbps, uçdan-uca loopback həndəsi orta ötürmə qabiliyyəti 47.79 Gbps-dir.
 R-bASOq1G6q7ACJffLt5qQ ![Hostlar üzrə uçdan-uca loopback ötürmə qabiliyyətinin müqayisəsi](https://x-0.kdns.fr/OWFovag5BN3t51HHkZ2RyLwCqYwA7O_OYCSRHV1uBCI)
-BiMGVnF0CJUG8YZSk8qiPA Vahid: Gbps; paket emalı bütün paket emalı ssenarilərinin həndəsi ortası,分流 iki ssenarinin həndəsi ortası kimi götürülür.
-7PfnDPVapXthSdN4cSlN4A | Host | Platforma | Paket emalı |分流 | Loopback |
+BiMGVnF0CJUG8YZSk8qiPA Vahid: Gbps; paket emalı üçün bütün paket emalı ssenarilərinin həndəsi ortası, trafik bölüşdürməsi üçün isə iki ssenarinin həndəsi ortası götürülür.
+7PfnDPVapXthSdN4cSlN4A | Host | Platforma | Paket emalı | Trafik bölüşdürməsi | Dövrə |
 WXWRqFMJbVMvlCTf7JRJxg | 6t | linux/aarch64 | 20.34 | 4.50 | 14.59 |
 EEzDW-DSUThGCv63-ID2pQ | c1 | linux/x86_64 | 72.48 | 30.11 | 69.79 |
 OHexxEHS_2qaCB_GhrKi9w | c2 | linux/x86_64 | 82.00 | 18.43 | 53.65 |

@@ -12,7 +12,7 @@ ${ ./bench.md }
 
 ## Core Capabilities
 
-### Zero-Clear Buffer
+### သုညသတ်မှတ် ဘူဖာ
 
 `PktPool` သည် `hio_buf::BufPool` ကို ပက်ကက် အတွက် လိုအပ်သော size tier ၄ ခုအဖြစ် ကျေမာထားပြီး၊ `alloc_one` တစ်ကြိမ်ဖြင့် allocation ပြီးဆုံးသည်။
 
@@ -22,7 +22,7 @@ Header နှင့် tail reserve များသည် pointer offset မျ�
 
 Default head reserve 128 bytes၊ tail reserve 32 bytes၊ batch တစ်ခုတိုင်း slots 64 ကို သီးသန့် pre-allocate လုပ်သည်။ `block_byte` သည် ပေးထားသော geometry အတွက် pool block size ကို ပြန်လည်ပေးပြီး၊ `block_cap` သည် ထို block ကို head/tail reserve များကို ခြုံထုတ်ပြီးသည့် payload capacity ကို ပြန်လည်ပေးသည်၊ `cfg_fits_block` သည် receive geometry သည် နာမာ pool block တွင် (IPv6 fixed-length header ပါဝင်) ဝင်နိုင်မည်ကို စစ်ဆေးပြီး၊ `max_block_byte` သည် pool block ceiling ကို ပြန်လည်ပေးသည်။
 
-### Parsing and Filtering
+### ဖြေရှင်းခြင်းနှင့် စစ်ထုတ်ခြင်း
 
 `Ipv6View::parse` သည် fixed-length IPv6 header အတွက် boundary check တစ်ကြိမ် လုပ်ပြီး၊ header တွင် ညွှန်းထားသော payload length အတိုင်း view ကို ခိုင်းသည်။ version 6 မဟုတ် သို့မဟုတ် ညွှန်းထားသော length သည် buffer ထက် ကျော်လွန်လျှင် `None` ပြန်လည်ပေးသည်။
 
@@ -182,18 +182,18 @@ Descriptor အတိုင်း super-packet ကို ကိုက်ခွဲ
 
 Batch တွင် GSO သို့မဟုတ် မပြည့်သေးသော checksum များပါသော ပက်ကက်အားလုံးကို တိုက်ရိုက် လမ်းပို့နိုင်သော ပုံမှန် ပက်ကက်များအဖြစ် ပြန်ရိုက်သည်။ Offload ပက်ကက် မရှိလျှင် overhead သည် ပက်ကက် တစ်ခုတည်းအတွက် descriptor check တစ်ကြိမ်သာ ဖြစ်သည်။
 
-### Checksum Helper Functions
+### စစ်ဆေးချက်နှင့် အကူအညီဖန်ရှင်များ
 
 - `inet_csum(data, initial)`: Bytes range တစ်ခုကို RFC 1071 အတိုင်း caller ၏ 64-bit initial sum သို့ ပေါင်းထည့်သည်။
 - `csum_fold(acc)`: 64-bit accumulator ကို 16-bit one's-complement sum အဖြစ် fold လုပ်သည်။
-- `ipv6_pseudo_sum(src, dst, l4_len, proto)`: IPv6 pseudo-header ၏ partial sum။
+- `ipv6_pseudo_sum(src, dst, l4_len, proto)`：IPv6 ဟန်ဆောင်ဦးခေါင်း၏ အပိုင်းပေါင်း။
 - `compute_partial_csum(...)`: Offload device သည် တိုက်ရိုက် ဆက်လက်တွက်ချက်နိုင်သော checksum seed ကို ပြန်လည်ပေးသည်။
 
 ### Protocol Constants
 
 `IPV6_HDR_LEN` သည် 40 ဖြစ်ပြီး၊ `PROTO_TCP`၊ `PROTO_UDP`၊ `PROTO_ICMPV6` များသည် 6၊ 17၊ 58 တစ်ခုချင်းစီ ဖြစ်ကာ၊ packet တည်ဆောက်ခြင်းနှင့် ချေတာရှင်းခြင်း ဆုံးဖြတ်ချက်များအတွက် သုံးသည်။
 
-### Geometry and Filtering Helpers
+### ဂျီဩမေတြီနှင့် စစ်ထုတ်အကူအညီဖန်ရှင်များ
 
 - `block_byte(headroom, tailroom, mtu)`: ဤ geometry အတွက် pool block byte count ကို ပြန်လည်ပေးပြီး၊ ဝင်နေရပါက `None` ပြန်လည်ပေးသည်။
 - `block_cap(headroom, tailroom, mtu)`: ထို pool block ကို head/tail reserve များကို ခြုံထုတ်ပြီးသည့် payload capacity ကို ပြန်လည်ပေးပြီး၊ ဝင်နေရပါက `None` ပြန်လည်ပေးသည်။
@@ -201,7 +201,7 @@ Batch တွင် GSO သို့မဟုတ် မပြည့်သေး�
 - `max_block_byte()`: Pool block ceiling။
 - `should_keep(pkt, cfg)`: ပက်ကက် တစ်ခုကို ချေတာရှင်းပြီး ထိန်းသိမ်းမည်ကို ဆုံးဖြတ်သည်။ `FilterCfg::strict()` သည် link-local နှင့် multicast destination address များကို drop လုပ်သည်။
 
-### Test Packet Builders
+### စမ်းသပ်မှု packet တည်ဆောက်ကိရိယာ
 
 `test-util` feature သည် `udp6`၊ `udp6_flow`၊ `tcp6` နှင့် `echo_swap` ကို export လုပ်သည်။ များသည် checksum မှန်ကန်သော ပက်ကက်များကို ဖန်တီးပေးပြီး၊ tests၊ examples နှင့် benchmark suite များအတွက် ပြန်လည်သုံးခွင့်ပေးကာ၊ release build တွင် မပါဝင်။
 
@@ -211,6 +211,6 @@ Batch တွင် GSO သို့မဟုတ် မပြည့်သေး�
 - [hio_buf](https://crates.io/crates/hio_buf): Page-aligned block pool နှင့် size tiering။
 - [ihash](https://crates.io/crates/ihash): Flow hash။
 
-## Performance Benchmark Details
+## စွမ်းဆောင်ရည်တိုင်းတာမှုအသေးစိတ်
 
 ${ ./bench/detail.md }

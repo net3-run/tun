@@ -45,7 +45,7 @@ cargo bench -p itun_bench --bench tun_bench -- --real-tun
 | `mux_cache_hit` | การ routing หลัง stream cache hit | `batch` |
 | `mux_lpm_miss` | หลังล้าง cache ใช้ longest prefix match | `batch` |
 
-### Suite End-to-end
+### ชุด End-to-End
 
 สถานการณ์ default `serve_local` รัน full loopback บน `MockTunPair`: ฝั่งตรงข้าม inject request, virtual network แลกเปลี่ยน address และ port แล้วส่งกลับ, ฝั่งตรงข้าม consume response หนึ่ง round-trip ครอบคลุม device receive, filtering, pool allocation, network dispatch และ device send
 

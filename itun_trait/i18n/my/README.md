@@ -24,7 +24,7 @@ Send က device က actually consume လုပ်ခဲ့တဲ့ leading entr
 
 ### Control plane
 
-`TunCtl` က device core ပေါ်က里的 synchronous handle，`CtlSink` က any core ကို hold လုပ်နိုင်တဲ့ async submission port၊ `CtlCmd` က နှစ်ခုပေါ့သုံးတဲ့ command set：address add/remove、route add/remove、full-table sync နှင့် MTU adjust။
+`TunCtl` သည် device core ပေါ်ရှိ synchronous handle ဖြစ်ပြီး၊ `CtlSink` သည် မည်သည့် core မှမဆို hold လုပ်နိုင်သော asynchronous submission port ဖြစ်ပြီး၊ `CtlCmd` သည် ၎င်းနှစ်ခုလုံးအတွက် ပုံမှန်အသုံးပြုသော command set ဖြစ်သည် — address ထပ်မံ/ဖယ်ရှား၊ route ထပ်မံ/ဖယ်ရှား၊ table အားလုံး sync၊ MTU adjust။
 
 - Address တစ်ခုမှာ prefix တစ်မျိုးပဲ retain လုပ်တယ်；delete က address identity နဲ့ apply လုပ်တယ်၊ entry က မရှိသေးရင် success ဖြစ်တယ်။
 - Managed destination prefix တစ်ခုမှာ route တစ်ခုပဲ retain လုပ်တယ်；delete က identity နဲ့ apply လုပ်တယ်၊ မရှိသေးရင် success ဖြစ်တယ်။
@@ -32,7 +32,7 @@ Send က device က actually consume လုပ်ခဲ့တဲ့ leading entr
 - `sync_addr_li` နှင့် `sync_route_li` က whole-machine reconciliation：address သို့မဟုတ် destination prefix နဲ့ compare လုပ်ပြီး၊ diff သာ dispatch လုပ်တယ်။Same address က duplicate လိုက်ရင် last spelling က win လုပ်တယ်；prefix ပြောင်းတာက delete တစ်ခါနဲ့ add တစ်ခါ ဖြစ်တယ်။
 - Route compare က နှစ်ဘက်လုံးက `norm_route` နဲ့ pass လုပ်တယ်။Default implementation က destination prefix ကို network address မှာ mask လုပ်ပြီး၊ unspecified preferred source ကို `None` သို့ fold လုပ်တယ်；Linux က metric `0` ကို kernel default priority `1024` သို့ fold လုပ်တယ်၊ ဒါကြောင့် Linux မှာ `metric: 0` ဆိုတာ default priority ပဲဖြစ်တယ်၊ wildcard မဟုတ်ဘူး။Implementation က idempotent ဖြစ်ရမယ်၊ နဲ့ `add_route`、`del_route`、`route_li` တွေက same form ကိုသုံးရမယ်။
 
-### Control plane snapshot
+### ကွန်ရိုင်း ပလိန်း ဆနက်ရှပ်
 
 `CtlCache` က device တစ်ခုမှာ install လုပ်ထားတဲ့ address နှင့် route တွေကို store လုပ်ထားတယ်၊ ဒါကြောင့် `TunCtl::addr_li` နှင့် `TunCtl::route_li` တွေက kernel ကို ခါတိုင်း ပြန်ဖတ်စရာမလိုတယ်။
 
@@ -43,7 +43,7 @@ I က snapshot နှင့် identity rule တွေကိုသာ maintain �
 - Kernel full-table override လုပ်ရင် exact duplicate items တွေကိုသာ remove လုပ်တယ်၊ ဒါကြောင့် kernel မှာ same destinationနဲ့ multiple metric ရှိတဲ့ routes တွေက backend က old rows တွေကို delete လုပ်မချင်းအထိ visible ဖြစ်နေဆဲဖြစ်တယ်။
 - Address delete လုပ်ပြီးရင်၊ ဒီ address ကို pin လုပ်ထားတဲ့ routes တွေက preferred source ကိုသာ clear လုပ်တယ်၊ row ကိုယ်တိုင်က retain လုပ်တယ်။
 
-### Virtual network lifecycle
+### ဗီကျူးအယ် ကွန်ရက် လော့ဖိုင်ဗတ်
 
 `Vnet` က attach、receive、send polling နှင့် detach ဆိုတဲ့ stage ဉါးခုကို specify လုပ်တယ်။Control handle က per-call pass လုပ်တာဖြစ်ပြီး network မှာ store မလုပ်ဘူး၊ ဒါကြောင့် network က device lifetime ထက်ရှည်တဲ့ handle ကို hold မလုပ်နိုင်ဘူး။
 
@@ -115,7 +115,7 @@ Backend shared address နှင့် route snapshot။`addr_li` / `route_li` �
 
 ### `CtlCmd`
 
-Control command enum：`SetMtu`、`AddAddr`、`DelAddr`、`SyncAddrList`、`AddRoute`、`DelRoute`、`SyncRouteList`။
+ကွန်ရိုင်း အမိန့် enum: `SetMtu`၊ `AddAddr`၊ `DelAddr`၊ `SyncAddrList`၊ `AddRoute`၊ `DelRoute`၊ `SyncRouteList`။
 
 ### `TunPkt`
 
