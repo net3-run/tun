@@ -1,6 +1,6 @@
 [package]
 name = "itun_pkt"
-version = "0.1.1"
+version = "0.1.2"
 homepage = "https://atomgit.com/net3/tun/blob/main/itun_pkt/README.md"
 readme = "README.md"
 description = "Zero-copy IPv6 packet pool, header parser, noise filter, checksum, and GRO/GSO engine over hio_buf"
@@ -29,7 +29,7 @@ default = []
 test-util = []
 
 [dependencies]
-ihash = "0.2.5"
+ihash.workspace = true
 thiserror = "2"
 
 [dependencies.itun_trait]
@@ -50,7 +50,7 @@ log_init = "0.1"
 [dev-dependencies.itun_pkt]
 path = "."
 features = ["test-util"]
-version = "0.1.0"
+version = "0.1.1"
 
 [lints]
 workspace = true

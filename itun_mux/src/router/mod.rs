@@ -9,13 +9,64 @@
 
 mod flow;
 
-use coarsetime::Clock;
+use std::time::Instant;
+
 pub use flow::{FLOW_CACHE_LIMIT, FLOW_TTL_SEC, FlowCache};
+use hio::time::try_now_ns;
 use ihash::{HashMap, HashMapExt};
 use itun_pkt::{FlowKey, Ipv6View, PktBatch, PktBuf};
 use itun_trait::{Ipv6Cidr, NetId, TunBatch, TunPkt};
 
 use crate::MuxClaim;
+
+/// Monotonic coarse-second clock keeping one consistent epoch per [`MuxRouter`].
+#[derive(Clone, Copy)]
+enum RouterClock {
+  /// Not yet sampled; adopts the executor clock inside `hio` or `Instant` outside.
+  Init,
+  /// Bound to the active `hio` executor clock, tracking the last second read.
+  Exec(u64),
+  /// Bound to `std::time::Instant` with an initial second offset so sync/thread transitions never go backward.
+  Sync { base: u64, epoch: Instant },
+}
+
+impl RouterClock {
+  #[inline]
+  fn now_sec(&mut self) -> u64 {
+    const NS_PER_SEC: u64 = 1_000_000_000;
+    match *self {
+      Self::Init => match try_now_ns() {
+        Ok(ns) => {
+          let sec = ns / NS_PER_SEC;
+          *self = Self::Exec(sec);
+          sec
+        }
+        Err(_) => {
+          *self = Self::Sync {
+            base: 0,
+            epoch: Instant::now(),
+          };
+          0
+        }
+      },
+      Self::Exec(prev) => match try_now_ns() {
+        Ok(ns) => {
+          let sec = (ns / NS_PER_SEC).max(prev);
+          *self = Self::Exec(sec);
+          sec
+        }
+        Err(_) => {
+          *self = Self::Sync {
+            base: prev,
+            epoch: Instant::now(),
+          };
+          prev
+        }
+      },
+      Self::Sync { base, epoch } => base.saturating_add(epoch.elapsed().as_secs()),
+    }
+  }
+}
 
 /// One claimed prefix prepared for bitwise matching.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -63,6 +114,8 @@ pub struct MuxRouter {
   bucket_li: Vec<LenBucket>,
   /// Recently resolved flows.
   flow_cache: FlowCache,
+  /// Monotonic second clock for flow cache expiration.
+  clock: RouterClock,
 }
 
 impl Default for MuxRouter {
@@ -78,6 +131,7 @@ impl MuxRouter {
       prefix_map: HashMap::new(),
       bucket_li: Vec::new(),
       flow_cache: FlowCache::new(),
+      clock: RouterClock::Init,
     }
   }
 
@@ -135,7 +189,7 @@ impl MuxRouter {
   /// packets get `PktMeta::net_id` set and reach `out` in their original
   /// order.
   pub fn dispatch_rx(&mut self, rx: &mut PktBatch, out: &mut impl FnMut(NetId, PktBuf)) {
-    let now_sec = Clock::now_since_epoch().as_secs();
+    let now_sec = self.clock.now_sec();
     for mut pkt in rx.drain() {
       let Some((src, dst)) = ip_pair(pkt.payload()) else {
         continue;

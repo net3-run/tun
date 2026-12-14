@@ -1,14 +1,10 @@
-//! XNU `utun` wire header and batched-call message layout.
+//! XNU `utun` wire header and control ioctl constants.
 //!
-//! The constants and the protocol-family helpers compile on every platform so
-//! their byte layout can be tested without a Darwin host; the structures only
+//! The constants and protocol-family helpers compile on every platform so
+//! their wire layout can be tested without a Darwin host; the structures only
 //! the macOS queue touches are gated to that target.
 
-#[cfg(feature = "test-util")]
-use core::mem::offset_of;
-#[cfg(target_os = "macos")]
-use core::ptr;
-use core::{ffi::c_void, mem::size_of};
+use core::mem::size_of;
 
 use itun_trait::{Result as TunResult, TunError};
 
@@ -27,27 +23,6 @@ const CTL_INFO_BYTE: usize = size_of::<u32>() + CTL_INFO_NAME_LEN;
 /// `CTLIOCGINFO` request of `sys/kern_control.h`, computed from the request
 /// struct size the same way the C `_IOWR` macro does.
 pub const CTLIOCGINFO: u64 = ctl_iocg_info(CTL_INFO_BYTE);
-
-/// Padded size of one XNU `msghdr_x`.
-#[cfg(feature = "test-util")]
-pub const MSG_HDR_X_SIZE: usize = size_of::<MsgHdrX>();
-
-/// Byte offsets of the eight XNU `msghdr_x` fields, in declaration order.
-///
-/// The values pin the layout the kernel reads: the first seven entries mirror
-/// `struct msghdr`, and `datalen` follows it. A change here would silently
-/// corrupt every batched receive.
-#[cfg(feature = "test-util")]
-pub const MSG_HDR_X_LAYOUT: [usize; 8] = [
-  offset_of!(MsgHdrX, name),
-  offset_of!(MsgHdrX, namelen),
-  offset_of!(MsgHdrX, iov),
-  offset_of!(MsgHdrX, iovlen),
-  offset_of!(MsgHdrX, control),
-  offset_of!(MsgHdrX, controllen),
-  offset_of!(MsgHdrX, flags),
-  offset_of!(MsgHdrX, datalen),
-];
 
 /// Packets one batched system call may move.
 #[cfg(target_os = "macos")]
@@ -106,90 +81,3 @@ const fn ctl_iocg_info(struct_byte: usize) -> u64 {
   const IOCPARM_MASK: u64 = 0x1fff;
   IOC_INOUT | (((struct_byte as u64) & IOCPARM_MASK) << 16) | ((b'N' as u64) << 8) | 3
 }
-
-/// One XNU `iovec` entry.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub(super) struct Iovec {
-  /// Start of the segment.
-  pub(super) base: *mut c_void,
-  /// Segment length in bytes.
-  pub(super) len: usize,
-}
-
-/// Empty vector entry used to initialize the per-queue table.
-#[cfg(target_os = "macos")]
-pub(super) const IOV_NULL: Iovec = Iovec {
-  base: ptr::null_mut(),
-  len: 0,
-};
-
-/// Darwin `msghdr_x`: a `msghdr` followed by the received data length.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub(super) struct MsgHdrX {
-  /// Optional socket address.
-  pub(super) name: *mut c_void,
-  /// Length of the address in `name`.
-  pub(super) namelen: u32,
-  /// Vector entries describing this message.
-  pub(super) iov: *mut Iovec,
-  /// Number of vector entries.
-  pub(super) iovlen: i32,
-  /// Optional ancillary data.
-  pub(super) control: *mut c_void,
-  /// Length of the ancillary buffer.
-  pub(super) controllen: u32,
-  /// Kernel-reported message flags.
-  pub(super) flags: i32,
-  /// Bytes the kernel moved for this message.
-  pub(super) datalen: usize,
-}
-
-#[cfg(target_os = "macos")]
-impl MsgHdrX {
-  /// Header with no address, no vector and no ancillary buffer.
-  const fn empty() -> Self {
-    Self {
-      name: ptr::null_mut(),
-      namelen: 0,
-      iov: ptr::null_mut(),
-      iovlen: 0,
-      control: ptr::null_mut(),
-      controllen: 0,
-      flags: 0,
-      datalen: 0,
-    }
-  }
-
-  /// Header naming `iov` as a two-entry vector and nothing else.
-  #[inline]
-  pub(super) fn fill(iov: *mut Iovec) -> Self {
-    Self {
-      iov,
-      iovlen: 2,
-      ..Self::empty()
-    }
-  }
-}
-
-/// Empty message header used to initialize the per-queue table.
-#[cfg(target_os = "macos")]
-pub(super) const MSG_NULL: MsgHdrX = MsgHdrX::empty();
-
-#[cfg(target_os = "macos")]
-const _: () = {
-  use core::mem::{align_of, offset_of};
-
-  assert!(size_of::<Iovec>() == size_of::<libc::iovec>());
-  assert!(align_of::<Iovec>() == align_of::<libc::iovec>());
-  assert!(size_of::<MsgHdrX>() == size_of::<libc::msghdr>() + size_of::<usize>());
-  assert!(offset_of!(MsgHdrX, name) == offset_of!(libc::msghdr, msg_name));
-  assert!(offset_of!(MsgHdrX, namelen) == offset_of!(libc::msghdr, msg_namelen));
-  assert!(offset_of!(MsgHdrX, iov) == offset_of!(libc::msghdr, msg_iov));
-  assert!(offset_of!(MsgHdrX, iovlen) == offset_of!(libc::msghdr, msg_iovlen));
-  assert!(offset_of!(MsgHdrX, control) == offset_of!(libc::msghdr, msg_control));
-  assert!(offset_of!(MsgHdrX, controllen) == offset_of!(libc::msghdr, msg_controllen));
-  assert!(offset_of!(MsgHdrX, flags) == offset_of!(libc::msghdr, msg_flags));
-  assert!(offset_of!(MsgHdrX, datalen) == size_of::<libc::msghdr>());
-};

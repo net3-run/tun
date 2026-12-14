@@ -10,13 +10,15 @@ use std::{
 };
 
 use hio::watch::RawPollKind;
+use hio_mac::msg_x_unavailable;
+use hio_reactor::udp::MsghdrX;
 use itun_pkt::{PktBatch, wire_ready};
 use itun_trait::{Result as TunResult, TunBatch, TunPkt};
-use libc::{c_uint, msghdr, sendmsg};
+use libc::{c_uint, iovec, sendmsg};
 
 use super::{
   MacTunQueue,
-  msg::{Iovec, MsgHdrX, RECV_MAX, UTUN_AF_INET6, UTUN_HDR_LEN, utun_hdr_encode},
+  msg::{RECV_MAX, UTUN_AF_INET6, UTUN_HDR_LEN, utun_hdr_encode},
 };
 use crate::Error;
 
@@ -47,15 +49,18 @@ impl MacTunQueue {
         // A receive turn overwrites these slots with whatever family the
         // kernel reported, so every send restores the IPv6 tag.
         *hdr = utun_hdr_encode(UTUN_AF_INET6);
-        iov[0] = Iovec {
-          base: hdr.as_mut_ptr().cast(),
-          len: UTUN_HDR_LEN,
+        iov[0] = iovec {
+          iov_base: hdr.as_mut_ptr().cast(),
+          iov_len: UTUN_HDR_LEN,
         };
-        iov[1] = Iovec {
-          base: payload.as_mut_ptr().cast(),
-          len: payload.len(),
+        iov[1] = iovec {
+          iov_base: payload.as_mut_ptr().cast(),
+          iov_len: payload.len(),
         };
-        *msg = MsgHdrX::fill(iov.as_mut_ptr());
+        let mut entry = MsghdrX::EMPTY;
+        entry.msg_iov = iov.as_mut_ptr();
+        entry.msg_iovlen = 2;
+        *msg = entry;
       }
     }
 
@@ -81,7 +86,12 @@ impl MacTunQueue {
           // readiness like the Linux backend instead of reporting progress.
           break (0, Some(IoError::from(ErrorKind::WouldBlock).into()));
         }
-        break (0, Some(err.into()));
+        let hio_err = hio::IoError::from(err);
+        if msg_x_unavailable(&hio_err) {
+          self.send_x = None;
+          break self.send_msg_loop(cnt);
+        }
+        break (0, Some(IoError::from(hio_err).into()));
       },
       None => self.send_msg_loop(cnt),
     };
@@ -100,7 +110,7 @@ impl MacTunQueue {
       loop {
         // SAFETY: `msg` names two live vectors, and `fd` is a live connected
         // control socket.
-        let n = unsafe { sendmsg(fd, (&raw const *msg).cast::<msghdr>(), 0) };
+        let n = unsafe { sendmsg(fd, &raw const **msg, 0) };
         if n >= 0 {
           sent += 1;
           break;

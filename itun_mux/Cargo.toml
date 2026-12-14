@@ -5,7 +5,7 @@ readme = "README.md"
 description = "Thread-per-core shared IPv6 virtual NIC multiplexer with disjoint prefix claims and zero-lock packet demux"
 keywords = ["tun", "mux", "ipv6", "demux", "overlay"]
 categories = ["network-programming"]
-version = "0.1.1"
+version = "0.1.2"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -20,8 +20,8 @@ rustdoc-args = ["--cfg", "docsrs"]
 rustc-args = ["-C", "target-feature=+aes"]
 
 [dependencies]
-coarsetime = "0.1.39"
-ihash = "0.2.5"
+hio.workspace = true
+ihash.workspace = true
 itun_pkt.workspace = true
 itun_trait.workspace = true
 

@@ -25,6 +25,7 @@ use std::{
   array::from_fn,
   io::Error as IoError,
   os::fd::{AsRawFd, OwnedFd},
+  ptr::null_mut,
 };
 
 #[cfg(target_os = "macos")]
@@ -33,17 +34,27 @@ use hio::{
   watch::{RawPollKind, wait_raw_fd},
 };
 #[cfg(target_os = "macos")]
+use hio_mac::{RecvX, SendX, msg_x};
+#[cfg(target_os = "macos")]
+use hio_reactor::udp::MsghdrX;
+#[cfg(target_os = "macos")]
 use itun_pkt::{FilterCfg, PktBatch, PktBuf};
 #[cfg(target_os = "macos")]
 use itun_trait::{Result as TunResult, TunCfg, TunError, TunQueue};
+#[cfg(target_os = "macos")]
+use libc::iovec;
 
 #[cfg(target_os = "macos")]
-use self::msg::{
-  IOV_NULL, Iovec, MSG_NULL, MsgHdrX, RECV_MAX, UTUN_AF_INET6, UTUN_HDR_LEN, utun_hdr_encode,
-  utun_unit,
-};
+use self::msg::{RECV_MAX, UTUN_AF_INET6, UTUN_HDR_LEN, utun_hdr_encode, utun_unit};
 #[cfg(target_os = "macos")]
-use self::sock::{RecvX, SendX, open_utun, probe_fn, utun_name};
+use self::sock::{open_utun, utun_name};
+
+/// Empty scatter/gather entry used to prefill [`MacTunQueue::iov_li`].
+#[cfg(target_os = "macos")]
+const IOV_EMPTY: iovec = iovec {
+  iov_base: null_mut(),
+  iov_len: 0,
+};
 
 /// One receive and send queue of a `utun` device.
 ///
@@ -66,9 +77,9 @@ pub struct MacTunQueue {
   /// Four-byte family header of every receive and send slot.
   hdr_li: [[u8; UTUN_HDR_LEN]; RECV_MAX],
   /// Two vector entries per slot: family header then payload.
-  iov_li: [Iovec; RECV_MAX * 2],
+  iov_li: [iovec; RECV_MAX * 2],
   /// One message header per slot.
-  msg_li: [MsgHdrX; RECV_MAX],
+  msg_li: [MsghdrX; RECV_MAX],
   /// Pool packets prepared for the current receive turn.
   slot_li: [Option<PktBuf>; RECV_MAX],
   /// Resolved `recvmsg_x`, or `None` for the per-message fallback.
@@ -110,6 +121,7 @@ impl MacTunQueue {
     // block class decides how large a frame this queue can carry.
     let rx_cap = itun_pkt::block_cap(cfg.headroom, cfg.tailroom, cfg.mtu)
       .ok_or(TunError::InvalidMtu(cfg.mtu))?;
+    let mx = msg_x();
     Ok(Self {
       fd,
       name,
@@ -121,11 +133,11 @@ impl MacTunQueue {
         drop_multicast: cfg.drop_multicast,
       },
       hdr_li: [utun_hdr_encode(UTUN_AF_INET6); RECV_MAX],
-      iov_li: [IOV_NULL; RECV_MAX * 2],
-      msg_li: [MSG_NULL; RECV_MAX],
+      iov_li: [IOV_EMPTY; RECV_MAX * 2],
+      msg_li: [MsghdrX::EMPTY; RECV_MAX],
       slot_li: from_fn(|_| None),
-      recv_x: probe_fn(c"recvmsg_x"),
-      send_x: probe_fn(c"sendmsg_x"),
+      recv_x: mx.recv,
+      send_x: mx.send,
       hot: false,
       rx_cap,
     })

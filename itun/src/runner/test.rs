@@ -10,7 +10,7 @@ use std::{
   time::{Duration, Instant},
 };
 
-use hio::chan::{mpmc, spsc};
+use hio::chan::{WaitGroup, mpsc, spsc};
 use itun_pkt::{PktBatch, PktPool};
 use itun_trait::{
   Ipv6Cidr, Ipv6Route, Result as TunResult, TunCtl, TunError, TunQueue, Vnet, VnetSpec,
@@ -63,7 +63,7 @@ impl Future for Delay {
 
 /// Stop source that broadcasts to the one core under test.
 fn fan_stop(after: Duration) -> impl Future<Output = ()> {
-  let (stop_tx, stop_rx) = mpmc::unbounded_async::<()>();
+  let (stop_tx, stop_rx) = mpsc::one_async::<()>();
   let bus = StopBus {
     rx: stop_rx,
     tx_li: vec![stop_tx],
@@ -306,21 +306,22 @@ fn a_clean_stop_absorbs_a_closed_detach() {
 
 #[test]
 fn exit_guard_reports_completion_when_a_core_unwinds() {
-  let (tx, rx) = mpmc::unbounded_async::<()>();
-  let tx_li: [StopTx; 1] = [tx.clone()];
+  let (tx, mut rx) = mpsc::one_async::<()>();
+  let tx_li: [StopTx; 1] = [tx];
+  let wg = WaitGroup::new();
+  let done_guard = wg.guard();
   let res = catch_unwind(AssertUnwindSafe(|| {
     let _guard = ExitGuard {
       tx_li: &tx_li,
-      done_tx: &tx,
+      _done_guard: done_guard,
     };
     panic!("test unwind");
   }));
   assert!(res.is_err(), "the panic must propagate");
   drop(tx_li);
-  drop(tx);
-  // One broadcast and one completion token survived the unwind.
+  // One peer stop broadcast and WaitGroup completion survived the unwind.
   block_on(async {
     assert!(rx.recv().await.is_ok());
-    assert!(rx.recv().await.is_ok());
+    wg.wait_async().await;
   });
 }

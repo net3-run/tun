@@ -2,9 +2,8 @@ use std::net::Ipv6Addr;
 
 use aok::{OK, Void};
 use itun_mac::{
-  CTLIOCGINFO, Error, MSG_HDR_X_LAYOUT, MSG_HDR_X_SIZE, RT_MSG_HDR_LEN, RouteOp, SOCKADDR_DL_LEN,
-  SOCKADDR_IN6_LEN, UTUN_AF_INET6, UTUN_HDR_LEN, encode_route, pad_addr, utun_hdr_af,
-  utun_hdr_encode, utun_unit,
+  CTLIOCGINFO, Error, RT_MSG_HDR_LEN, RouteOp, SOCKADDR_DL_LEN, SOCKADDR_IN6_LEN, UTUN_AF_INET6,
+  UTUN_HDR_LEN, encode_route, pad_addr, utun_hdr_af, utun_hdr_encode, utun_unit,
 };
 use itun_trait::{Ipv6Cidr, Ipv6Route};
 use log::info;
@@ -53,14 +52,6 @@ fn utun_unit_selection() -> Void {
 fn control_info_request() -> Void {
   // `_IOWR('N', 3, struct ctl_info)` with a 100-byte request structure.
   assert_eq!(CTLIOCGINFO, 0xC064_4E03);
-  OK
-}
-
-#[test]
-fn msghdr_x_layout() -> Void {
-  // A `msghdr` is 48 bytes on 64-bit Darwin; `datalen` follows it.
-  assert_eq!(MSG_HDR_X_SIZE, 56);
-  assert_eq!(MSG_HDR_X_LAYOUT, [0, 8, 16, 24, 32, 40, 44, 48]);
   OK
 }
 

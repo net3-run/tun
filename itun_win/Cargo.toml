@@ -5,7 +5,7 @@ readme = "README.md"
 description = "High-performance Windows Wintun shared-ring backend with IOCP WaitCompletionPacket and IP Helper IPv6 control"
 keywords = ["windows", "wintun", "iocp", "ipv6", "tun"]
 categories = ["network-programming", "os::windows-apis"]
-version = "0.1.1"
+version = "0.1.2"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -33,7 +33,7 @@ log_init = "0.1"
 workspace = true
 
 [target.'cfg(target_os = "windows")'.dependencies]
-ihash = "0.2.5"
+ihash.workspace = true
 itun_pkt.workspace = true
 hio = { workspace = true, features = ["watch"] }
 windows-sys = { version = "0.101.0", features = [

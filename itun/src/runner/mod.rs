@@ -35,7 +35,7 @@ use ctl::{CoreCtl, drive};
 pub use direct::serve_local;
 use hio::{
   Either,
-  chan::{MAsyncRx, MAsyncTx, mpmc},
+  chan::{AsyncRx, MAsyncTx, WaitGuard, mpsc},
   select,
   time::sleep,
   try_current_driver, yield_now,
@@ -63,16 +63,10 @@ pub(super) const SEND_RETRY: Duration = Duration::from_millis(1);
 pub(super) const TURN_SLICE: u32 = 64;
 
 /// One core's stop receiver.
-pub(super) type StopRx = MAsyncRx<mpmc::Seg<()>>;
+pub(super) type StopRx = AsyncRx<mpsc::One<()>>;
 
 /// One core's stop sender.
-pub(super) type StopTx = MAsyncTx<mpmc::Seg<()>>;
-
-/// Completion receiver held by the control core.
-pub(super) type DoneRx = MAsyncRx<mpmc::Seg<()>>;
-
-/// Completion sender signalled once per finished core.
-pub(super) type DoneTx = MAsyncTx<mpmc::Seg<()>>;
+pub(super) type StopTx = MAsyncTx<mpsc::One<()>>;
 
 /// Broadcasts a core exit and reports completion when it ends, panics included.
 ///
@@ -81,8 +75,8 @@ pub(super) type DoneTx = MAsyncTx<mpmc::Seg<()>>;
 pub(super) struct ExitGuard<'a> {
   /// Every core's stop sender.
   pub(super) tx_li: &'a [StopTx],
-  /// Completion sender of the control core.
-  pub(super) done_tx: &'a StopTx,
+  /// Completion guard released when this core exits (including panic unwind).
+  pub(super) _done_guard: WaitGuard,
 }
 
 impl Drop for ExitGuard<'_> {
@@ -90,7 +84,6 @@ impl Drop for ExitGuard<'_> {
     for tx in self.tx_li {
       let _ = tx.try_send(());
     }
-    let _ = self.done_tx.try_send(());
   }
 }
 

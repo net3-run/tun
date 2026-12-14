@@ -111,6 +111,7 @@ async fn serve(queue: &mut MacTunQueue) -> itun_trait::Result<()> {
 - [itun_trait](https://crates.io/crates/itun_trait)：队列、控制面与地址类型。
 - [itun_pkt](https://crates.io/crates/itun_pkt)：池、IPv6 解析、校验和与分段。
 - [hio](https://atomgit.com/net3/hio)：`watch` 特性提供的 kqueue 就绪等待。
+- [hio_mac](https://crates.io/crates/hio_mac) / [hio_reactor](https://crates.io/crates/hio_reactor) / [hio_posix](https://crates.io/crates/hio_posix)：XNU `recvmsg_x` / `sendmsg_x` 探测、`MsghdrX` 报文头与 `set_cloexec_nonblock` 封装。
 - [libc](https://crates.io/crates/libc)：Darwin 控制套接字、ioctl 与路由报文。
 
 ## 性能评测明细

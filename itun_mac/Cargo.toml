@@ -1,6 +1,6 @@
 [package]
 name = "itun_mac"
-version = "0.1.1"
+version = "0.1.2"
 homepage = "https://atomgit.com/net3/tun/blob/main/itun_mac/README.md"
 readme = "README.md"
 description = "High-performance macOS utun backend with XNU recvmsg_x/sendmsg_x batching, kqueue hio integration, and native IPv6 control"
@@ -55,7 +55,7 @@ features = ["sync"]
 [dev-dependencies.itun_mac]
 path = "."
 features = ["test-util"]
-version = "0.1.0"
+version = "0.1.1"
 
 [dev-dependencies.itun_pkt]
 workspace = true
@@ -65,4 +65,7 @@ features = ["test-util"]
 workspace = true
 
 [target."cfg(target_os = \"macos\")".dependencies]
+hio_mac.workspace = true
+hio_posix.workspace = true
+hio_reactor.workspace = true
 libc = "0.2.191"

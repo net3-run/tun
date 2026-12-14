@@ -12,13 +12,15 @@ use std::{
 };
 
 use hio::watch::RawPollKind;
+use hio_mac::msg_x_unavailable;
+use hio_reactor::udp::MsghdrX;
 use itun_pkt::{Ipv6View, PktBatch};
 use itun_trait::{Result as TunResult, TunBatch, TunError, TunPkt};
-use libc::{MSG_TRUNC, c_uint, msghdr, recvmsg};
+use libc::{MSG_TRUNC, c_uint, iovec, recvmsg};
 
 use super::{
   MacTunQueue,
-  msg::{Iovec, MsgHdrX, UTUN_AF_INET6, UTUN_HDR_LEN, utun_hdr_af},
+  msg::{UTUN_AF_INET6, UTUN_HDR_LEN, utun_hdr_af},
 };
 
 /// Extra non-blocking receive turns a hot queue spends before parking.
@@ -90,52 +92,64 @@ impl MacTunQueue {
           return Err(TunError::NoSpace.into());
         };
         let iov_at = idx * 2;
-        iov_li[iov_at] = Iovec {
-          base: hdr_li[idx].as_mut_ptr().cast(),
-          len: UTUN_HDR_LEN,
+        iov_li[iov_at] = iovec {
+          iov_base: hdr_li[idx].as_mut_ptr().cast(),
+          iov_len: UTUN_HDR_LEN,
         };
         // The slot spans the block after the headroom, tailroom included;
         // capping the length keeps the tailroom reserved even if the
         // interface MTU was raised outside `MacTunCtl`.
-        iov_li[iov_at + 1] = Iovec {
-          base: rx.as_mut_ptr().cast(),
-          len: rx.len().min(rx_cap),
+        iov_li[iov_at + 1] = iovec {
+          iov_base: rx.as_mut_ptr().cast(),
+          iov_len: rx.len().min(rx_cap),
         };
-        msg_li[idx] = MsgHdrX::fill(iov_li[iov_at..].as_mut_ptr());
+        let mut msg = MsghdrX::EMPTY;
+        msg.msg_iov = iov_li[iov_at..].as_mut_ptr();
+        msg.msg_iovlen = 2;
+        msg_li[idx] = msg;
       }
     }
 
     let got = match self.recv_x {
-      Some(recv) => {
-        let n = loop {
-          // SAFETY: `msg_li[..cnt]` holds initialized headers, each naming
-          // two live vectors in `iov_li`, and `fd` is a live control socket.
-          let n = unsafe {
-            recv(
-              self.fd.as_raw_fd(),
-              self.msg_li.as_mut_ptr(),
-              cnt as c_uint,
-              0,
-            )
-          };
-          if n >= 0 {
-            break n;
-          }
-          let err = IoError::last_os_error();
-          if err.kind() == ErrorKind::Interrupted {
-            continue;
-          }
-          if err.kind() == ErrorKind::WouldBlock {
-            // The slots keep their empty packets: the next turn rebuilds every
-            // header, so nothing is stale, and clearing them here would charge
-            // a full batch of pool round trips to each empty spin.
-            return Ok(Recv::Empty);
-          }
-          self.clear_slot_li();
-          return Err(err.into());
+      Some(recv) => loop {
+        // SAFETY: `msg_li[..cnt]` holds initialized headers, each naming
+        // two live vectors in `iov_li`, and `fd` is a live control socket.
+        let n = unsafe {
+          recv(
+            self.fd.as_raw_fd(),
+            self.msg_li.as_mut_ptr(),
+            cnt as c_uint,
+            0,
+          )
         };
-        usize::try_from(n).unwrap_or(0)
-      }
+        if n >= 0 {
+          break usize::try_from(n).unwrap_or(0);
+        }
+        let err = IoError::last_os_error();
+        if err.kind() == ErrorKind::Interrupted {
+          continue;
+        }
+        if err.kind() == ErrorKind::WouldBlock {
+          // The slots keep their empty packets: the next turn rebuilds every
+          // header, so nothing is stale, and clearing them here would charge
+          // a full batch of pool round trips to each empty spin.
+          return Ok(Recv::Empty);
+        }
+        let hio_err = hio::IoError::from(err);
+        if msg_x_unavailable(&hio_err) {
+          self.recv_x = None;
+          break match self.recv_msg_loop(cnt) {
+            Ok(0) => return Ok(Recv::Empty),
+            Ok(got) => got,
+            Err(err) => {
+              self.clear_slot_li();
+              return Err(err);
+            }
+          };
+        }
+        self.clear_slot_li();
+        return Err(IoError::from(hio_err).into());
+      },
       None => match self.recv_msg_loop(cnt) {
         // The fallback loop already maps end of file to `Closed`, so a zero
         // count here can only mean the socket had nothing queued. A partial
@@ -168,7 +182,7 @@ impl MacTunQueue {
       // `recvmsg_x` fast path, so this check is belt-and-braces; the
       // declared IPv6 length check below is the guard that rejects a
       // truncated datagram for real.
-      let truncated = (msg.flags & MSG_TRUNC) != 0;
+      let truncated = (msg.msg_flags & MSG_TRUNC) != 0;
       let Some(mut pkt) = slot.take() else {
         continue;
       };
@@ -212,7 +226,7 @@ impl MacTunQueue {
       loop {
         // SAFETY: `msg` names two live vectors, and `fd` is a live control
         // socket; `recvmsg` writes the header back in place.
-        let n = unsafe { recvmsg(fd, (&raw mut *msg).cast::<msghdr>(), 0) };
+        let n = unsafe { recvmsg(fd, &raw mut **msg, 0) };
         if n == 0 {
           // Hand the datagrams already read to the caller; the next call
           // reports the closed socket, so a teardown never swallows a

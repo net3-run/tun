@@ -7,7 +7,7 @@ use core::{
 use std::io::Error as IoError;
 
 use hio::{
-  chan::{AsyncRx, AsyncTx, mpmc, spsc},
+  chan::{AsyncRx, AsyncTx, WaitGroup, WaitGuard, mpsc, spsc},
   topo::{Placement, Topology, probe as topo_probe},
 };
 use itun_pkt::{PktBatch, PktPool};
@@ -18,7 +18,7 @@ use crate::{
   ctl_mesh::CtlPort,
   plat::{PlatCtl, PlatQueue, open_plat},
   runner::{
-    DoneRx, DoneTx, ExitGuard, StopRx, StopTx, TurnLoop, check_spec,
+    ExitGuard, StopRx, StopTx, TurnLoop, check_spec,
     ctl::{CoreCtl, serve_ctl_core},
     direct::DirectCore,
     fan::{FAN_RING_CAP, FanLane, FanOwnerCore, FanPkt, FanWorkerCore},
@@ -52,7 +52,7 @@ impl StopBus {
 
   /// Resolves when `user` resolves or another core stopped, after telling every
   /// other core to stop as well.
-  pub(super) async fn wait<St: Future<Output = ()>>(self, user: St) {
+  pub(super) async fn wait<St: Future<Output = ()>>(mut self, user: St) {
     let _ = hio::select(user, self.rx.recv()).await;
     for tx in &self.tx_li {
       let _ = tx.try_send(());
@@ -64,7 +64,7 @@ impl StopBus {
     let mut rx_li = Vec::with_capacity(core_cnt);
     let mut tx_li = Vec::with_capacity(core_cnt);
     for _ in 0..core_cnt {
-      let (tx, rx) = mpmc::unbounded_async::<()>();
+      let (tx, rx) = mpsc::one_async::<()>();
       tx_li.push(tx);
       rx_li.push(rx);
     }
@@ -120,20 +120,26 @@ impl<T> SlotHandoff<T> {
   }
 }
 
+/// One core's startup slot paired with its completion guard.
+struct CoreEntry {
+  /// Core-role payload.
+  slot: CoreSlot,
+  /// Guard dropped once this core finishes (including panic unwind).
+  done_guard: WaitGuard,
+}
+
 /// Control-plane ownership of the core that serves the device handle.
 struct CtlSlot {
   /// Device control handle.
   ctl: PlatCtl,
   /// Control inbox.
   port: CtlPort,
-  /// Completion receiver.
-  done_rx: DoneRx,
+  /// Peer completion wait group.
+  done_wg: WaitGroup,
 }
 
 /// Run-scoped handles the control core needs besides its own slot.
 struct CoreRun<'a, V> {
-  /// Number of cores whose completion the port drain waits for.
-  core_cnt: usize,
   /// Panic-safe exit token broadcast to the other cores.
   exit: ExitGuard<'a>,
   /// Virtual network of this core.
@@ -154,16 +160,11 @@ impl CtlSlot {
     let Self {
       mut ctl,
       mut port,
-      done_rx,
+      done_wg,
     } = self;
-    let CoreRun {
-      core_cnt,
-      exit,
-      vnet,
-      handle,
-    } = run;
+    let CoreRun { exit, vnet, handle } = run;
     serve_ctl_core(
-      &mut ctl, &mut port, done_rx, core_cnt, exit, vnet, handle, driver, stop,
+      &mut ctl, &mut port, done_wg, exit, vnet, handle, driver, stop,
     )
     .await
   }
@@ -340,24 +341,29 @@ where
   let core_cnt = queue_li.len();
   let (ctl, port, handle) = server.into_parts();
   let (stop_rx_li, stop_tx_li) = StopBus::pair_li(core_cnt);
-  let (done_tx, done_rx) = mpmc::unbounded_async::<()>();
-  let mut ctl = Some(CtlSlot { ctl, port, done_rx });
+  let done_wg = WaitGroup::new();
+  let mut ctl = Some(CtlSlot {
+    ctl,
+    port,
+    done_wg: done_wg.clone(),
+  });
   let mut stop_rx_li = stop_rx_li.into_iter();
-  let slot_li: Box<[Option<CoreSlot>]> = queue_li
+  let slot_li: Box<[Option<CoreEntry>]> = queue_li
     .into_iter()
     .map(|queue| {
       let ctl = ctl.take();
       let stop_rx = stop_rx_li.next()?;
-      Some(CoreSlot::Direct(Box::new(DirectSlot {
-        queue,
-        stop_rx,
-        ctl,
-      })))
+      Some(CoreEntry {
+        slot: CoreSlot::Direct(Box::new(DirectSlot {
+          queue,
+          stop_rx,
+          ctl,
+        })),
+        done_guard: done_wg.guard(),
+      })
     })
     .collect();
-  run_cores(
-    core_cnt, place, mk_vnet, stop, handle, stop_tx_li, done_tx, slot_li,
-  )
+  run_cores(core_cnt, place, mk_vnet, stop, handle, stop_tx_li, slot_li)
 }
 
 /// Runs the single native queue on the control core and fans packets out.
@@ -383,34 +389,42 @@ where
   let (stop_rx_li, stop_tx_li) = StopBus::pair_li(core_cnt);
   let mut stop_rx_li = stop_rx_li.into_iter();
   let owner_stop_rx = stop_rx_li.next().ok_or(Error::Tun(TunError::Closed))?;
-  let (done_tx, done_rx) = mpmc::unbounded_async::<()>();
+  let done_wg = WaitGroup::new();
   for _ in 0..worker_cnt {
     let (down_tx, down_rx) = spsc::bounded_async::<FanPkt>(FAN_RING_CAP);
     let (up_tx, up_rx) = spsc::bounded_async::<FanPkt>(FAN_RING_CAP);
     down_tx_li.push(down_tx);
     up_rx_li.push(up_rx);
     let stop_rx = stop_rx_li.next().ok_or(Error::Tun(TunError::Closed))?;
-    worker_slot_li.push(Some(CoreSlot::Worker(FanWorkerSlot {
-      down_rx,
-      up_tx,
-      stop_rx,
-    })));
+    worker_slot_li.push(Some(CoreEntry {
+      slot: CoreSlot::Worker(FanWorkerSlot {
+        down_rx,
+        up_tx,
+        stop_rx,
+      }),
+      done_guard: done_wg.guard(),
+    }));
   }
   let mut slot_vec = Vec::with_capacity(core_cnt);
-  slot_vec.push(Some(CoreSlot::Owner(Box::new(FanOwnerSlot {
-    ctl: CtlSlot { ctl, port, done_rx },
-    queue,
-    lane: FanLane {
-      down_tx_li,
-      up_rx_li,
-    },
-    stop_rx: owner_stop_rx,
-  }))));
+  slot_vec.push(Some(CoreEntry {
+    slot: CoreSlot::Owner(Box::new(FanOwnerSlot {
+      ctl: CtlSlot {
+        ctl,
+        port,
+        done_wg: done_wg.clone(),
+      },
+      queue,
+      lane: FanLane {
+        down_tx_li,
+        up_rx_li,
+      },
+      stop_rx: owner_stop_rx,
+    })),
+    done_guard: done_wg.guard(),
+  }));
   slot_vec.extend(worker_slot_li);
   let slot_li = slot_vec.into_boxed_slice();
-  run_cores(
-    core_cnt, place, mk_vnet, stop, handle, stop_tx_li, done_tx, slot_li,
-  )
+  run_cores(core_cnt, place, mk_vnet, stop, handle, stop_tx_li, slot_li)
 }
 
 /// Serves a core that owns no control port.
@@ -431,11 +445,11 @@ where
 /// Starts every core, dispatches its slot to a driver, and joins the results.
 ///
 /// This is the startup/stop/control skeleton both topologies share: the stop
-/// broadcast, the panic-safe exit token, the completion channel and the error
+/// broadcast, the panic-safe exit token, the completion guard and the error
 /// policy are identical, and only the slot a core receives differs.
 #[expect(
   clippy::too_many_arguments,
-  reason = "the topology, stop broadcast, completion channel and startup slots form one run"
+  reason = "the topology, stop broadcast, control handle and startup slots form one run"
 )]
 fn run_cores<V, F, S, St>(
   core_cnt: usize,
@@ -444,8 +458,7 @@ fn run_cores<V, F, S, St>(
   stop: S,
   handle: CtlHandle,
   stop_tx_li: Vec<StopTx>,
-  done_tx: DoneTx,
-  mut slot_li: Box<[Option<CoreSlot>]>,
+  mut slot_li: Box<[Option<CoreEntry>]>,
 ) -> Result<()>
 where
   F: Fn(usize) -> V + Sync,
@@ -456,7 +469,7 @@ where
   // A clean stop must not turn into `Closed` just because a core's `on_detach`
   // outlived the port drain limit; remember that the caller asked to stop.
   // The token channel is thread-safe without an atomic, like the stop bus.
-  let (fired_tx, fired_rx) = mpmc::unbounded_async::<()>();
+  let (fired_tx, fired_rx) = mpsc::one_async::<()>();
   let stop = {
     let fired_tx = fired_tx.clone();
     move || {
@@ -472,19 +485,18 @@ where
   let stop_tx_ref = &stop_tx_li;
   let out = hio::run_each(core_cnt, place, move |ctx| {
     let idx = ctx.core_idx;
-    let slot = handoff.take(idx);
+    let entry_opt = handoff.take(idx);
     let handle = handle.clone();
     let stop = stop();
     let stop_tx_li = stop_tx_ref.clone();
-    let done_tx = done_tx.clone();
     async move {
-      // Covers a slot that never arrived too: the other cores still have to
-      // stop and the drain wait still has to resolve.
+      let CoreEntry { slot, done_guard } = entry_opt.ok_or(Error::Tun(TunError::Closed))?;
+      // Covers a slot failure after handoff too: peer cores still stop and
+      // release the wait group when unwinding or returning early.
       let exit = ExitGuard {
         tx_li: &stop_tx_li,
-        done_tx: &done_tx,
+        _done_guard: done_guard,
       };
-      let slot = slot.ok_or(Error::Tun(TunError::Closed))?;
       let mut vnet = mk_vnet(idx);
       let pool = PktPool::new();
       match slot {
@@ -499,7 +511,6 @@ where
           match ctl {
             Some(ctl) => {
               let run = CoreRun {
-                core_cnt,
                 exit,
                 vnet: &mut vnet,
                 handle: &handle,
@@ -522,7 +533,6 @@ where
           } = lane;
           let driver = FanOwnerCore::new(&mut queue, pool, vnet.spec(), down_tx_li, &up_rx_li);
           let run = CoreRun {
-            core_cnt,
             exit,
             vnet: &mut vnet,
             handle: &handle,

@@ -10,8 +10,8 @@ use std::{collections::VecDeque, mem::replace};
 use hio::{
   Either,
   chan::{
-    MAsyncRx, MAsyncTx,
-    mpmc::{Seg, unbounded_async},
+    CloseHandle, MAsyncRx, MAsyncTx,
+    mpmc::{Null, Seg, null_async, unbounded_async},
     oneshot,
   },
   select,
@@ -35,22 +35,22 @@ pub(crate) struct CtlPort {
   tx: MAsyncTx<Seg<CtlJob>>,
   /// Receiver drained on the control core.
   rx: MAsyncRx<Seg<CtlJob>>,
-  /// Sender half of the shutdown gate.
+  /// Closing handle of the shutdown gate.
   ///
   /// Dropping it resolves the gate future every handle waits on, which is the
   /// only shutdown signal that does not depend on the queue being drained: a job
   /// that a racing submit enqueued after the last drain still leaves its caller
   /// with `Closed` instead of a reply that never comes.
-  gate: MAsyncTx<Seg<()>>,
+  gate: CloseHandle<Null>,
   /// Receiver half cloned into handles.
-  gate_rx: MAsyncRx<Seg<()>>,
+  gate_rx: MAsyncRx<Null>,
 }
 
 impl CtlPort {
   /// Builds an empty control port.
   fn new() -> Self {
     let (tx, rx) = unbounded_async();
-    let (gate, gate_rx) = unbounded_async();
+    let (gate, gate_rx) = null_async();
     Self {
       tx,
       rx,
@@ -86,7 +86,7 @@ impl CtlPort {
   /// The fresh pair keeps the server usable by a later run on the same device.
   pub(crate) fn close(&mut self) {
     let (tx, rx) = unbounded_async();
-    let (gate, gate_rx) = unbounded_async();
+    let (gate, gate_rx) = null_async();
     let old = replace(
       self,
       Self {
@@ -151,7 +151,7 @@ pub struct CtlHandle {
   /// Lock-free MPMC sender into the control port.
   tx: MAsyncTx<Seg<CtlJob>>,
   /// Resolves once the run that owns the port has closed.
-  gate: MAsyncRx<Seg<()>>,
+  gate: MAsyncRx<Null>,
 }
 
 impl CtlSink for CtlHandle {

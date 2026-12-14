@@ -8,18 +8,20 @@ use core::{
   cell::RefCell,
   future::{Future, poll_fn},
   pin::{Pin, pin},
-  task::{Context, Poll, Waker},
+  task::{Context, Poll},
 };
 use std::{collections::VecDeque, rc::Rc, time::Duration};
 
-use hio::{Either, JoinHandle, select, time::sleep, try_spawn_local};
+use hio::{
+  Either, JoinHandle, chan::WaitGroup, select, slab::WakerSlot, time::sleep, try_spawn_local,
+};
 use itun_pkt::PktBatch;
 use itun_trait::{TunCtl, Vnet};
 
 use crate::{
   CtlHandle, Result,
   ctl_mesh::{CtlJob, CtlPort, DRAIN_MAX},
-  runner::{DoneRx, ExitGuard, TURN_SLICE, TurnLoop, serve_core},
+  runner::{ExitGuard, TURN_SLICE, TurnLoop, serve_core},
 };
 
 /// How long the control core keeps its port open after this core finished.
@@ -43,13 +45,13 @@ pub(super) struct CoreCtl<'a, C> {
 struct CtlWatchGuard<'a> {
   port: &'a mut CtlPort,
   pending: Rc<RefCell<VecDeque<CtlJob>>>,
-  wake: Rc<RefCell<Option<Waker>>>,
+  wake: Rc<WakerSlot>,
   handle: Option<JoinHandle<()>>,
 }
 
 impl Drop for CtlWatchGuard<'_> {
   fn drop(&mut self) {
-    self.wake.borrow_mut().take();
+    drop(self.wake.take());
     if let Some(handle) = self.handle.take() {
       handle.abort();
     }
@@ -73,31 +75,25 @@ impl Drop for CloseOnDrop<'_> {
   }
 }
 
-/// Applies control commands until `want` cores reported completion.
+/// Applies control commands until all peer cores report completion via `done_wg`.
 ///
 /// The control port lives on this core, so the other cores' `on_detach` reaches
 /// the control plane while they finish; the wait is bounded so a core that never
 /// reports cannot keep shutdown alive.
-pub(super) async fn drain_until<C: TunCtl>(
-  ctl: &mut C,
-  port: &mut CtlPort,
-  done_rx: &mut DoneRx,
-  want: usize,
-) {
+pub(super) async fn drain_until<C: TunCtl>(ctl: &mut C, port: &mut CtlPort, done_wg: &WaitGroup) {
   let rx = port.rx_clone();
   // One deadline for the whole wait, not one per wake-up: a busy command stream
   // must not keep renewing it.
   let deadline = sleep(CTL_DRAIN_LIMIT);
   let mut deadline = pin!(deadline);
-  let mut got = 0usize;
-  while got < want {
+  let mut wait = pin!(done_wg.wait_async());
+  loop {
     let _ = port.apply_pending(ctl, DRAIN_MAX);
     // The deadline is the left arm so a command stream that is always ready
     // cannot hide it; the inner select polls completion before commands.
-    match select(deadline.as_mut(), select(done_rx.recv(), rx.recv())).await {
+    match select(deadline.as_mut(), select(wait.as_mut(), rx.recv())).await {
       Either::Left(()) => return,
-      Either::Right(Either::Left(Ok(()))) => got += 1,
-      Either::Right(Either::Left(Err(_))) => return,
+      Either::Right(Either::Left(())) => return,
       Either::Right(Either::Right(Ok(job))) => CtlPort::apply_one(ctl, job),
       Either::Right(Either::Right(Err(_))) => return,
     }
@@ -112,13 +108,12 @@ pub(super) async fn drain_until<C: TunCtl>(
 /// their `on_detach` commands.
 #[expect(
   clippy::too_many_arguments,
-  reason = "the control bundle, completion channel and body form one owned core"
+  reason = "the control bundle, completion wait group and body form one owned core"
 )]
 pub(super) async fn serve_ctl_core<C, V, D, S>(
   ctl: &mut C,
   port: &mut CtlPort,
-  done_rx: DoneRx,
-  core_cnt: usize,
+  done_wg: WaitGroup,
   exit: ExitGuard<'_>,
   vnet: &mut V,
   handle: &CtlHandle,
@@ -151,8 +146,7 @@ where
   }
   .await;
   drop(exit);
-  let mut done = done_rx;
-  drain_until(ctl, guard.0, &mut done, core_cnt).await;
+  drain_until(ctl, guard.0, &done_wg).await;
   res
 }
 
@@ -169,7 +163,7 @@ where
 {
   let CoreCtl { ctl, port } = core;
   let pending = Rc::new(RefCell::new(VecDeque::new()));
-  let wake = Rc::new(RefCell::new(None::<Waker>));
+  let wake = Rc::new(WakerSlot::new());
   let rx_w = port.rx_clone();
   let pending_w = Rc::clone(&pending);
   let wake_w = Rc::clone(&wake);
@@ -185,7 +179,7 @@ where
           q.push_back(more);
         }
       }
-      if let Some(waker) = wake_w.borrow_mut().take() {
+      if let Some(waker) = wake_w.take() {
         waker.wake();
       }
     }
@@ -230,10 +224,7 @@ where
             continue;
           }
           turns = 0;
-          let mut slot = guard.wake.borrow_mut();
-          if slot.as_ref().is_none_or(|prev| !prev.will_wake(cx.waker())) {
-            *slot = Some(cx.waker().clone());
-          }
+          drop(guard.wake.refresh(cx.waker()));
           return Poll::Pending;
         }
       })

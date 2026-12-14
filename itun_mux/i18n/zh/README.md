@@ -249,7 +249,7 @@ fn pin_flow(cache: &mut FlowCache, src: u128, dst: u128, now_sec: u64) -> Option
 - [itun_trait](https://crates.io/crates/itun_trait)：地址、路由、`TunCtl`、`CtlSink` 与 `NetId`。
 - [itun_pkt](https://crates.io/crates/itun_pkt)：IPv6 解析、包批与流缓存键 `FlowKey`。
 - [ihash](https://crates.io/crates/ihash)：前缀表与流缓存哈希。
-- [coarsetime](https://crates.io/crates/coarsetime)：流缓存的粗粒度时钟。
+- [hio](https://crates.io/crates/hio)：单核执行器单调时钟，驱动流缓存过期计时。
 
 ## 性能评测明细
 

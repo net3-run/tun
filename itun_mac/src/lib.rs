@@ -35,6 +35,5 @@ pub use error::{Error, Result};
 pub use queue::MacTunQueue;
 #[cfg(feature = "test-util")]
 pub use queue::msg::{
-  CTLIOCGINFO, MSG_HDR_X_LAYOUT, MSG_HDR_X_SIZE, UTUN_AF_INET6, UTUN_HDR_LEN, utun_hdr_af,
-  utun_hdr_encode, utun_unit,
+  CTLIOCGINFO, UTUN_AF_INET6, UTUN_HDR_LEN, utun_hdr_af, utun_hdr_encode, utun_unit,
 };
