@@ -16,10 +16,16 @@ fn _log_init() {
   reason = "the mock test spawns a real worker thread to wake the control core"
 )]
 mod mock {
-  use std::{net::Ipv6Addr, thread, time::Duration};
+  use std::{
+    net::Ipv6Addr,
+    pin::pin,
+    task::{Context, Poll, Waker},
+    thread,
+    time::Duration,
+  };
 
   use aok::{OK, Void};
-  use hio::{Runtime, chan::oneshot, join, sync::Notify};
+  use hio::{Runtime, chan::oneshot, join, sync::Notify, time::timeout};
   use itun::{CtlHandle, CtlServer, Error, serve_local};
   use itun_mock::{MockSide, MockTunPair};
   use itun_pkt::{PktBatch, PktPool, udp6};
@@ -306,6 +312,47 @@ mod mock {
   }
 
   #[test]
+  fn inline_control_burst_yields_and_resumes() -> Void {
+    let pair = MockTunPair::new(&TunCfg::new().with_queue_cnt(1))?;
+    let MockSide { ctl, mut queue_li } = pair.side_a;
+    let mut queue = queue_li.pop().ok_or(Error::Tun(TunError::NotFound))?;
+    let mut server = CtlServer::new(ctl);
+    let addr = cidr("2001:db8:42::1/64");
+    // Repeated idempotent commands keep the inline control port ready.
+    let mut vnet = DemoVnet {
+      addr_li: vec![addr; 256],
+      del_addr: addr,
+      dyn_addr: addr,
+      dyn_route: Ipv6Route::new(addr, None, 50),
+      dyn_mtu: 1400,
+      rx_byte_li: Vec::new(),
+      dynamic_done: false,
+      tx_done: false,
+      head_ok: false,
+      tail_ok: false,
+    };
+    let limit = vnet.addr_li.len();
+    {
+      let mut serve = pin!(serve_local(
+        &mut queue,
+        &mut server,
+        PktPool::new(),
+        &mut vnet,
+        async {},
+      ));
+      let mut cx = Context::from_waker(Waker::noop());
+      assert!(serve.as_mut().poll(&mut cx).is_pending());
+      let result = (0..=limit).find_map(|_| match serve.as_mut().poll(&mut cx) {
+        Poll::Pending => None,
+        Poll::Ready(res) => Some(res),
+      });
+      result.expect("inline control loop stalled")?;
+    }
+    assert_eq!(server.ctl().addr_li(), &[addr]);
+    OK
+  }
+
+  #[test]
   fn remote_ctl_wakes_idle_server_without_traffic() -> Void {
     let cfg = TunCfg::new().with_queue_cnt(1).with_vnet_hdr(false);
     let pair = MockTunPair::new(&cfg)?;
@@ -321,22 +368,23 @@ mod mock {
       let worker_rt = Runtime::new().map_err(|_| TunError::Closed)?;
       worker_rt.block_on(async {
         handle.add_addr(target_addr).await?;
-        handle.set_mtu(1420).await
+        // The staged command must precede the one left in the cross-core FIFO.
+        let (first, second) = join(handle.set_mtu(1400), handle.set_mtu(1420)).await;
+        first?;
+        second
       })?;
       let _ = stop_tx.send(());
       Ok(())
     });
 
     let mut vnet = IdleVnet;
-    rt.block_on(serve_local(
-      &mut queue,
-      &mut server,
-      PktPool::new(),
-      &mut vnet,
-      async {
+    rt.block_on(async {
+      let serve = serve_local(&mut queue, &mut server, PktPool::new(), &mut vnet, async {
         let _ = stop_rx.await;
-      },
-    ))?;
+      });
+      timeout(Duration::from_secs(5), serve).await
+    })
+    .expect("control loop stalled")?;
     worker.join().expect("worker join")?;
     assert_eq!(server.ctl().mtu(), 1420);
     assert!(server.ctl().addr_li().contains(&target_addr));

@@ -9,7 +9,7 @@ use std::{
   os::fd::AsRawFd,
 };
 
-use hio::watch::RawPollKind;
+use hio::{IoError as HioIoError, watch::RawPollKind};
 use hio_mac::msg_x_unavailable;
 use hio_reactor::udp::MsghdrX;
 use itun_pkt::{PktBatch, wire_ready};
@@ -86,7 +86,7 @@ impl MacTunQueue {
           // readiness like the Linux backend instead of reporting progress.
           break (0, Some(IoError::from(ErrorKind::WouldBlock).into()));
         }
-        let hio_err = hio::IoError::from(err);
+        let hio_err = HioIoError::from(err);
         if msg_x_unavailable(&hio_err) {
           self.send_x = None;
           break self.send_msg_loop(cnt);

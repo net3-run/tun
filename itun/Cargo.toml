@@ -5,7 +5,7 @@ readme = "README.md"
 description = "Cross-platform high-performance IPv6 virtual NIC facade over hio with per-core pinning, muxing, and hot-reload"
 keywords = ["tun", "ipv6", "hio", "thread-per-core", "overlay"]
 categories = ["network-programming", "asynchronous"]
-version = "0.1.2"
+version = "0.1.3"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -30,7 +30,7 @@ itun_mock = { workspace = true, optional = true }
 itun_mux = { workspace = true, optional = true }
 itun_pkt.workspace = true
 itun_trait.workspace = true
-hio = { workspace = true, features = ["chan", "signal"] }
+hio = { workspace = true, features = ["chan", "signal", "sync"] }
 thiserror = "2"
 
 [target.'cfg(target_os = "linux")'.dependencies]

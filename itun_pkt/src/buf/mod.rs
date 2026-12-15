@@ -88,16 +88,6 @@ pub fn cfg_fits_block(headroom: u16, tailroom: u16, mtu: u32) -> bool {
 /// A smaller request is rounded up to the 2 KB class instead.
 #[inline]
 fn class_for(total: usize) -> Option<SizeClass> {
-  // `for_size` rejects a zero request, while an empty geometry still reports
-  // the smallest served class so callers can size an idle queue.
-  if total == 0 {
-    return Some(SizeClass::K2);
-  }
-  SizeClass::for_size(total).map(|class| {
-    if class == SizeClass::K1 {
-      SizeClass::K2
-    } else {
-      class
-    }
-  })
+  // Empty geometry still reports the smallest class for idle queue sizing.
+  SizeClass::for_size(total.max(SizeClass::K2.block_size()))
 }

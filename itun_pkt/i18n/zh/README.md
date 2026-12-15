@@ -12,9 +12,9 @@ ${ ./bench.md }
 
 ## 核心能力
 
-### 零清零缓冲
+### 缓冲区按需初始化
 
-`PktPool` 把 `hio_buf::BufPool` 收窄为包需要的四个尺寸档，一次 `alloc_one` 完成申请。
+`PktPool::alloc_one` 将头部预留、负载容量和尾部预留相加，用 `hio_buf::SizeClass::for_size` 选择能容纳整包的最小块，起步为 2 KiB。总量为零、计算溢出或超出最大块时返回 `TunError::NoSpace`。
 
 `PktBuf` 记录负载起点、长度和已初始化区间 `init_lo..init_hi`。新块不清零，只有 API 必须把未初始化字节暴露为 `&[u8]` 时才补齐对应边界，所以收包路径可以完全不产生清零流量。
 

@@ -5,7 +5,7 @@
 //! `'static + Send + Sync + Clone` and queues a command paired with a one-shot
 //! reply cell; the control core awaits or drains commands without polling.
 
-use std::{collections::VecDeque, mem::replace};
+use std::mem::replace;
 
 use hio::{
   Either,
@@ -85,17 +85,7 @@ impl CtlPort {
   ///
   /// The fresh pair keeps the server usable by a later run on the same device.
   pub(crate) fn close(&mut self) {
-    let (tx, rx) = unbounded_async();
-    let (gate, gate_rx) = null_async();
-    let old = replace(
-      self,
-      Self {
-        tx,
-        rx,
-        gate,
-        gate_rx,
-      },
-    );
+    let old = replace(self, Self::new());
     // Dropping the gate first wakes every submitter that is already waiting,
     // before anything else has a chance to enqueue another job.
     drop(old.gate);
@@ -109,35 +99,19 @@ impl CtlPort {
     let _ = job.reply.send(res);
   }
 
-  /// Applies up to `max` buffered commands in FIFO order (`local` -> `rx`).
-  pub(crate) fn apply_pending_with<C: TunCtl>(
-    &mut self,
-    ctl: &mut C,
-    local: &mut VecDeque<CtlJob>,
-    max: usize,
-  ) -> usize {
-    let mut applied = 0;
-    while applied < max {
-      let job = if let Some(job) = local.pop_front() {
-        job
-      } else if let Ok(job) = self.rx.try_recv() {
-        job
-      } else {
-        break;
-      };
-      Self::apply_one(ctl, job);
-      applied += 1;
-    }
-    applied
-  }
-
   /// Applies up to `max` buffered commands without awaiting and answers callers.
   ///
   /// Returns how many commands were applied. A failed command is reported to
   /// its caller; the server keeps running so one rejected change cannot take
   /// the whole device down.
   pub(crate) fn apply_pending<C: TunCtl>(&mut self, ctl: &mut C, max: usize) -> usize {
-    self.apply_pending_with(ctl, &mut VecDeque::new(), max)
+    for idx in 0..max {
+      let Ok(job) = self.rx.try_recv() else {
+        return idx;
+      };
+      Self::apply_one(ctl, job);
+    }
+    max
   }
 }
 

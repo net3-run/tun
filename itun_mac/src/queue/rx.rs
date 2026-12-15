@@ -11,7 +11,7 @@ use std::{
   os::fd::AsRawFd,
 };
 
-use hio::watch::RawPollKind;
+use hio::{IoError as HioIoError, watch::RawPollKind};
 use hio_mac::msg_x_unavailable;
 use hio_reactor::udp::MsghdrX;
 use itun_pkt::{Ipv6View, PktBatch};
@@ -135,7 +135,7 @@ impl MacTunQueue {
           // a full batch of pool round trips to each empty spin.
           return Ok(Recv::Empty);
         }
-        let hio_err = hio::IoError::from(err);
+        let hio_err = HioIoError::from(err);
         if msg_x_unavailable(&hio_err) {
           self.recv_x = None;
           break match self.recv_msg_loop(cnt) {
